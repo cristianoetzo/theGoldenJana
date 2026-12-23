@@ -12,6 +12,7 @@ Tocca un nemico per affrontarlo. Ogni nemico ha uno scudo e due punti deboli nas
 - **Boost:** si guadagna un punto a ogni giro, se nel precedente non ne hai spesi. Se ne usano fino a tre per colpire più volte o più forte.
 - **Livelli:** ogni scontro vinto dà esperienza. A ogni livello Atzara cresce da sola e sceglie un dono: vita, filo o danni.
 - **Bottino:** nemici e forzieri lasciano provviste (pane carasau, mirto) e pezzi unici da indossare. Si gestiscono dalla bisaccia; in battaglia una provvista costa il turno.
+- **Salvataggio:** la partita si salva da sola nel browser dopo scontri, forzieri, bisaccia e pause. Resta su quel browser e quel dispositivo.
 - **Ordine dei turni:** è in alto a sinistra, con il giro successivo dopo "poi".
 
 | Azione | Tastiera | Gamepad | Mouse o dito |
@@ -41,6 +42,7 @@ I numeri che cambiano la sensazione del gioco (abilità, nemici, scudi, luoghi) 
 
 - `src/battle.ts`: le regole dello scontro a turni, senza grafica. Producono una lista di eventi.
 - `src/hero.ts`: livelli, doni, bottino ed equipaggiamento, senza grafica.
+- `src/save.ts`: il salvataggio nel browser, con il controllo dei dati riletti.
 - `src/hero-view.ts`: i premi dopo uno scontro e la bisaccia.
 - `src/battle-view.ts`: la schermata di battaglia, che racconta quegli eventi.
 - `src/world.ts`: l'esplorazione, con i gruppi di nemici e il passaggio tra i luoghi.

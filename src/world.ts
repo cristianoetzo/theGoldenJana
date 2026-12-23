@@ -1,11 +1,12 @@
 import { Hero, type Loot } from './hero';
+import type { Save } from './save';
 import { move, type Mover, type Solid } from './physics';
 import { HERO, ITEMS, PLACES, ROAM, ROOM, SKILLS, WALK, type ItemId, type Encounter, type Place, type Point } from './tuning';
 
 /** Otto direzioni in senso orario, a partire da destra. */
 export const FACINGS = ['right', 'down-right', 'down', 'down-left', 'left', 'up-left', 'up', 'up-right'] as const;
 export type Facing = typeof FACINGS[number];
-export interface Band extends Mover { foes: Encounter['foes']; home: Point; phase: number; aim: number; chasing: boolean }
+export interface Band extends Mover { id: number; foes: Encounter['foes']; home: Point; phase: number; aim: number; chasing: boolean }
 export interface WorldEvents { arrive(place: Place): void; open(): void; meet(band: Band): void; finish(): void; chest(loot: Loot): void }
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -30,6 +31,24 @@ export class World {
 
   begin(): void { this.started = true; this.hero = new Hero(); this.restore(); this.enter(PLACES[0]); }
 
+  /** Riprende da una partita salvata. */
+  resume(s: Save): void {
+    this.started = true;
+    this.hero = Hero.from(s.hero);
+    this.enter(PLACES[s.place]);
+    Object.assign(this.player, { x: s.player.x, y: s.player.y });
+    this.bands = this.bands.filter((b) => s.bands.includes(b.id));
+    this.opened = s.opened;
+    this.open = !this.bands.length;
+    this.hp = s.hp; this.thread = s.thread;
+    this.settle();
+  }
+
+  snapshot(): Omit<Save, 'known' | 'seconds'> {
+    const { place, player, bands, opened, hp, thread, hero } = this;
+    return { place: PLACES.indexOf(place), player: { x: player.x, y: player.y }, bands: bands.map((b) => b.id), opened, hp, thread, hero };
+  }
+
   private restore(): void { const { hp, thread } = this.hero.stats; this.hp = hp; this.thread = thread; }
 
   /** Dopo un cambio di equipaggiamento vita e filo non superano il nuovo massimo. */
@@ -50,7 +69,7 @@ export class World {
     this.open = this.moving = this.opened = false;
     this.facing = 'up';
     Object.assign(this.player, place.start, { vx: 0, vy: 0 });
-    this.bands = place.encounters.map((e, i) => ({ x: e.x, y: e.y, vx: 0, vy: 0, half: 5, foes: e.foes, home: { x: e.x, y: e.y }, phase: i * 2.3, aim: Math.PI / 2, chasing: false }));
+    this.bands = place.encounters.map((e, i) => ({ id: i, x: e.x, y: e.y, vx: 0, vy: 0, half: 5, foes: e.foes, home: { x: e.x, y: e.y }, phase: i * 2.3, aim: Math.PI / 2, chasing: false }));
     this.on.arrive(place);
   }
 
