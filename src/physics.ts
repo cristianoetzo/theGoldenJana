@@ -1,4 +1,4 @@
-import type { Point } from './combat';
+import type { Point } from './tuning';
 
 /** Corpo quadrato sul terreno: x e y sono il centro, half è mezzo lato. */
 export interface Mover extends Point { vx: number; vy: number; half: number }

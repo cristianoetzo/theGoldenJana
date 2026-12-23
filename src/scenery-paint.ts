@@ -1,11 +1,10 @@
 import { Painter, random, type Pt } from './painter';
-import { ROOM } from './tuning';
+import { FOUNTAIN, ROOM, VINES } from './tuning';
 
 /** Texture di paesaggio, dipinte a pixel. */
 type Rnd = ReturnType<typeof random>;
 
 const GRASS = ['#6f8a3c', '#7f9b45', '#5f7a35', '#8fa94e', '#546c30'];
-const EARTH = ['#8d7657', '#7d684c', '#9a8263', '#6e5b43'];
 
 function speckle(p: Painter, r: Rnd, tones: string[], count: number, x0: number, y0: number, w: number, h: number): void {
   for (let i = 0; i < count; i++) { const x = r.between(x0, x0 + w), y = r.between(y0, y0 + h); p.px(r.pick(tones), [x, y], [x + 1, y]); }
@@ -20,76 +19,12 @@ export function grassTile(): HTMLCanvasElement {
   return p.toCanvas();
 }
 
-/** Terreno della stanza, due pixel per unità, con un margine attorno. */
-export const MARGIN = { x: 120, y: 40 };
-export function roomGround(): HTMLCanvasElement {
-  const M = MARGIN.y * 2, W = (ROOM.width + MARGIN.x * 2) * 2, H = ROOM.depth * 2 + M * 2;
-  const p = new Painter(W, H), r = random(7);
-  p.rect('#6a8439', 0, 0, W, H);
-  speckle(p, r, GRASS, W * H / 4, 0, 0, W, H);
-
-  // terra battuta: una fascia dal bordo mosso, dove passa il lastricato
-  const mid = M + ROOM.depth, wave = (x: number, k: number) => Math.sin(x / 47 + k) * 7 + Math.sin(x / 17 + k * 2) * 4;
-  for (let x = 0; x < W; x++) {
-    const top = mid - 62 + wave(x, 1), low = mid + 60 + wave(x, 4);
-    for (let y = Math.floor(top); y < low; y++) if (Math.min(y - top, low - y) > r.between(0, 9)) p.px(r.pick(EARTH), [x, y]);
-  }
-  for (let i = 0; i < 26; i++) { // chiazze di terra nel prato
-    const cx = r.between(0, W), cy = r.between(0, H), size = r.between(10, 34);
-    for (let j = 0; j < size * size; j++) { const a = r.between(0, 6.28), d = Math.sqrt(r.next()) * size; p.px(r.pick(EARTH), [cx + Math.cos(a) * d * 1.6, cy + Math.sin(a) * d * 0.7]); }
-  }
-
-  // lastricato: pietre a più lati, con la luce dall'alto a sinistra
-  const paving = [['#8d8f7c', '#b4b59c', '#5f6254'], ['#7f8272', '#a5a78f', '#555849'], ['#9a9884', '#c0bda2', '#69695a']];
-  for (let row = 0, y = mid - 44; row < 5; row++, y += 18) {
-    for (let x = -r.between(0, 20); x < W;) {
-      const w = r.between(20, 40), h = r.between(14, 18), edge = row === 0 || row === 4;
-      const cx = x + w / 2, cy = y + 9 + r.between(-1.5, 1.5) + wave(x, 2) * 0.3;
-      x += w;
-      if (edge && r.next() < 0.5) continue;
-      const [base, light, dark] = r.pick(paving);
-      const shape: Pt[] = Array.from({ length: 8 }, (_, i) => {
-        const a = (i + r.between(-0.25, 0.25)) / 8 * Math.PI * 2, k = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a)));
-        return [Math.cos(a) * (w / 2 - 1) * Math.min(k, 1.24), Math.sin(a) * (h / 2) * Math.min(k, 1.24)];
-      });
-      const put = (dx: number, dy: number, k: number): Pt[] => shape.map(([sx, sy]) => [cx + sx * k + dx, cy + sy * k + dy]);
-      p.poly('#3d3626', put(1, 2, 1.04)).poly(dark, put(0.5, 0.8, 1)).poly(light, put(-0.5, -0.6, 0.97)).poly(base, put(0.5, 0.5, 0.86));
-      for (let i = 0; i < w * h / 12; i++) p.px(r.pick([light, dark, base]), [cx + r.between(-w, w) * 0.36, cy + r.between(-h, h) * 0.34]);
-      if (r.next() > 0.6) { const a: Pt = [cx + r.between(-6, 6), cy - h * 0.35]; p.line(dark, a, [a[0] + r.between(-4, 4), cy]).line(dark, [a[0], cy], [a[0] + r.between(-5, 5), cy + h * 0.35]); }
-      if (r.next() > 0.55) speckle(p, r, ['#6f8a3c', '#5f7a35'], 14, cx - w / 2, cy + h / 3, w * 0.6, 4);
-    }
-  }
-  return p.toCanvas();
-}
-
 /** Grana di pietra: tinta poi pietra per pietra. */
 export function stoneTile(): HTMLCanvasElement {
   const p = new Painter(16, 16), r = random(3);
   p.rect('#cfc8b6', 0, 0, 16, 16);
   speckle(p, r, ['#e6dfcc', '#b5ad9a', '#c4bca9', '#a39b88'], 90, 0, 0, 16, 16);
   p.line('#f3ecd8', [0, 0], [15, 0]).line('#f3ecd8', [0, 1], [0, 14]).line('#8d8573', [0, 15], [15, 15]).line('#8d8573', [15, 2], [15, 15]);
-  return p.toCanvas();
-}
-
-/** Intonaco con zoccolo di pietra, porta e finestre. */
-export function houseFront(seed: number, doorTone: string, shutter: string): HTMLCanvasElement {
-  const p = new Painter(112, 64), r = random(seed);
-  p.rect('#e6d3a8', 0, 0, 112, 64);
-  speckle(p, r, ['#f2e2bb', '#d8c394', '#cdb583', '#eddcb4'], 1300, 0, 0, 112, 64);
-  for (let i = 0; i < 16; i++) { // pietre a vista
-    const x = r.between(0, 100), y = r.between(4, 46), w = r.between(7, 12);
-    p.rect('#7d6f56', x, y, w, 5).rect(r.pick(['#b09c78', '#a18e6c', '#bfab86']), x + 0.6, y + 0.4, w - 1.5, 4);
-  }
-  for (let row = 0; row < 3; row++) for (let x = -(row % 2) * 6; x < 112;) { const w = r.between(8, 14); p.rect('#5f5442', x, 49 + row * 5, w, 5).rect(r.pick(['#a08f70', '#8f7f62', '#b19f7d']), x, 49 + row * 5, w - 1, 4).rect('#c5b28d', x, 49 + row * 5, w - 2, 1); x += w; }
-  p.rect('#6b5d47', 46, 24, 22, 40).ellipse('#6b5d47', 57, 24, 11, 9).rect('#bca985', 48, 25, 18, 39).ellipse('#bca985', 57, 25, 9, 7);
-  p.rect(doorTone, 50, 27, 14, 37).ellipse(doorTone, 57, 27, 7, 6);
-  for (const x of [53, 57, 61]) p.line('#2a2019', [x, 24], [x, 63]);
-  p.rect('#2a2019', 50, 36, 14, 1).rect('#2a2019', 50, 52, 14, 1).px('#ffc94a', [61, 46], [62, 46], [61, 47]);
-  for (const x of [14, 82]) {
-    p.rect('#6b5d47', x, 20, 16, 20).rect('#ffd98a', x + 2, 22, 12, 16).rect('#fff1c0', x + 3, 23, 4, 6).rect('#5a4128', x + 7, 22, 2, 16).rect('#5a4128', x + 2, 29, 12, 2);
-    for (const sx of [x - 6, x + 16]) { p.rect(shutter, sx, 20, 6, 20); for (let y = 22; y < 39; y += 3) p.rect('#1f3a3c', sx + 1, y, 4, 1); }
-    for (let i = 0; i < 26; i++) p.px(r.pick(['#e0456a', '#f08aa8', '#5fae4a', '#3f7d35', '#d8304e']), [x + r.between(0, 16), 40 + r.between(0, 4)]);
-  }
   return p.toCanvas();
 }
 
@@ -119,28 +54,28 @@ function foliage(p: Painter, r: Rnd, cx: number, cy: number, rx: number, ry: num
   }
 }
 
-export type BushKind = 'rosemary' | 'myrtle' | 'broom';
+export type BushKind = 'myrtle' | 'broom';
 export function bush(kind: BushKind, seed: number): HTMLCanvasElement {
   const p = new Painter(72, 56), r = random(seed);
-  if (kind === 'rosemary') {
-    p.ellipse('#2c3d20', 36, 42, 27, 12).ellipse('#33482a', 36, 34, 24, 15);
-    for (let i = 0; i < 150; i++) {
-      const depth = i / 150, a = r.between(-1, 1), y = 28 + depth * 25, tall = r.between(12, 21), x = 36 + a * 28 * Math.sqrt(1 - (depth * 1.7 - 1) ** 2 * 0.7);
-      const c = r.pick(depth < 0.4 ? ['#3f5c31', '#4a6b39'] : ['#567c42', '#4a6b39', '#668f4c']), lean = a * 7 + r.between(-2, 2);
-      for (let k = 0; k < tall; k++) { const cx = x + lean * (k / tall), cy = y - k, tone = k > tall * 0.55 ? '#93b765' : c; p.px(tone, [cx, cy]); if (k % 2) p.px(tone, [cx + 1, cy]).px(c, [cx - 1, cy]); }
-      if (r.next() > 0.68) { const fy = y - tall * r.between(0.5, 0.95), fx = x + lean * 0.6; p.px('#f7f3ff', [fx, fy], [fx + 1, fy]).px('#b9aee8', [fx, fy + 1]); }
-    }
-  } else {
-    const tones = kind === 'broom' ? ['#5d5a1c', '#8a7a1e', '#c79a1c', '#eebc2a', '#ffd84f', '#fff08c'] : ['#243a1c', '#33522a', '#47703a', '#5f8d47', '#86b05a', '#b5d17a'];
-    foliage(p, r, 36, 36, 31, 17, tones, 1500);
-    foliage(p, r, 24, 27, 17, 14, tones, 700);
-    foliage(p, r, 48, 25, 18, 14, tones, 700);
-    if (kind === 'myrtle') for (let i = 0; i < 16; i++) { const x = r.between(12, 60), y = r.between(16, 44); p.px('#fffaf0', [x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]).px('#f2c14e', [x, y]); }
-  }
+  const tones = kind === 'broom' ? ['#5d5a1c', '#8a7a1e', '#c79a1c', '#eebc2a', '#ffd84f', '#fff08c'] : ['#243a1c', '#33522a', '#47703a', '#5f8d47', '#86b05a', '#b5d17a'];
+  foliage(p, r, 36, 36, 31, 17, tones, 1500);
+  foliage(p, r, 24, 27, 17, 14, tones, 700);
+  foliage(p, r, 48, 25, 18, 14, tones, 700);
+  if (kind === 'myrtle') for (let i = 0; i < 16; i++) { const x = r.between(12, 60), y = r.between(16, 44); p.px('#fffaf0', [x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]).px('#f2c14e', [x, y]); }
   return p.toCanvas();
 }
 
-/** Sughera: tronco nudo rossastro e chioma larga. */
+/** Ulivo: tronco contorto e chioma d'argento. */
+export function olive(seed: number): HTMLCanvasElement {
+  const p = new Painter(140, 150), r = random(seed);
+  p.poly('#5d4a38', [[54, 149], [62, 128], [58, 110], [66, 92], [50, 72], [56, 68], [72, 84], [88, 62], [94, 66], [80, 94], [84, 116], [80, 132], [90, 149]]);
+  for (let i = 0; i < 420; i++) { const y = r.between(74, 149), x = 70 + Math.sin(y / 9) * 3 + r.between(-10, 11); p.px(r.pick(['#7d6850', '#41332a', '#927c60', '#6b5844']), [x, y], [x + 0.6, y + 1], [x + 1, y + 2]); }
+  const tones = ['#2b3a2a', '#40533a', '#586d4a', '#75895c', '#98a878', '#c3cb9c'];
+  for (const [x, y, rx, ry, n] of [[70, 58, 48, 24, 2300], [34, 52, 28, 20, 1300], [106, 50, 29, 21, 1300], [52, 28, 28, 18, 1200], [86, 26, 30, 19, 1300]]) foliage(p, r, x, y, rx, ry, tones, n, 2);
+  return p.toCanvas();
+}
+
+/** Quercia da sughero: tronco nudo rossastro e chioma larga. */
 export function corkOak(seed: number): HTMLCanvasElement {
   const p = new Painter(140, 150), r = random(seed);
   p.poly('#7a5340', [[60, 149], [64, 100], [58, 70], [66, 70], [72, 92], [82, 66], [90, 68], [80, 104], [82, 149]]);
@@ -170,9 +105,234 @@ export function flowers(seed: number, petal: string, heart: string): HTMLCanvasE
   return p.toCanvas();
 }
 
-/** Vaso di terracotta e giare per dare vita al fondo. */
-export function jar(): HTMLCanvasElement {
-  const p = new Painter(24, 30);
-  p.ellipse('#a9532f', 12, 18, 9, 10).ellipse('#cc7a48', 10, 16, 6, 8).rect('#a9532f', 7, 4, 10, 5).rect('#e09a62', 7, 4, 10, 2).line('#7a3a22', [4, 19], [20, 19]).line('#f0b880', [7, 12], [6, 18]);
-  return p.outline('#4a2415').toCanvas();
+
+// ---- pietra e case ----
+
+const SLABS = [['#a79f88', '#c6bea5', '#756e5c'], ['#b3aa92', '#d2c9b0', '#7d7562'], ['#998f79', '#b9af97', '#6a6352'], ['#a89a80', '#c9ba9c', '#77694f']];
+
+/** Una lastra dal contorno irregolare, con la luce dall'alto a sinistra. yaw segue l'anello di cui fa parte. */
+function slab(p: Painter, r: Rnd, cx: number, cy: number, w: number, h: number, yaw: number): void {
+  const [base, light, dark] = r.pick(SLABS), c = Math.cos(yaw), s = Math.sin(yaw);
+  const shape: Pt[] = Array.from({ length: 8 }, (_, i) => {
+    const a = (i + 0.5 + r.between(-0.22, 0.22)) / 8 * Math.PI * 2, k = Math.min(1.2, 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))));
+    return [Math.cos(a) * (w / 2 - 0.6) * k, Math.sin(a) * (h / 2 - 0.4) * k];
+  });
+  const put = (dx: number, dy: number, k: number): Pt[] => shape.map(([x, y]) => [cx + (x * c - y * s) * k + dx, cy + (x * s + y * c) * k + dy]);
+  p.poly(dark, put(0.6, 0.9, 1)).poly(light, put(-0.4, -0.5, 0.96)).poly(base, put(0.5, 0.5, 0.86));
+  for (let i = 0; i < w * h / 11; i++) p.px(r.pick([light, dark, base, base]), [cx + r.between(-w, w) * 0.34, cy + r.between(-h, h) * 0.32]);
+  if (r.next() > 0.7) p.line(dark, [cx - w * 0.2, cy - h * 0.3], [cx + r.between(-4, 4), cy + h * 0.3]);
+}
+
+/** Terreno di un luogo, due pixel per unità, con un margine attorno. */
+export const MARGIN = { x: 90, y: 40 };
+const GROUND = { w: (ROOM.width + MARGIN.x * 2) * 2, h: (ROOM.depth + MARGIN.y * 2) * 2 };
+const gx = (x: number) => (x + MARGIN.x) * 2, gy = (y: number) => (y + MARGIN.y) * 2;
+
+/** La corte: lastre ad anelli attorno alla fontana, erba oltre i muretti. */
+export function courtGround(): HTMLCanvasElement {
+  const p = new Painter(GROUND.w, GROUND.h), r = random(7);
+  p.rect('#748440', 0, 0, GROUND.w, GROUND.h);
+  speckle(p, r, GRASS, GROUND.w * GROUND.h / 5, 0, 0, GROUND.w, GROUND.h);
+  const x0 = gx(-8), x1 = gx(ROOM.width + 8), y0 = gy(-14), y1 = gy(ROOM.depth + 8);
+  p.rect('#5d553f', x0, y0, x1 - x0, y1 - y0);
+  speckle(p, r, ['#6d644b', '#4d4634', '#6f7a3c', '#7b7055'], 16000, x0, y0, x1 - x0 - 1, y1 - y0 - 1);
+  const cx = gx(FOUNTAIN.x), cy = gy(FOUNTAIN.y);
+  for (let radius = 44; radius < 380; radius += 16) {
+    const n = Math.round(radius * Math.PI * 2 / r.between(23, 27)), shift = r.next();
+    for (let i = 0; i < n; i++) {
+      const a = (i + shift + r.between(-0.08, 0.08)) / n * Math.PI * 2, x = cx + Math.cos(a) * radius, y = cy + Math.sin(a) * radius;
+      if (x < x0 + 6 || x > x1 - 6 || y < y0 + 5 || y > y1 - 5) continue;
+      slab(p, r, x, y, 14.5, radius * Math.PI * 2 / n * r.between(0.86, 0.95), a);
+      if (r.next() > 0.8) speckle(p, r, ['#7f9b45', '#5f7a35', '#8fa94e'], 9, x - 6, y + 4, 12, 4); // muschio nelle fughe
+    }
+  }
+  return p.toCanvas();
+}
+
+/** La vigna: terra arata sotto i filari e un sentiero chiaro che si biforca. */
+export function vineGround(): HTMLCanvasElement {
+  const { w: W, h: H } = GROUND, p = new Painter(W, H), r = random(17);
+  p.rect('#75863f', 0, 0, W, H);
+  speckle(p, r, GRASS, W * H / 5, 0, 0, W, H);
+  const wobble = (t: number, k: number) => Math.sin(t / 41 + k) * 6 + Math.sin(t / 15 + k * 2) * 3;
+  const rows = [...new Set(VINES.map((v) => v.x))], all = [...rows, -44, -6 + 0, ROOM.width + 6, ROOM.width + 44];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const soil = Math.min(...all.map((v) => Math.abs(x - gx(v)))) + r.between(-5, 5);
+    const across = Math.abs(y - gy(86) - wobble(x, 1)), up = Math.abs(x - gx(144) - wobble(y, 3)), path = Math.min(across - 25, up - 23) + r.between(-4, 4);
+    if (path < 0) p.px(r.pick(path < -13 ? ['#cdb183', '#d8be90', '#c2a577', '#bfa172'] : ['#b89a6b', '#a98c60', '#c2a577', '#9c8258']), [x, y]);
+    else if (soil < 19) p.px(r.pick(['#94714a', '#a27d53', '#85643f', '#b08a5c']), [x, y]);
+  }
+  for (const side of [-9, 10]) for (let x = 0; x < W; x += 1) if (r.next() > 0.25) p.px('#a5875b', [x, gy(86) + wobble(x, 1) + side], [x, gy(86) + wobble(x, 1) + side + 1]); // solchi del carro
+  for (let i = 0; i < 260; i++) { const x = r.between(0, W), y = r.between(0, H); p.px('#e6d3a8', [x, y], [x + 1, y]).px('#7a6242', [x, y + 1], [x + 1, y + 1]); }
+  return p.toCanvas();
+}
+
+/** Colline dietro i luoghi, un pixel per unità: prato, sentiero che sale, terra tra i filari. */
+export function hillGround(w: number, d: number, path: (z: number) => number, soil: (x: number, z: number) => boolean): HTMLCanvasElement {
+  const p = new Painter(w, d), r = random(29);
+  for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) {
+    const off = Math.abs(x - path(z)) + r.between(-1.5, 1.5);
+    p.px(r.pick(off < 11 ? ['#cdb183', '#c2a577', '#d8be90'] : off < 13 ? ['#8d7a4c', '#7f9b45'] : soil(x, z) ? ['#9a784f', '#a8845a', '#8b6a45', '#7f8a45'] : GRASS), [x, z]);
+  }
+  return p.toCanvas();
+}
+
+export interface Opening { kind: 'door' | 'cellar' | 'window' | 'hole'; x: number; y: number; w: number; h: number }
+
+/** Facciata in calce e pietra; x e y delle aperture partono dall'angolo in basso a sinistra, in unità di mondo. */
+export function facade(w: number, h: number, seed: number, openings: Opening[]): HTMLCanvasElement {
+  const W = w * 2, H = h * 2, p = new Painter(W, H), r = random(seed);
+  const lime = ['#ded2b6', '#e8dec5', '#cfc2a4', '#d6c9ac', '#c6b899'], stones = [['#a89a80', '#c6b99c'], ['#b5a88c', '#d0c4a8'], ['#998b72', '#b8aa8e'], ['#bcae94', '#d8ccb2']];
+  p.rect('#d9ccaf', 0, 0, W, H);
+  speckle(p, r, lime, W * H / 3, 0, 0, W, H);
+  const rock = (x: number, y: number, rw: number, rh: number) => { const [base, light] = r.pick(stones); p.rect('#7f735c', x, y, rw, rh).rect(base, x, y, rw - 1, rh - 1).rect(light, x, y, rw - 2, 1).rect(light, x, y, 1, rh - 2); speckle(p, r, [light, '#8d806a'], rw * rh / 14, x + 1, y + 1, rw - 3, rh - 3); };
+  // la calce si è staccata a chiazze: sotto c'è la pietra
+  const bare = Array.from({ length: Math.round(w / 9) }, () => ({ x: r.between(0, W), y: r.between(H * 0.2, H), size: r.between(10, 26) }));
+  for (let y = 2, row = 0; y < H; y += 8, row++) for (let x = -(row % 2) * 7; x < W;) {
+    const rw = Math.round(r.between(10, 18));
+    if (y > H - 20 || bare.some((b) => Math.hypot(x + rw / 2 - b.x, (y - b.y) * 1.3) < b.size)) rock(x, y, rw, 8);
+    x += rw;
+  }
+  for (let y = 0, row = 0; y < H; y += 9, row++) { const a = row % 2 ? 15 : 10; rock(0, y, a, 9); rock(W - a, y, a, 9); } // cantonali
+  for (let i = 0; i < W * 0.8; i++) p.px('#a4967a', [r.between(0, W), r.between(0, 5) ** 1.3]); // ombra della gronda
+  for (const o of openings) {
+    const x = Math.round(o.x * 2), y = Math.round(H - (o.y + o.h) * 2), ow = Math.round(o.w * 2), oh = Math.round(o.h * 2), arched = o.kind !== 'window' && o.kind !== 'hole', rise = arched ? ow * 0.32 : 0;
+    for (let k = y; k < y + oh; k += 8) { rock(x - 7, k, 8, 8); rock(x + ow - 1, k, 8, 8); }
+    if (arched) for (let i = 0; i < 7; i++) { const a = Math.PI * (i + 0.5) / 7; rock(x + ow / 2 - Math.cos(a) * (ow / 2 + 3) - 4, y - Math.sin(a) * (rise + 4) - 3, 9, 8); } else rock(x - 8, y - 8, ow + 16, 8);
+    if (o.kind === 'window') rock(x - 8, y + oh, ow + 16, 6);
+    const fill = (tone: string, m: number) => { p.rect(tone, x + m, y, ow - m * 2, oh); if (arched) p.ellipse(tone, x + ow / 2, y, ow / 2 - m, rise - m); };
+    if (o.kind === 'cellar') { fill('#1d140e', 0); for (let i = 0; i < ow * 3; i++) p.px(r.pick(['#2c1f15', '#3a291a']), [x + r.between(1, ow - 2), y + oh * r.between(0.4, 1)]); }
+    else if (o.kind === 'hole') fill('#241a13', 0);
+    else if (o.kind === 'door') {
+      fill('#2b1b10', 0); fill('#7d5230', 1.5);
+      for (let k = x + 2; k < x + ow - 2; k += 5) { p.line('#4a2e19', [k, y - rise + 3], [k, y + oh - 1]).line('#9a6a40', [k + 1, y - rise * 0.5], [k + 1, y + oh - 1]); }
+      for (const k of [0.15, 0.75]) p.rect('#3a2414', x + 2, y + oh * k, ow - 4, 2);
+      p.rect('#d9a640', x + ow - 7, y + oh * 0.45, 2, 3);
+    } else {
+      fill('#38281b', 0);
+      p.rect('#e0a653', x + 2, y + 2, ow - 4, oh - 4).rect('#f6cf82', x + 3, y + 3, ow / 2 - 4, oh / 2 - 4).rect('#5a3c22', x + ow / 2 - 1, y, 2, oh).rect('#5a3c22', x, y + oh * 0.45, ow, 2);
+    }
+  }
+  return p.toCanvas();
+}
+
+/** Assi di legno con venature. */
+export function woodTile(): HTMLCanvasElement {
+  const p = new Painter(32, 32), r = random(12);
+  for (let y = 0; y < 32; y += 8) {
+    p.rect(r.pick(['#94673c', '#875c34', '#a07243']), 0, y, 32, 8);
+    for (let i = 0; i < 26; i++) { const x = r.between(0, 30), k = y + r.between(1, 7); p.line(r.pick(['#b4854f', '#6f4a28', '#7d5530']), [x, k], [x + r.between(2, 8), k]); }
+    p.rect('#4f331b', 0, y + 7, 32, 1);
+  }
+  return p.toCanvas();
+}
+
+/** Doghe e cerchi di una botte, da avvolgere. */
+export function barrelWrap(): HTMLCanvasElement {
+  const p = new Painter(64, 24), r = random(14);
+  for (let x = 0; x < 64; x += 4) { p.rect(r.pick(['#94673c', '#a3753f', '#835a34']), x, 0, 4, 24).rect('#4f331b', x, 0, 1, 24); }
+  for (const y of [2, 7, 15, 20]) p.rect('#3b3a3c', 0, y, 64, 2).rect('#6d6c70', 0, y, 64, 1);
+  return p.toCanvas();
+}
+
+export function basketWrap(): HTMLCanvasElement {
+  const p = new Painter(64, 16);
+  for (let y = 0; y < 16; y += 2) for (let x = 0; x < 64; x += 4) p.rect((x / 4 + y / 2) % 2 ? '#c99a56' : '#94683a', x, y, 4, 2).px('#e6bf7c', [x, y]);
+  return p.toCanvas();
+}
+
+export function terracotta(): HTMLCanvasElement {
+  const p = new Painter(32, 32), r = random(16);
+  p.rect('#c47547', 0, 0, 32, 32);
+  speckle(p, r, ['#d68a59', '#ae6239', '#cc7f50', '#b86c40'], 420, 0, 0, 31, 32);
+  p.rect('#8e4a29', 0, 8, 32, 1).rect('#8e4a29', 0, 11, 32, 1);
+  return p.toCanvas();
+}
+
+export function waterTile(): HTMLCanvasElement {
+  const p = new Painter(64, 64), r = random(18);
+  p.rect('#3c8f9c', 0, 0, 64, 64);
+  for (let i = 0; i < 90; i++) { const x = r.between(0, 60), y = r.between(0, 63), w = r.between(3, 10); p.line(r.pick(['#57adb6', '#2f7c8b', '#8fd6d8', '#48a0ab']), [x, y], [x + w, y]); }
+  return p.toCanvas();
+}
+
+// ---- piante ----
+
+const VINE = ['#2c3d1a', '#3f5a22', '#567a2b', '#71993a', '#97b94c', '#c9d66c'];
+
+/** Una vite: ceppo contorto, pampini e grappoli; ogni tanto una foglia d'autunno. */
+export function vine(seed: number, autumn: boolean): HTMLCanvasElement {
+  const p = new Painter(60, 62), r = random(seed);
+  p.poly('#4a3525', [[27, 61], [29, 44], [25, 34], [31, 28], [34, 40], [32, 50], [34, 61]]).line('#7a5c40', [28, 60], [30, 42]).line('#7a5c40', [30, 42], [28, 34]);
+  foliage(p, r, 30, 27, 25, 17, VINE, 760, 3);
+  foliage(p, r, 18, 20, 15, 12, VINE, 330, 3);
+  foliage(p, r, 42, 20, 15, 12, VINE, 330, 3);
+  foliage(p, r, 30, 12, 13, 8, VINE, 210, 3);
+  for (let i = 0; i < 12; i++) { const x = r.between(6, 52), y = r.between(8, 40), c = r.pick(autumn ? ['#c4572a', '#d98a35', '#a8391f'] : ['#dbe388', '#a9c653']); p.px(c, [x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1], [x + 2, y + 1]); }
+  for (let i = 0; i < 4; i++) { // grappoli
+    const x = r.between(9, 48), y = r.between(28, 38);
+    for (let k = 0; k < 7; k++) for (let j = 0; j < 4 - k / 2; j++) p.px((j + k) % 3 ? '#4b2c63' : '#8d67a8', [x + j + k / 4, y + k]);
+  }
+  return p.toCanvas();
+}
+
+/** Tralci che scendono lungo un muro. */
+export function ivy(w: number, h: number, seed: number): HTMLCanvasElement {
+  const p = new Painter(w, h), r = random(seed);
+  for (let i = 0; i < w / 9; i++) {
+    let x = r.between(4, w - 4), y = 2;
+    const end = h * r.between(0.35, 1);
+    while (y < end) {
+      p.px('#4d3a26', [x, y]);
+      if (r.next() > 0.25) { const lx = x + r.between(-4, 4), c = r.pick(VINE.slice(1)); p.px(c, [lx, y], [lx + 1, y], [lx, y + 1], [lx + 1, y + 1], [lx - 1, y]).px('#c9d66c', [lx, y - 1]); }
+      x += r.between(-0.9, 0.9); y += 1;
+    }
+  }
+  for (let i = 0; i < w * 3; i++) { const x = r.between(1, w - 3), y = r.between(0, 9), c = r.pick(VINE.slice(1)); p.px(c, [x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]); }
+  return p.toCanvas();
+}
+
+/** Gerani rossi, per i vasi e i davanzali. */
+export function geranium(seed: number, w = 30): HTMLCanvasElement {
+  const p = new Painter(w, 18), r = random(seed);
+  foliage(p, r, w / 2, 11, w / 2 - 2, 6, VINE, w * 7, 2);
+  for (let i = 0; i < w / 3.4; i++) { const x = r.between(3, w - 4), y = r.between(3, 11); p.px('#d6281f', [x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1], [x + 2, y]).px('#ff6a52', [x, y]).px('#8e1512', [x + 1, y + 2]); }
+  return p.toCanvas();
+}
+
+/** Fico d'India: pale verdi una sull'altra, con i frutti. */
+export function cactus(seed: number): HTMLCanvasElement {
+  const p = new Painter(56, 60), r = random(seed);
+  const pad = (x: number, y: number, a: number, size: number, level: number): void => {
+    const tx = x + Math.sin(a) * size * 1.7, ty = y - Math.cos(a) * size * 1.7;
+    for (const [tone, k, d] of [['#33502c', 1, 0.7], ['#5c8a45', 0.86, 0], ['#7fae58', 0.5, -1.6]] as const) for (let i = 0; i <= 12; i++) { const q = i / 12, w = Math.sin((0.12 + q * 0.8) * Math.PI) * size * 0.78 * k; p.ellipse(tone, x + (tx - x) * (0.5 + (q - 0.5) * k) + d, y + (ty - y) * (0.5 + (q - 0.5) * k) + d, w, w); }
+    for (let i = 0; i < 9; i++) p.px('#dbe6a8', [x + (tx - x) * r.next() + r.between(-0.5, 0.5) * size, y + (ty - y) * r.next()]);
+    if (level === 0) { for (const s of [-0.5, 0.1, 0.6]) p.ellipse('#a83224', tx + s * size, ty - size * 0.1, 1.8, 2.6).px('#ec7a4a', [tx + s * size, ty - size * 0.1 - 1]); return; }
+    for (const s of [-1, 1]) if (r.next() > 0.12) pad(x + (tx - x) * 0.92, y + (ty - y) * 0.92, a + s * r.between(0.35, 0.8), size * 0.86, level - 1);
+  };
+  pad(28, 58, 0, 9.5, 2);
+  pad(20, 58, -0.7, 8, 1);
+  pad(37, 58, 0.75, 8, 1);
+  return p.toCanvas();
+}
+
+/** Cipresso: una fiamma scura. */
+export function cypress(): HTMLCanvasElement {
+  const p = new Painter(20, 60), r = random(41);
+  p.rect('#4a3525', 9, 52, 3, 8);
+  for (let y = 54; y > 1; y--) { const w = Math.sin((y / 58) ** 0.8 * Math.PI * 0.86) * 8 + 1; for (let x = -w; x < w; x++) p.px(r.pick(x < -w * 0.2 ? ['#5f7f45', '#4a6838', '#78965a'] : ['#2f4527', '#3a5530', '#263a22']), [10 + x, y]); }
+  return p.toCanvas();
+}
+
+/** Il profilo dei monti in lontananza, già velato dalla foschia. */
+export function mountains(seed: number, w: number, h: number, tones: string[]): HTMLCanvasElement {
+  const p = new Painter(w, h), r = random(seed), k = r.between(0, 9);
+  for (let x = 0; x < w; x++) {
+    const top = h * (0.42 - 0.2 * Math.sin(x / 61 + k) - 0.12 * Math.sin(x / 23 + k * 2) - 0.04 * Math.sin(x / 7 + k)) + r.between(-0.6, 0.6);
+    for (let y = Math.floor(top); y < h; y++) {
+      const ridge = Math.sin(x / 9 + y / 6 + Math.sin(y / 11 + k) * 2) + r.between(-0.4, 0.4);
+      p.px(tones[Math.min(tones.length - 1, Math.floor((ridge + 1.4) / 2.8 * tones.length))], [x, y]);
+    }
+  }
+  return p.toCanvas();
 }
