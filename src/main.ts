@@ -48,7 +48,7 @@ const world = new World({
       if (!more) Object.assign(world.player, world.place.start); // si può restare, e la partita aspetta il capitolo dopo
       save();
       const songs = ['Un canto risvegliato', 'Due canti risvegliati'][closes! - 1];
-      show(more ? 'chapter' : 'pause', `Fine del capitolo ${'I'.repeat(closes!)}`, `${songs} su sette. ${clock(playing)} di gioco, livello ${hero.level}. Atzara conserva ${hero.memories.length} ricordi.`, more ? 'Continua' : 'Resta con Gorru', more ? 'Capitolo II: Le miniere dei giganti' : 'La partita è salvata: riprenderà da qui con il capitolo III.');
+      show(more ? 'chapter' : 'pause', `Fine del capitolo ${'I'.repeat(closes!)}`, `${songs} su sette. ${clock(playing)} di gioco, livello ${hero.level}. Atzara conserva ${hero.memories.length === 1 ? 'un ricordo' : `${hero.memories.length} ricordi`}.`, more ? 'Continua' : 'Resta con Gorru', more ? 'Capitolo II: Le miniere dei giganti' : 'La partita è salvata: riprenderà da qui con il capitolo III.');
     });
   },
 });
