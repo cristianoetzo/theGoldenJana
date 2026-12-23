@@ -1,5 +1,6 @@
 import type { Battle, Event, Who } from './battle';
 import { make } from './dom';
+import { frame } from './hud';
 import { icon } from './icons';
 import type { Input } from './input';
 import { play } from './sfx';
@@ -49,7 +50,7 @@ export class BattleView {
     this.call.setAttribute('aria-live', 'polite');
     this.less.setAttribute('aria-label', 'Meno Boost'); this.more.setAttribute('aria-label', 'Più Boost');
     IDS.forEach((id, i) => {
-      const s = SKILLS[id], row = make('button', id in ITEMS ? 'skill half' : 'skill');
+      const s = SKILLS[id], row = make('button', 'skill');
       row.append(icon(id), make('span', 'name', s.name), make('span', 'cost', s.cost ? String(s.cost) : ''));
       row.addEventListener('click', () => { if (!this.choosing) return; if (this.skill === i && matchMedia('(hover: hover)').matches) this.confirm(); else { this.skill = i; this.refresh(); } });
       row.addEventListener('mousedown', (e) => e.preventDefault()); // il fuoco resta alla tastiera
@@ -57,10 +58,11 @@ export class BattleView {
       this.menu.append(row);
     });
     const boost = make('div', 'boost');
-    boost.append(make('span', 'label', 'Boost'), this.less, this.pips, this.more);
-    const middle = make('div', 'middle');
-    middle.append(this.text, boost, this.go);
-    this.deck.append(this.menu, middle, this.status);
+    boost.append(this.less, this.pips, this.more);
+    const action = make('div', 'action');
+    action.append(boost, this.go);
+    this.deck.append(this.text, this.status, this.menu, action);
+    this.deck.style.setProperty('--frame', `url(${frame()})`);
     this.less.addEventListener('click', () => this.addBoost(-1));
     this.more.addEventListener('click', () => this.addBoost(1));
     this.go.addEventListener('click', () => this.confirm());
@@ -84,9 +86,7 @@ export class BattleView {
       const life = make('span', 'life');
       life.append(bar);
       badge.append(icon('scudo'), shield);
-      const row = make('span', 'row');
-      row.append(badge, weak);
-      box.append(make('span', 'name', `${f.name} · Liv. ${f.level}`), life, row);
+      box.append(badge, make('span', 'name', `${f.name}, liv. ${f.level}`), life, weak);
       box.addEventListener('mousedown', (e) => e.preventDefault());
       box.addEventListener('click', () => { if (this.choosing && f.hp > 0) { this.target = i; this.refresh(); } });
       this.over.append(box);
@@ -117,10 +117,21 @@ export class BattleView {
 
   /** Da chiamare a ogni fotogramma. */
   update(): void {
-    this.tags.forEach((t, i) => {
+    const wide = this.over.clientWidth, high = this.over.clientHeight;
+    const spots = this.tags.map((t, i) => {
       const p = this.stage.project(i, 'foot');
-      t.box.style.left = `${p.x * 100}%`; t.box.style.top = `${p.y * 100}%`;
+      return { box: t.box, x: p.x * wide, y: p.y * high, w: t.box.offsetWidth / 2, h: t.box.offsetHeight };
+    }).filter((t) => t.w);
+    // le targhette non si coprono fra loro, non escono e non finiscono sotto i comandi
+    const floor = getComputedStyle(this.deck).position === 'absolute' ? this.deck.offsetTop + this.text.offsetTop : high;
+    for (const t of spots) t.y = Math.min(t.y, floor - t.h - 4);
+    spots.sort((a, b) => a.x - b.x);
+    const apart = (list: typeof spots, way: 1 | -1) => list.forEach((t, i) => {
+      for (const o of list.slice(0, i)) if (Math.abs(o.y - t.y) < Math.max(o.h, t.h)) t.x = way * Math.max(way * t.x, way * o.x + o.w + t.w + 3);
+      t.x = Math.max(t.w + 2, Math.min(wide - t.w - 2, t.x));
     });
+    apart(spots, 1); apart([...spots].reverse(), -1);
+    for (const t of spots) { t.box.style.left = `${t.x}px`; t.box.style.top = `${t.y}px`; }
     const step = (key: 'up' | 'down' | 'left' | 'right') => this.input.take(key);
     const up = step('up'), down = step('down'), left = step('left'), right = step('right'), more = this.input.take('more'), less = this.input.take('less'), confirm = this.input.take('confirm');
     if (!this.choosing) return;
@@ -158,9 +169,10 @@ export class BattleView {
 
   private refresh(): void {
     this.rows.forEach((r, i) => { r.hidden = !this.battle.knows(IDS[i]); });
+    this.menu.classList.toggle('few', this.rows.filter((r) => !r.hidden).length <= 6);
     const id = IDS[this.skill], s = SKILLS[id];
     this.rows.forEach((r, i) => { r.classList.toggle('on', i === this.skill); r.classList.toggle('poor', !this.battle.canUse(IDS[i])); r.setAttribute('aria-pressed', String(i === this.skill)); if (IDS[i] in ITEMS) r.querySelector('.cost')!.textContent = `×${this.battle.bag[IDS[i] as ItemId]}`; });
-    this.text.textContent = s.text;
+    this.text.replaceChildren(make('b', '', s.name), s.text);
     this.pips.replaceChildren(...Array.from({ length: BOOST.max }, (_, i) => make('i', i < this.bp ? (i >= this.bp - this.boost ? 'spent' : 'full') : '')));
     this.pips.setAttribute('aria-label', `${this.bp} punti Boost, ${this.boost} da spendere`);
     this.deck.classList.toggle('waiting', !this.choosing);
@@ -183,21 +195,28 @@ export class BattleView {
       const row = make('div', `gauge ${kind}`), track = make('span', 'track'), fill = make('i');
       fill.style.width = `${now / max * 100}%`;
       track.append(fill);
-      row.append(make('span', 'label', name), track, make('b', '', `${now}/${max}`));
+      row.append(make('span', 'label', name), make('b', '', `${now}/${max}`), track);
       return row;
     };
-    this.status.replaceChildren(make('strong', '', this.haze ? `${HERO.name} · Annebbiata (${this.haze})` : this.stone ? `${HERO.name} · Cuore di Pietra` : `${HERO.name} · Liv. ${this.level}`), bar('Vita', hp, this.battle.stats.hp, 'hp'), bar('Filo', thread, this.battle.stats.thread, 'thread'));
+    const name = make('strong', '', `${HERO.name} `);
+    name.append(make('small', '', this.haze ? `annebbiata (${this.haze})` : this.stone ? 'cuore di pietra' : `liv. ${this.level}`));
+    this.status.replaceChildren(this.portrait('hero', 'mine'), name, bar('Vita', hp, this.battle.stats.hp, 'hp'), bar('Filo', thread, this.battle.stats.thread, 'thread'));
+  }
+
+  private portrait(kind: 'hero' | Parameters<Stage['face']>[0], className = ''): HTMLCanvasElement {
+    let face = this.faces.get(kind);
+    if (!face) this.faces.set(kind, face = this.stage.face(kind));
+    const c = make('canvas', className);
+    c.width = face.width; c.height = face.height;
+    c.getContext('2d')!.drawImage(face, 0, 0);
+    return c;
   }
 
   private setOrder(now: Who[], next: Who[]): void {
     const chip = (who: Who, first: boolean) => {
       const kind = typeof who === 'number' ? this.battle.foes[who].kind : who;
-      let face = this.faces.get(kind);
-      if (!face) this.faces.set(kind, face = this.stage.face(kind));
-      const c = document.createElement('canvas'), li = make('li', `${typeof who === 'number' ? '' : 'ours'} ${first ? 'now' : ''}`);
-      c.width = face.width; c.height = face.height;
-      c.getContext('2d')!.drawImage(face, 0, 0);
-      li.append(c);
+      const li = make('li', `${typeof who === 'number' ? '' : 'ours'} ${first ? 'now' : ''}`);
+      li.append(this.portrait(kind));
       li.setAttribute('aria-label', who === 'hero' ? HERO.name : typeof who === 'number' ? this.battle.foes[who].name : FRIENDS[who].name);
       return li;
     };

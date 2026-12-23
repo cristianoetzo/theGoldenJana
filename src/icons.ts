@@ -1,54 +1,133 @@
-import { Painter } from './painter';
 import type { GearId, SkillId } from './tuning';
 
-/** Icone 15×15 dipinte a pixel. */
+/** Icone disegnate su una griglia di 64 e dipinte a 128×128: volume, luce dall'alto a sinistra e contorno scuro. */
 export type IconName = SkillId | GearId | 'vita' | 'forza' | 'scudo' | 'rotto' | 'ignoto';
-const INK = '#140f16';
+const SIZE = 64, DENSITY = 2, INK = '#120d14';
+type P = [number, number];
 
-const DRAW: Record<IconName, (p: Painter) => void> = {
-  zirogna: (p) => { p.ellipse('#5a3620', 9, 5.6, 5.4, 4.8).ellipse('#b07c48', 9, 5.2, 4.4, 3.8).ellipse('#5a3620', 9, 5.6, 3.4, 2.8).ellipse('#2a1a12', 9, 5.6, 2.2, 1.7).line('#b07c48', [12, 9], [13, 13]).px('#ffe9c0', [13, 14]); p.line('#4a2a18', [1, 14], [6, 9]).line('#8a5a2c', [1, 13], [5, 9]).line('#4a2a18', [2, 14], [6, 10]).px('#d9a640', [6, 9], [1, 14]); },
-  filo: (p) => { p.rect('#8a5a2c', 3, 2, 9, 2).rect('#8a5a2c', 3, 11, 9, 2).rect('#c08a2a', 4, 4, 7, 7); for (const y of [4, 6, 8, 10]) p.line('#ffd86a', [4, y], [10, y]); p.line('#ffc94a', [11, 9], [13, 12]); },
-  luce: (p) => { p.ellipse('#ffd86a', 7.5, 7.5, 3.4, 3.4).ellipse('#fff6c8', 7, 7, 1.8, 1.8); for (const [a, b] of [[7, 1], [7, 13], [1, 7], [13, 7], [3, 3], [11, 11], [11, 3], [3, 11]]) p.px('#ffc94a', [a, b], [a + (a > 7 ? -1 : a < 7 ? 1 : 0), b + (b > 7 ? -1 : b < 7 ? 1 : 0)]); },
-  vento: (p) => { for (const [y, w] of [[4, 8], [7, 11], [10, 6]]) p.line('#a9e6e0', [1, y], [w, y]).line('#5fb3b8', [1, y + 1], [w - 2, y + 1]); p.px('#a9e6e0', [9, 3], [9, 2], [8, 1], [12, 6], [13, 5], [12, 4], [7, 11], [7, 12], [6, 13]); },
-  erbe: (p) => { p.line('#6f913d', [7, 13], [7, 2]); for (const y of [3, 6, 9]) p.ellipse('#7fae58', 4.5, y + 1, 2.6, 1.5).ellipse('#9fd45a', 10.5, y, 2.6, 1.5); p.px('#d9ccff', [7, 1], [6, 2], [8, 2]); },
-  difesa: (p) => { p.poly('#5f7fb0', [[2, 2], [13, 2], [13, 8], [7.5, 14], [2, 8]]).poly('#9cc0ea', [[3, 3], [7.5, 3], [7.5, 12], [3, 7.5]]); },
-  pietra: (p) => { p.poly('#5e6468', [[3, 3], [7.5, 1], [12, 3], [14, 8], [10, 14], [5, 14], [1, 8]]).poly('#8d959a', [[4, 4], [7.5, 2], [11, 4], [12, 8], [7, 9], [2, 8]]).line('#ffb45a', [7, 5], [6, 8]).line('#ffb45a', [6, 8], [9, 10]).line('#ffb45a', [9, 10], [7, 13]).px('#ffe9a0', [6, 8], [9, 10]); },
-  occhi: (p) => { p.poly('#fff6e0', [[1, 7], [5, 3], [10, 3], [14, 7], [10, 11], [5, 11]]).line('#c9a24a', [1, 7], [5, 3]).line('#c9a24a', [5, 3], [10, 3]).line('#c9a24a', [10, 3], [14, 7]).line('#c9a24a', [14, 7], [10, 11]).line('#c9a24a', [10, 11], [5, 11]).line('#c9a24a', [5, 11], [1, 7]).ellipse('#3fa89a', 7.5, 7.2, 3, 3).ellipse('#12201f', 7.5, 7.2, 1.4, 1.4).px('#ffffff', [6, 6]); },
-  nota: (p) => { p.line('#7af0d0', [5, 11], [5, 2]).line('#7af0d0', [6, 11], [6, 2]).line('#7af0d0', [5, 2], [12, 4]).line('#7af0d0', [5, 3], [12, 5]).line('#7af0d0', [12, 4], [12, 9]).ellipse('#c8fff0', 4, 11.4, 2.2, 1.7).ellipse('#c8fff0', 10.8, 9.6, 2.2, 1.7).px('#ff6a5a', [9, 12], [13, 1], [2, 5]); },
-  ballu: (p) => { for (const [x, c] of [[3, '#d8402e'], [7, '#ffd86a'], [11, '#5fae8a']] as const) p.ellipse('#e0a878', x + 0.5, 4, 1.4, 1.4).rect(c, x - 1, 6, 3, 4).line('#3a2c26', [x - 1, 10], [x - 1, 13]).line('#3a2c26', [x + 1, 10], [x + 1, 13]); p.line('#f3ead8', [1, 8], [13, 8]); },
-  canzone: (p) => { p.poly('#efe0bc', [[2, 2], [12, 1], [13, 13], [3, 14]]).line('#8a7452', [4, 5], [11, 4]).line('#8a7452', [4, 7], [11, 6]).line('#8a7452', [4, 9], [11, 8]).px('#2a1a14', [5, 5], [7, 7], [9, 5], [10, 7]).line('#c9261a', [3, 12], [12, 3]).line('#c9261a', [3, 13], [12, 4]); },
-  campanaccio: (p) => { p.rect('#5a3a24', 5, 1, 5, 3).poly('#8a5f28', [[4, 4], [11, 4], [13, 12], [2, 12]]).poly('#d9a640', [[5, 4], [8, 4], [8, 12], [3, 12]]).rect('#5a3a1c', 2, 12, 11, 1).rect('#2a1a12', 6, 13, 3, 2).px('#fff0b0', [5, 6], [5, 8]); },
-  velluto: (p) => { p.poly('#2a1c3a', [[3, 2], [12, 2], [14, 5], [12, 7], [12, 13], [3, 13], [3, 7], [1, 5]]).poly('#5a3a78', [[4, 3], [7, 3], [6, 12], [4, 12]]).line('#d9b25c', [7, 3], [7, 13]).px('#ffe9a0', [9, 5], [9, 7], [9, 9], [5, 5], [5, 7], [5, 9]); },
-  settecode: (p) => { for (let i = 0; i < 7; i++) p.line(i % 2 ? '#b98a55' : '#7d5231', [5, 9], [2 + i * 2, 1 + (i % 3)]); for (let i = 0; i < 7; i++) p.px('#ffc94a', [2 + i * 2, 1 + (i % 3)]); p.line('#4a2a18', [1, 14], [6, 9]).line('#8f2f35', [1, 13], [5, 9]).line('#4a2a18', [2, 14], [6, 10]).px('#ffd86a', [6, 8], [1, 14]); },
-  gentile: (p) => { p.ellipse('#ffe9a0', 7.5, 5, 3, 3).ellipse('#ffffff', 7.5, 5, 1.5, 1.5); for (const [x, y] of [[7, 0], [2, 2], [12, 2], [1, 6], [13, 6]] as const) p.px('#ffd86a', [x, y], [x + 1, y]); p.poly('#e0a878', [[1, 9], [5, 10], [7, 12], [8, 12], [10, 10], [14, 9], [13, 12], [9, 14], [6, 14], [2, 12]]).line('#a8704a', [2, 12], [6, 14]).line('#a8704a', [9, 14], [13, 12]); },
-  corniola: (p) => { for (let i = 0; i < 11; i++) { const a = Math.PI * (0.08 + i / 10 * 0.84); p.ellipse(i % 2 ? '#e8b060' : '#c8442a', 7.5 + Math.cos(a) * 6, 2 + Math.sin(a) * 8, 1.3, 1.3); } p.poly('#c8442a', [[7.5, 9], [10, 12], [7.5, 15], [5, 12]]).px('#ffb08a', [7, 11]); },
-  lutto: (p) => { p.poly('#17141c', [[1, 2], [14, 2], [8, 14], [7, 14]]).poly('#2c2734', [[3, 3], [12, 3], [8, 11], [7, 11]]).px('#c8442a', [5, 4], [9, 4], [7, 7]).px('#5fae8a', [6, 5], [10, 5], [8, 8]); for (let i = 0; i < 6; i++) p.px('#6a6278', [2 + i, 4 + i * 2], [13 - i, 4 + i * 2]); },
-  bronzo: (p) => { p.poly('#7a4a1c', [[13, 1], [14, 2], [8, 10], [5, 8]]).poly('#d8a04a', [[13, 1], [8, 8], [6, 8]]).px('#fff0b0', [11, 3], [10, 4]).line('#4a2a18', [6, 9], [1, 14]).line('#8a5a3a', [5, 9], [1, 13]).px('#6ac0a0', [9, 7], [10, 6]); },
-  pane: (p) => { p.ellipse('#c98f3e', 7.5, 7.5, 6.4, 5.6).ellipse('#ecc77c', 7.2, 7, 5.6, 4.8); p.px('#a86a2a', [5, 5], [9, 4], [10, 8], [6, 9], [3, 7], [8, 7]).px('#fbe6b4', [6, 4], [4, 6], [8, 10], [11, 6]); },
-  mirto: (p) => { p.rect('#8a5a2c', 6, 1, 3, 2).rect('#5a7a5a', 6, 3, 3, 3).rect('#3a1f44', 3, 6, 9, 8).rect('#6b2f74', 4, 7, 7, 6).rect('#e9dcc0', 4, 9, 7, 3).px('#4a2458', [6, 10], [8, 10], [7, 11]).px('#b98ac4', [4, 7], [4, 8]); },
-  pattada: (p) => { p.ellipse('#5a3620', 9, 5.6, 5.4, 4.8).ellipse('#8a5a34', 9, 5.2, 4.4, 3.8).ellipse('#5a3620', 9, 5.6, 3.4, 2.8).ellipse('#2a1a12', 9, 5.6, 2.2, 1.7).line('#8a5a34', [12, 9], [13, 13]).px('#ffe9c0', [13, 14]); p.line('#c9b48a', [1, 14], [6, 9]).line('#fbf3dc', [1, 13], [5, 9]).line('#c9b48a', [2, 14], [6, 10]).px('#d9a640', [6, 9], [1, 14]); p.px('#5a4a34', [3, 11], [4, 11]); },
-  ossidiana: (p) => { p.ellipse('#54341f', 9, 5.6, 5.4, 4.8).ellipse('#8a5a34', 9, 5.2, 4.4, 3.8).ellipse('#54341f', 9, 5.6, 3.4, 2.8).ellipse('#2a1a12', 9, 5.6, 2.2, 1.7).line('#8a5a34', [12, 9], [13, 13]).px('#ffe9c0', [13, 14]); p.line('#4a2a18', [1, 14], [6, 9]).line('#8a5a2c', [1, 13], [5, 9]).line('#4a2a18', [2, 14], [6, 10]).px('#d9a640', [6, 9], [1, 14]); p.poly('#1b1a26', [[11, 9], [14, 10], [13, 14]]).px('#a9b4e0', [12, 10], [13, 11]); },
-  votiva: (p) => { p.ellipse('#6b4226', 9, 5.6, 5.4, 4.8).ellipse('#c99a5c', 9, 5.2, 4.4, 3.8).ellipse('#6b4226', 9, 5.6, 3.4, 2.8).ellipse('#2a1a12', 9, 5.6, 2.2, 1.7).line('#c99a5c', [12, 9], [13, 13]).px('#ffe9c0', [13, 14]); p.line('#4f8f7a', [1, 14], [6, 9]).line('#8fd0b0', [1, 13], [5, 9]).line('#4f8f7a', [2, 14], [6, 10]).px('#ffd86a', [6, 9], [1, 14]); p.px('#e0a85a', [5, 3], [9, 1], [13, 4]); },
-  filigrana: (p) => { p.ellipse('#b87a20', 7.5, 7.5, 6, 6).ellipse('#ffd86a', 7.5, 7.5, 5, 5).ellipse('#a86a1c', 7.5, 7.5, 3.4, 3.4).ellipse('#ffe9a0', 7.5, 7.5, 1.8, 1.8); p.px('#fff6d0', [7, 2], [7, 12], [2, 7], [12, 7], [4, 4], [11, 11]).px('#c9261a', [7, 7]); },
-  coccu: (p) => { p.line('#c9cfda', [7, 1], [7, 3]).ellipse('#c9cfda', 7.5, 8.5, 5.4, 5.4).ellipse('#15131c', 7.5, 8.5, 4.2, 4.2).ellipse('#4a4660', 6.2, 7, 1.4, 1.4); p.px('#ffffff', [6, 6]); },
-  fede: (p) => { p.ellipse('#d9982e', 7.5, 8.5, 5.4, 5.2).ellipse('#ffe08a', 7.2, 8, 4.8, 4.6).ellipse('#7a4a14', 7.5, 8.5, 3.4, 3.2).ellipse('#2a1d16', 7.5, 8.7, 2.8, 2.6).rect('#ffd86a', 5, 2, 5, 3).px('#fff6d0', [6, 2], [8, 3]); },
-  corallo: (p) => { p.line('#d9b25c', [2, 3], [7, 6]).line('#d9b25c', [12, 3], [7, 6]).line('#d8402e', [7, 6], [7, 13]).line('#d8402e', [7, 9], [3, 7]).line('#d8402e', [7, 10], [12, 7]).line('#ff8a70', [6, 7], [6, 12]).px('#ff8a70', [3, 6], [12, 6], [4, 9], [10, 11]); },
-  scialle: (p) => { p.poly('#1a1722', [[1, 3], [14, 3], [7.5, 13]]).poly('#2f2a3c', [[3, 4], [12, 4], [7.5, 11]]).px('#e8543a', [5, 5], [10, 5], [7, 8]).px('#ffd86a', [6, 5], [9, 5], [7, 7], [7, 9]).px('#5fae4a', [4, 6], [11, 6], [8, 8]).px('#d9b25c', [2, 5], [4, 8], [6, 12], [9, 11], [11, 8], [13, 5]); },
-  mastruca: (p) => { p.poly('#8a6a44', [[3, 2], [12, 2], [14, 13], [1, 13]]).poly('#cbb084', [[4, 3], [11, 3], [12, 12], [3, 12]]).rect('#4a321e', 7, 3, 1, 10); p.px('#f0e0bc', [4, 5], [6, 7], [4, 9], [9, 5], [11, 8], [9, 10], [6, 11]).px('#94744a', [5, 6], [10, 6], [5, 10], [10, 11]); },
-  orbace: (p) => { p.poly('#1d1a24', [[4, 2], [11, 2], [14, 14], [1, 14]]).poly('#37323f', [[5, 3], [10, 3], [12, 13], [3, 13]]).line('#8f2f35', [7, 3], [7, 13]); p.px('#d9b25c', [6, 5], [6, 8], [6, 11]).px('#56505f', [4, 9], [10, 6], [11, 11], [9, 9]); },
-  argento: (p) => { p.line('#8f97a8', [2, 1], [7, 6]).line('#8f97a8', [12, 1], [7, 6]).poly('#8f97a8', [[7, 5], [11, 8], [9, 13], [5, 13], [3, 8]]).poly('#e6ecf6', [[7, 6], [9, 8], [8, 11], [5, 10], [5, 8]]); p.px('#7ad8ff', [8, 9], [7, 10], [9, 10]).px('#ffffff', [6, 7]); },
-  basalto: (p) => { p.ellipse('#54341f', 9, 5.6, 5.4, 4.8).ellipse('#8a5a34', 9, 5.2, 4.4, 3.8).ellipse('#54341f', 9, 5.6, 3.4, 2.8).ellipse('#2a1a12', 9, 5.6, 2.2, 1.7).line('#8a5a34', [12, 9], [13, 13]).px('#ffe9c0', [13, 14]); p.line('#23262b', [1, 14], [6, 9]).line('#6f7880', [1, 13], [5, 9]).line('#23262b', [2, 14], [6, 10]).px('#ffb45a', [6, 9], [1, 14]); for (const [x, y] of [[4, 5], [9, 1], [13, 5], [9, 9]]) p.rect('#23262b', x - 1, y - 1, 3, 3).px('#aab4bc', [x, y]); },
-  vita: (p) => { p.ellipse('#d8483a', 4.8, 5.4, 3.4, 3.4).ellipse('#d8483a', 10.2, 5.4, 3.4, 3.4).poly('#d8483a', [[2, 7], [13, 7], [7.5, 14]]); p.px('#ffb0a0', [4, 4], [3, 5], [5, 4]); },
-  forza: (p) => { p.poly('#ffb52e', [[7.5, 1], [13, 7], [10, 7], [10, 13], [5, 13], [5, 7], [2, 7]]).poly('#ffe08a', [[7.5, 3], [10, 6], [8, 6], [8, 12], [6, 12], [6, 6], [5, 6]]); },
-  scudo: (p) => { p.poly('#4f78ad', [[1, 1], [14, 1], [14, 8], [7.5, 15], [1, 8]]).poly('#7fb0e6', [[2, 2], [13, 2], [13, 7.6], [7.5, 13], [2, 7.6]]); },
-  rotto: (p) => { p.poly('#7a2a22', [[1, 1], [14, 1], [14, 8], [7.5, 15], [1, 8]]).poly('#c4483a', [[2, 2], [13, 2], [13, 7.6], [7.5, 13], [2, 7.6]]).line('#ffe0c0', [8, 1], [6, 5]).line('#ffe0c0', [6, 5], [9, 8]).line('#ffe0c0', [9, 8], [7, 13]); },
-  ignoto: (p) => { p.rect('#3a3230', 1, 1, 13, 13).rect('#5a4f49', 2, 2, 11, 11); p.line('#e9dcc0', [6, 4], [8, 4]).px('#e9dcc0', [5, 5], [9, 5], [9, 6], [8, 7], [7, 8], [7, 9], [7, 11]); },
+const rgb = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+/** k > 0 schiarisce, k < 0 scurisce. */
+export const shade = (c: string, k: number) => `rgb(${rgb(c).map((v) => Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k))).join(' ')})`;
+
+class Pen {
+  readonly canvas = document.createElement('canvas');
+  private readonly g: CanvasRenderingContext2D;
+  constructor() { this.canvas.width = this.canvas.height = SIZE * DENSITY; this.g = this.canvas.getContext('2d')!; this.g.scale(DENSITY, DENSITY); this.g.lineCap = this.g.lineJoin = 'round'; }
+
+  /** Una forma piena con il suo volume. */
+  private solid(color: string, path: Path2D, bevel = 2): this {
+    const { g } = this, light = g.createLinearGradient(8, 4, 54, 62);
+    light.addColorStop(0, shade(color, 0.26)); light.addColorStop(0.45, color); light.addColorStop(1, shade(color, -0.36));
+    g.fillStyle = light; g.fill(path);
+    if (!bevel) return this;
+    g.save(); g.clip(path); g.lineWidth = bevel;
+    g.save(); g.translate(-bevel / 2, -bevel / 2); g.strokeStyle = shade(color, -0.5); g.globalAlpha = 0.75; g.stroke(path); g.restore();
+    g.save(); g.translate(bevel / 2, bevel / 2); g.strokeStyle = shade(color, 0.6); g.globalAlpha = 0.8; g.stroke(path); g.restore();
+    g.restore();
+    return this;
+  }
+  oval(color: string, x: number, y: number, rx: number, ry = rx, turn = 0, bevel = 2): this { const p = new Path2D(); p.ellipse(x, y, rx, ry, turn, 0, 7); return this.solid(color, p, bevel); }
+  poly(color: string, points: P[], bevel = 2): this { const p = new Path2D(); points.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))); p.closePath(); return this.solid(color, p, bevel); }
+  /** Forma dai bordi morbidi, che passa a metà fra un punto e l'altro. */
+  blob(color: string, points: P[], bevel = 2): this {
+    const p = new Path2D(), mid = (a: P, b: P): P => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    p.moveTo(...mid(points.at(-1)!, points[0]));
+    points.forEach((a, i) => p.quadraticCurveTo(...a, ...mid(a, points[(i + 1) % points.length])));
+    return this.solid(color, p, bevel);
+  }
+  path(color: string, d: string, bevel = 2): this { return this.solid(color, new Path2D(d), bevel); }
+  /** Un cordone: ombra, corpo e filo di luce. */
+  cord(color: string, d: string, w: number): this {
+    const { g } = this, p = new Path2D(d);
+    for (const [c, k, off] of [[shade(color, -0.5), 1, 0], [color, 0.68, -0.05], [shade(color, 0.5), 0.24, -0.16]] as const) { g.save(); g.translate(off * w, off * w); g.strokeStyle = c; g.lineWidth = w * k; g.stroke(p); g.restore(); }
+    return this;
+  }
+  line(color: string, d: string, w = 1.6): this { this.g.strokeStyle = color; this.g.lineWidth = w; this.g.stroke(new Path2D(d)); return this; }
+  dots(color: string, r: number, ...at: P[]): this { this.g.fillStyle = color; for (const [x, y] of at) { this.g.beginPath(); this.g.arc(x, y, r, 0, 7); this.g.fill(); } return this; }
+  glow(color: string, x: number, y: number, r: number): this {
+    const { g } = this, c = g.createRadialGradient(x, y, 0, x, y, r), [a, b, d] = rgb(color);
+    c.addColorStop(0, `rgba(${a},${b},${d},.95)`); c.addColorStop(0.4, `rgba(${a},${b},${d},.5)`); c.addColorStop(1, `rgba(${a},${b},${d},0)`);
+    g.fillStyle = c; g.fillRect(x - r, y - r, r * 2, r * 2);
+    return this;
+  }
+  /** Ripete un disegno attorno a un centro. */
+  around(n: number, x: number, y: number, draw: (i: number) => void, from = 0): this {
+    for (let i = 0; i < n; i++) { this.g.save(); this.g.translate(x, y); this.g.rotate(from + i / n * Math.PI * 2); draw(i); this.g.restore(); }
+    return this;
+  }
+  /** Contorno d'inchiostro sotto a tutto. */
+  inked(): HTMLCanvasElement {
+    const out = document.createElement('canvas'), dark = document.createElement('canvas');
+    out.width = out.height = dark.width = dark.height = SIZE * DENSITY;
+    const d = dark.getContext('2d')!, g = out.getContext('2d')!;
+    d.drawImage(this.canvas, 0, 0); d.globalCompositeOperation = 'source-in'; d.fillStyle = INK; d.fillRect(0, 0, dark.width, dark.height);
+    for (let i = 0; i < 16; i++) g.drawImage(dark, Math.cos(i / 8 * Math.PI) * 1.9 * DENSITY, Math.sin(i / 8 * Math.PI) * 1.9 * DENSITY);
+    g.drawImage(this.canvas, 0, 0);
+    return out;
+  }
+}
+
+/** La zirogna arrotolata: nervo, manico e quello che ha in punta. */
+const whip = (p: Pen, sinew: string, handle: string, ring = '#e0ac48') => p
+  .cord(sinew, 'M24 36C14 24 24 7 40 8S60 26 51 37 26 38 27 25 42 15 45 25 38 31 37 27', 6.4)
+  .cord(sinew, 'M51 37C56 42 52 48 58 56', 4.4)
+  .cord(handle, 'M7 58L25 38', 9.6).line(ring, 'M20.5 38.5L27 44.5', 3.4).line(ring, 'M6 55L11 60', 3.4)
+  .line(shade(handle, -0.45), 'M13 47L18.5 52M16.5 43L22 48', 1.5);
+
+const DRAW: Record<IconName, (p: Pen) => void> = {
+  zirogna: (p) => whip(p, '#b98250', '#7a4a28'),
+  pattada: (p) => { whip(p, '#a87848', '#efe2c0'); p.dots('#5a4a34', 1.3, [14, 52], [21, 44]); },
+  ossidiana: (p) => { whip(p, '#a87848', '#7a4a28'); p.poly('#2a2840', [[54, 40], [62, 50], [56, 62], [48, 51]]).line('#b8c4f0', 'M55 43L53 51L57 58', 1.6); },
+  votiva: (p) => { whip(p, '#d2a468', '#4f9a80', '#ffd86a'); p.dots('#ffd86a', 2.1, [30, 12], [46, 9], [55, 20], [54, 33]); },
+  basalto: (p) => { whip(p, '#a87848', '#4a5058', '#ffb45a'); for (const [x, y] of [[19, 22], [39, 8], [55, 24], [39, 38]] as P[]) p.poly('#5c646c', [[x - 5, y - 2], [x, y - 6], [x + 5, y - 2], [x + 4, y + 4], [x - 3, y + 5]]); },
+  settecode: (p) => { for (let i = 0; i < 7; i++) { const x = 10 + i * 7.6, y = 9 + Math.abs(i - 2) * 3.6; p.cord(i % 2 ? '#c89660' : '#96653c', `M25 38Q${18 + i * 4} ${26 - i} ${x} ${y}`, 4).dots('#ffd05a', 2.6, [x, y]); } p.cord('#a03038', 'M7 58L25 38', 9.6).line('#ffd86a', 'M20.5 38.5L27 44.5', 3.4).line('#ffd86a', 'M6 55L11 60', 3.4); },
+  bronzo: (p) => p.cord('#7a4a28', 'M6 59L29 35', 8).poly('#cf9444', [[59, 5], [49, 34], [36, 40], [24, 28], [30, 15]]).line('#fff0b8', 'M55 9L31 33', 2).line('#7a4a1c', 'M57 9L36 38', 1.6).dots('#6ac0a0', 1.8, [44, 29], [48, 24], [33, 21]).line('#e0ac48', 'M23 34L31 42', 4),
+  filo: (p) => { p.cord('#ffcf4a', 'M46 42C58 44 48 54 60 58', 3).poly('#9a6434', [[12, 7], [52, 7], [48, 16], [16, 16]]).poly('#9a6434', [[16, 48], [48, 48], [52, 57], [12, 57]]).poly('#e0a02c', [[17, 16], [47, 16], [50, 32], [47, 48], [17, 48], [14, 32]]); for (let y = 19; y < 48; y += 4.2) p.line('#ffe48a', `M${17 - Math.sin((y - 16) / 10) * 1.6} ${y + 2}Q32 ${y - 2} 48 ${y}`, 1.8); },
+  luce: (p) => { p.glow('#ffd86a', 32, 32, 32).around(8, 32, 32, (i) => p.poly('#ffc940', [[-3.6, -18], [0, i % 2 ? -26 : -31], [3.6, -18]], 1)).oval('#ffd45a', 32, 32, 15).line('#fff8dc', 'M32 32C34 29 38 32 36 36S26 38 26 31 34 22 41 27', 2.6); },
+  vento: (p) => p.cord('#8fdcd6', 'M5 22H38C49 22 49 7 39 8C33 8 32 15 37 16', 5.6).cord('#c8f4ee', 'M9 33H50C61 33 60 48 50 47C44 46 45 39 50 40', 5.6).cord('#6fc0c4', 'M5 44H29C39 44 38 58 29 57C24 56 24 50 28 50', 5),
+  erbe: (p) => { p.cord('#7a9a48', 'M32 61C30 42 34 24 31 7', 3.6); for (const [i, y] of [52, 43, 34, 25, 16].entries()) { const w = 17 - i * 1.6; p.oval('#7fb05a', 31 - w * 0.62, y - 5, w * 0.62, 3.6, 0.5, 1.6).oval('#98cc62', 32 + w * 0.62, y - 7, w * 0.62, 3.6, -0.5, 1.6); } p.dots('#cfc0ff', 3, [31, 6], [26, 10], [36, 10]).dots('#ffffff', 1.1, [30, 5], [25, 9], [35, 9]); },
+  difesa: (p) => p.path('#8a5a30', 'M32 4L56 11V32C56 47 44 56 32 61C20 56 8 47 8 32V11Z', 3).path('#5f8fc8', 'M32 10L50 15V32C50 43 41 50 32 54C23 50 14 43 14 32V15Z', 3).path('#e0ac48', 'M32 20L41 31L32 43L23 31Z').dots('#c9261a', 3.4, [32, 31]).dots('#ffe9a0', 1.8, [20, 20], [44, 20], [32, 50]),
+  pietra: (p) => p.poly('#868e96', [[14, 10], [31, 5], [49, 10], [59, 30], [47, 54], [30, 60], [12, 49], [5, 27]], 3).line('#5a6068', 'M14 10L26 22L49 10M26 22L20 42L5 27M20 42L30 60M20 42L43 38L59 30M43 38L47 54', 1.4).line('#ff8a2a', 'M34 14L28 26L38 34L30 46L34 54', 4.6).line('#ffe9a0', 'M34 14L28 26L38 34L30 46L34 54', 1.8),
+  occhi: (p) => p.path('#fff2d6', 'M3 33Q32 4 61 33Q32 60 3 33Z', 2).oval('#3fa89a', 32, 32, 13.5).around(12, 32, 32, () => p.line('#1f6a64', 'M0 -7.5V-12', 1.3)).oval('#101a1c', 32, 32, 6.4, 6.4, 0, 0).dots('#ffffff', 3, [27.5, 27.5]).line('#d9a640', 'M3 33Q32 4 61 33', 3.4).line('#a8742a', 'M3 33Q32 60 61 33', 2.6).line('#d9a640', 'M18 12L15 6M32 9V2M46 12L49 6', 2.4),
+  nota: (p) => p.path('#5fd8bc', 'M22 46V12L52 6V40H46V18L28 22V46Z').oval('#a8fbe4', 19, 48, 9.4, 7, -0.35).oval('#a8fbe4', 43, 42, 9.4, 7, -0.35).line('#ff6a5a', 'M8 10L13 17L8 22L13 30M56 48L52 53L57 57', 2.6),
+  ballu: (p) => { for (const [x, c, y] of [[13, '#d8402e', 3], [51, '#4fa67e', 3], [32, '#ffcf52', 0]] as const) p.line('#2c2430', `M${x - 4} ${44 + y}V${59}M${x + 4} ${44 + y}V${59}`, 4.4).path(c, `M${x - 7} ${24 + y}H${x + 7}L${x + 9} ${47 + y}H${x - 9}Z`).oval('#e0a878', x, 15 + y, 6.4).path('#2c2430', `M${x - 6.6} ${14 + y}Q${x} ${2 + y} ${x + 6.6} ${14 + y}Z`, 1); p.cord('#f3e6cf', 'M3 38Q13 27 22 34T42 34T61 38', 5); },
+  canzone: (p) => { p.poly('#ecdcb4', [[10, 9], [50, 4], [55, 54], [14, 60]], 3); for (const y of [17, 25, 33, 41]) p.line('#9a835c', `M16 ${y + 2}L48 ${y - 2}`, 1.3); p.dots('#2a1a14', 3, [21, 24], [30, 30], [38, 18], [44, 32]).line('#2a1a14', 'M23.6 24V13M32.6 30V19M40.6 18V9M46.6 32V21', 1.6).cord('#d0301f', 'M13 52L53 13', 6); },
+  gentile: (p) => p.glow('#ffe48a', 32, 20, 24).around(8, 32, 20, () => p.line('#ffd86a', 'M0 -14V-19', 2.4)).oval('#fff0b8', 32, 20, 9.4).path('#e2aa7c', 'M3 36C12 35 20 41 28 47H36C44 41 52 35 61 36C60 48 50 59 38 61H26C14 59 4 48 3 36Z', 3).line('#a8704a', 'M12 42Q22 47 28 54M52 42Q42 47 36 54M32 48V60', 1.6),
+  pane: (p) => { p.oval('#dba75a', 32, 33, 28, 25, -0.1, 3).oval('#f0d08c', 30, 31, 23, 19.6, -0.1, 0); for (const [x, y, r] of [[20, 24, 4.6], [35, 19, 3.6], [42, 32, 5.2], [25, 39, 4], [36, 43, 3.2], [14, 34, 2.8]]) p.oval('#c98840', x, y, r, r * 0.8, 0.3, 1.2); p.dots('#fff0c4', 1.5, [28, 29], [19, 31], [33, 34], [45, 24], [30, 14]).line('#a86a2a', 'M55 22L46 27M50 48L42 41', 1.6); },
+  mirto: (p) => p.path('#6a3278', 'M25 12H39V22C39 26 50 28 50 36V55Q50 61 44 61H20Q14 61 14 55V36C14 28 25 26 25 22Z', 3).poly('#b98450', [[25, 3], [39, 3], [38, 12], [26, 12]]).poly('#f0e2c2', [[14, 36], [50, 36], [50, 53], [14, 53]], 1.4).dots('#4a2458', 4, [28, 45], [36, 47], [33, 40.5]).dots('#c8a4dc', 1.2, [27, 44], [35, 46], [32, 39.5]).oval('#5f9a4a', 42, 41.5, 5, 2.4, -0.5, 1).line('#d9b0e8', 'M20 34V37', 2.6),
+  vita: (p) => p.path('#d83a34', 'M32 60C8 42 3 30 5 19C8 6 25 4 32 17C39 4 56 6 59 19C61 30 56 42 32 60Z', 3.4).oval('#ffb8a8', 17, 19, 5.4, 3.6, -0.7, 0),
+  forza: (p) => p.poly('#ffb52e', [[32, 3], [58, 31], [43, 31], [43, 60], [21, 60], [21, 31], [6, 31]], 3.4).line('#fff0b8', 'M32 11V54', 2.4),
+  scudo: (p) => p.path('#c9a04a', 'M5 5H59V31C59 47 46 56 32 63C18 56 5 47 5 31Z', 2.4).path('#3f70b0', 'M10 10H54V31C54 43 43 51 32 57C21 51 10 43 10 31Z', 3.2),
+  rotto: (p) => p.path('#7a4a34', 'M5 5H59V31C59 47 46 56 32 63C18 56 5 47 5 31Z', 2.4).path('#b8382e', 'M10 10H54V31C54 43 43 51 32 57C21 51 10 43 10 31Z', 3.2).line('#120d14', 'M36 4L27 21L39 31L28 44L33 62', 5.6).line('#ffd8b0', 'M34 7L25 21L37 31L26 44L31 58', 1.6),
+  ignoto: (p) => p.path('#5a4c4a', 'M14 5H50Q59 5 59 14V50Q59 59 50 59H14Q5 59 5 50V14Q5 5 14 5Z', 2.6).line('#120d14', 'M23 25C23 13 43 13 42 26C41 34 32 33 32 42', 8.6).line('#f3e6cf', 'M23 25C23 13 43 13 42 26C41 34 32 33 32 42', 5).dots('#120d14', 4.8, [32, 51]).dots('#f3e6cf', 3.1, [32, 51]),
+  filigrana: (p) => p.oval('#d8982e', 32, 32, 28, 28, 0, 3).around(14, 32, 32, () => p.dots('#fff0b0', 2.3, [0, -23.6])).around(7, 32, 32, () => p.oval('#ffd86a', 0, -14, 4.6, 6, 0, 1.6).dots('#8a5414', 1.7, [0, -14])).oval('#c9261a', 32, 32, 6.4).dots('#ffc0b0', 1.8, [30, 30]),
+  coccu: (p) => p.cord('#c9cfda', 'M32 13V4', 4).oval('#d4dae6', 32, 37, 24, 24, 0, 3).around(18, 32, 37, () => p.dots('#7a8294', 1.4, [0, -21.4])).oval('#1c1a28', 32, 37, 18.4, 18.4, 0, 3).oval('#5a5678', 25, 30, 6, 4.2, -0.7, 0).dots('#ffffff', 1.8, [23, 28]),
+  fede: (p) => p.cord('#e0a43a', 'M32 16A20 20 0 1 0 32.1 16Z', 10).around(16, 32, 36, () => p.dots('#fff0b0', 1.6, [0, -20])).path('#ffd24a', 'M20 7H44L48 16L32 26L16 16Z').dots('#fff6d0', 2, [32, 12], [25, 14], [39, 14]),
+  corallo: (p) => p.line('#d9b25c', 'M4 6Q32 26 60 6', 2.6).cord('#e0482e', 'M32 17V59M32 34L17 25M17 25L15 17M17 25L10 28M32 44L48 32M48 32L49 23M48 32L56 34M32 51L22 45', 7).dots('#ffc8b8', 1.5, [30, 22], [30, 32], [46, 31], [18, 24]),
+  argento: (p) => p.line('#aab2c4', 'M6 4Q14 22 30 24M58 4Q50 22 34 24', 2.8).path('#bac2d2', 'M32 21L48 32L44 52L32 61L18 53L15 34Z', 3.2).path('#5fc8f0', 'M32 31L40 38L37 49L31 53L24 47L24 38Z').dots('#ffffff', 1.9, [28, 39]),
+  campanaccio: (p) => p.path('#7a4c2c', 'M21 12C21 1 43 1 43 12H37C37 7 27 7 27 12Z').path('#c8923a', 'M18 11H46L56 49H8Z', 3.4).poly('#a8742a', [[6, 48], [58, 48], [58, 54], [6, 54]]).oval('#4a3018', 32, 57, 5.4, 5).line('#fff0b0', 'M21 17L15 42', 2.6).line('#7a4c1c', 'M17 31H50', 1.6),
+  corniola: (p) => { p.line('#c9a04a', 'M5 7Q8 42 32 45Q56 42 59 7', 1.8); for (let i = 0; i < 11; i++) { const a = Math.PI * (0.02 + i / 10 * 0.96), big = 3.6 + Math.sin(a) * 2; p.oval(i % 2 ? '#e8b45a' : '#c8402a', 32 + Math.cos(a) * 26, 9 + Math.sin(a) * 34, big, big, 0, 1.6); } p.path('#d04a2c', 'M32 42L40 51L32 63L24 51Z').dots('#ffc8a8', 1.5, [30, 50]); },
+  scialle: (p) => cloth(p, '#2c2638', '#e0ac48', ['#e8543a', '#5fae4a', '#ffd05a']),
+  lutto: (p) => cloth(p, '#1c1a26', '#8a82a0', ['#c8442a', '#5fae8a', '#b8b0cc']),
+  mastruca: (p) => { fleece(p, '#d0b488'); p.line('#5a3c22', 'M32 14V60', 3).dots('#e0ac48', 2, [32, 26], [32, 38], [32, 50]); },
+  orbace: (p) => p.path('#3a3444', 'M20 6H44L50 16L58 60H6L14 16Z', 3.4).path('#28232f', 'M20 6H44L40 19H24Z').line('#a03038', 'M32 19V60', 3.4).dots('#e0ac48', 2.2, [26, 28], [26, 40], [26, 52]).line('#544c62', 'M15 30L11 56M49 30L53 56', 1.6),
+  velluto: (p) => p.path('#5a3478', 'M20 6H44L60 18L53 33L47 29V59H17V29L11 33L4 18Z', 3.4).path('#f0e6d2', 'M25 6H39L32 22Z').line('#e0ac48', 'M32 22V59M25 6L32 22L39 6', 2.4).dots('#ffe08a', 2.1, [25, 32], [25, 41], [25, 50], [39, 32], [39, 41], [39, 50]),
 };
+function cloth(p: Pen, color: string, trim: string, flowers: string[]): void {
+  p.poly(color, [[3, 10], [61, 10], [33, 54], [31, 54]], 3.4);
+  for (let i = 0; i < 9; i++) { const t = i / 8, x = t < 0.5 ? 5 + t * 52 : 33 + (t - 0.5) * 52, y = t < 0.5 ? 14 + t * 80 : 54 - (t - 0.5) * 80; p.line(trim, `M${x} ${y}L${x + (t < 0.5 ? -1.4 : 1.4)} ${y + 8}`, 1.8); }
+  p.line(trim, 'M3 10H61', 2.6);
+  [[19, 20], [32, 19], [45, 20], [26, 30], [38, 30], [32, 41]].forEach(([x, y], i) => p.around(5, x, y, () => p.dots(flowers[i % 3], 2.1, [0, -2.9])).dots('#fff0b8', 1.4, [x, y]));
+}
+function fleece(p: Pen, color: string): void {
+  p.path(color, 'M19 6H45L56 20L60 60H4L8 20Z', 3.4);
+  for (let y = 14; y < 58; y += 7) for (let x = 12 + (y % 2) * 4; x < 56; x += 8) p.line(shade(color, y % 2 ? 0.5 : -0.35), `M${x} ${y}q3 1 1 5`, 1.5);
+}
 
 const cache = new Map<IconName, string>();
 export function icon(name: IconName, label = ''): HTMLImageElement {
   let url = cache.get(name);
-  if (!url) { const p = new Painter(15, 15); DRAW[name](p); cache.set(name, url = p.outline(INK).toCanvas().toDataURL()); }
+  if (!url) { const p = new Pen(); DRAW[name](p); cache.set(name, url = p.inked().toDataURL()); }
   const img = new Image();
   img.src = url; img.alt = label; img.className = 'icon';
   return img;
