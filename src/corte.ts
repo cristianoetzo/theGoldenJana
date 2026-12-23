@@ -3,7 +3,7 @@ import { BACK, Kit, mat, pixelTexture, SIDE, tex, worldX, worldZ, type Scenery }
 import * as paint from './scenery-paint';
 import { CART, FOUNTAIN, PLACES, TABLES, WELL } from './tuning';
 
-/** La corte: due case di pietra, l'arco verso la vigna, la fontana al centro. */
+/** Arcu de Luna, la piazza della fontana: due case di pietra, l'arco verso la vigna, la fontana al centro. */
 export function buildCorte(): Scenery {
   const k = new Kit(21), { r } = k, place = PLACES[0], front = -BACK, face = BACK - 12;
   k.ground(paint.courtGround());
@@ -101,6 +101,13 @@ export function buildCorte(): Scenery {
   const jets = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), new THREE.MeshBasicMaterial({ color: '#b6ecf5' }), 78), dummy = new THREE.Object3D();
   jets.frustumCulled = false;
   k.group.add(jets);
+  k.props.getti = jets;
+  // l'acqua annerita: pece lucida con riflessi viola
+  const pitch = new THREE.Mesh(new THREE.CircleGeometry(17.8, 8, Math.PI / 8).rotateX(-Math.PI / 2), new THREE.MeshPhongMaterial({ color: '#0b0712', specular: '#6a4aa0', shininess: 40 }));
+  pitch.position.set(fx, 9.9, fz);
+  k.group.add(pitch);
+  k.props.nera = pitch;
+  jets.visible = false;
   const flow = (time: number) => {
     for (let i = 0; i < jets.count; i++) {
       const t = (i / 26 + time * 1.1) % 1, a = [Math.PI / 2, Math.PI * 1.02, -0.06][i % 3], out = 5 + t * 8.4;

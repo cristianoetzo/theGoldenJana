@@ -61,6 +61,10 @@ dd { margin: 0; }
 #sheet .tile.on { border-color: var(--gold); background: #4a2a1e; }
 #sheet .tile:disabled { color: #9a8c7c; cursor: default; }
 #sheet .tile:disabled em { visibility: hidden; }
+.mind { grid-column: 1 / -1; }
+.mind ul { display: grid; grid-template-columns: 1fr 1fr; gap: .4cqw 2.4cqw; margin: 0; padding: 0; list-style: none; }
+.mind li { display: flex; align-items: center; gap: .8em; }
+#sheet .mind em { margin-left: auto; color: var(--gold); white-space: nowrap; }
 .none { margin: 0; color: #a8977f; }
 
 /* scene */
@@ -84,6 +88,14 @@ dd { margin: 0; }
 .line.narr p { align-self: end; }
 .line .more { position: absolute; right: .8cqw; bottom: -.2cqw; padding: .3em .5em; border: 0; background: none; color: var(--gold); font: inherit; font-size: .8em; cursor: pointer; }
 .skip { position: absolute; top: 1.2cqw; right: 1.6cqw; min-height: max(34px, 3.2cqw); padding: 0 .8em; border: max(1px, .16cqw) solid #6b4a2c; background: #1d1713d8; color: #e9dcc0; font: inherit; font-size: max(14px, 1.7cqw); cursor: pointer; }
+
+/* scelte */
+.line.asking { grid-template-columns: auto 1fr; cursor: default; }
+.asking .more { display: none; }
+.options { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 1cqw; }
+.options button { min-height: 44px; padding: .5em .8em; border: max(1px, .16cqw) solid #6b4a2c; background: #2a1e17; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.options button:hover { background: #4a2a1e; }
+.options small { display: block; font-size: .82em; color: #d8c8ac; }
 
 /* battaglia */
 #battle { position: absolute; inset: 0; overflow: hidden; pointer-events: none; --edge: #6b4a2c; }
@@ -166,4 +178,4 @@ dd { margin: 0; }
   .status { order: -1; padding: 8px 12px; }
 }
 @media (min-width: 480px) and (max-width: 760px) { .skill:not(.half) { grid-column: auto; } .middle { grid-template-columns: 1fr auto; align-items: center; } .about { grid-column: 1 / -1; min-height: 0; } }
-@media (max-width: 479px) { .shelves { grid-template-columns: 1fr; } #field #goal { max-width: 48%; } .foe .name { display: none; } }
+@media (max-width: 479px) { .options, .mind ul { grid-template-columns: 1fr; gap: 10px; } .shelves { grid-template-columns: 1fr; } #field #goal { max-width: 48%; } .foe .name { display: none; } }

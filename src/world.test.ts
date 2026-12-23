@@ -39,27 +39,26 @@ describe('World', () => {
     Object.assign(world.player, { x: chest.x + 14, y: chest.y });
     world.update(16, { x: 0, y: 0 });
     world.update(16, { x: 0, y: 0 });
-    expect(log).toEqual(['corte', 'forziere']);
+    expect(log).toEqual(['villaggio', 'forziere']);
     expect(world.hero.worn.gioiello).toBe(chest.gear);
   });
-  it('corte, vigna e nuraghe si aprono in ordine, e il gruppo più forte compare per ultimo', () => {
-    const { world, log } = setup();
-    while (world.bands.length) world.won(world.bands[0], 10, 0);
-    expect(world.hp).toBe(Math.min(HERO.hp, 10 + HERO.restHp));
-    Object.assign(world.player, PLACES[0].exit);
-    world.update(16, { x: 0, y: 0 });
-    const clear = () => { while (world.bands.length) { const [b] = world.seen; expect(b.last).toBe(world.bands.length === 1); world.won(b, 10, 0); } };
-    clear();
-    Object.assign(world.player, PLACES[1].exit);
-    world.update(16, { x: 0, y: 0 });
-    clear();
-    expect(log).toEqual(['corte', 'varco', 'vigna', 'capo', 'varco', 'nuraghe', 'capo', 'fine']);
+  it('i luoghi si aprono in ordine, i nemici più forti compaiono per ultimi e la strada finisce oltre il bosco', () => {
+    const { world, log } = setup(), full = world.hero.stats.hp;
+    world.won(world.bands[0], 10, 0);
+    expect(world.hp).toBe(Math.min(full, 10 + HERO.restHp));
+    for (const place of PLACES) {
+      expect(world.place).toBe(place);
+      while (world.bands.length) { const [b] = world.seen; expect(b.last && world.bands.length > 1).toBe(false); world.won(b, 10, 0); }
+      Object.assign(world.player, place.exit);
+      world.update(16, { x: 0, y: 0 });
+    }
+    expect(log).toEqual(['villaggio', 'varco', 'vigna', 'varco', 'nuraghe', 'capo', 'varco', 'bosco', 'capo', 'varco', 'fine']);
   });
 });
 
 describe('luoghi', () => {
   it.each(PLACES)('$id: partenza, gruppi e varco sono liberi', (place) => {
-    for (const p of [place.start, { x: place.chest.x, y: place.chest.y + 16 }, ...place.encounters, ...(place.exit ? [place.exit] : [])])
+    for (const p of [place.start, { x: place.chest.x, y: place.chest.y + 16 }, ...place.encounters, place.exit])
       expect(place.solids.filter((s) => Math.abs(p.x - s.x) < s.half + 6 && Math.abs(p.y - s.y) < s.half + 6), `${p.x},${p.y}`).toEqual([]);
   });
 });

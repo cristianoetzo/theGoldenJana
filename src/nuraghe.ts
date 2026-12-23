@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { BACK, billboard, Kit, mat, pixelTexture, SIDE, tex, worldX, worldZ, type Scenery } from './kit';
 import * as paint from './scenery-paint';
-import { FIRES, LOOM, PLACES, STONES, TWIN } from './tuning';
+import { DOMUS, FIRES, PLACES, STONES } from './tuning';
 
-/** Il nuraghe di notte: la torre, le perdas fittas e la domus de janas di Atzara scavata nella roccia. */
+/** Il nuraghe di notte: la torre, le perdas fittas e una domus de janas scavata nella roccia. */
 export function buildNuraghe(): Scenery {
   const k = new Kit(57), { r } = k, front = -BACK, edge = BACK - 6, place = PLACES[2];
   k.nearFrom = 20;
@@ -23,6 +23,7 @@ export function buildNuraghe(): Scenery {
   const sky = new Float32Array(260 * 3);
   for (let i = 0; i < 260; i++) sky.set([r.between(-330, 330), r.between(70, 240), edge - 272], i * 3);
   const stars = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(sky, 3)), new THREE.PointsMaterial({ color: '#dfe6ff', size: 1.9, fog: false, transparent: true }));
+  k.props.luna = moon;
   k.group.add(moon, stars);
   k.props.stelle = stars;
 
@@ -37,7 +38,7 @@ export function buildNuraghe(): Scenery {
   k.box(mat.dark(), 14, 18, 2, cx, 0, edge + 2.4);
 
   // ---- la roccia con le domus de janas ----
-  const rx = worldX(LOOM.x) + 2, rz = edge - 6;
+  const rx = worldX(DOMUS.x) + 2, rz = edge - 6;
   for (const [x, z, s] of [[-40, -10, 30], [-6, -20, 34], [26, -14, 24], [-64, 2, 26], [-20, -34, 36], [46, -22, 16]]) k.rock(rx + x, rz + z, s, -s * 0.12);
   const door = (x: number, y: number, z: number, w: number, h: number, light: boolean) => {
     k.box(mat.pale(), w + 5, h + 4, 3, x, y - 1, z); k.box(mat.pale(), w + 2, h + 1.6, 3, x, y - 0.6, z + 1.2);
@@ -46,17 +47,6 @@ export function buildNuraghe(): Scenery {
   door(rx - 2, 0, rz + 21, 12, 17, true);
   door(rx - 34, 9, rz + 22, 7, 8, false);
   door(rx + 22, 11, rz + 11, 6, 7, false);
-
-  // ---- il telaio ----
-  const lx = worldX(LOOM.x) + 1, lz = worldZ(LOOM.y);
-  for (const s of [-1, 1]) { k.box(mat.wood(), 2, 25, 2.4, lx + s * 9.4, 0, lz); k.box(mat.wood(), 2, 2, 13, lx + s * 9.4, 0, lz + 2); }
-  for (const y of [5, 23]) k.box(mat.wood(), 22, 2.2, 2.4, lx, y, lz);
-  const cloth = (gold: boolean) => {
-    const map = pixelTexture(paint.goldCloth(gold)), m = new THREE.Mesh(new THREE.PlaneGeometry(16, 17), gold ? new THREE.MeshBasicMaterial({ map, color: new THREE.Color(1.35, 1.3, 1.2) }) : new THREE.MeshLambertMaterial({ map }));
-    return k.add(m, lx, 15.4, lz + 1.6);
-  };
-  k.props.oro = cloth(true); k.props.nero = cloth(false); k.props.oro.visible = false;
-  k.basket(lx + 14, lz + 7, 0.8);
 
   // ---- perdas fittas e fuochi ----
   STONES.forEach((s, i) => {
@@ -73,8 +63,6 @@ export function buildNuraghe(): Scenery {
   }
   k.lamp(rx - 2, 12, rz + 33);
 
-  // ---- le due cassapanche uguali: la prima è quella delle mosche ----
-  k.props.coperchio = k.chest(worldX(TWIN.x), worldZ(TWIN.y));
   k.chest(worldX(place.chest.x), worldZ(place.chest.y));
 
   // ---- verde ----
@@ -82,7 +70,7 @@ export function buildNuraghe(): Scenery {
   for (const [x, z, s] of [[SIDE + 18, -44, 9], [SIDE + 34, -30, 6], [-SIDE - 24, 40, 8], [SIDE + 26, 52, 7]]) k.rock(x, z, s);
   for (const s of [-1, 1]) for (let i = 0; i < 6; i++) k.bush(s * (SIDE + r.between(10, 50)), 0, BACK + 30 + i * 27, r.between(0.55, 0.95), 0.3);
   for (let x = -230; x < 240; x += r.between(26, 44)) if (Math.abs(x) > 24) k.bush(x, 0, front + r.between(38, 54), r.between(0.8, 1.1), 0.2);
-  const free = (x: number, z: number) => Math.hypot(x, (z + 22) * 1.25) > 94 && Math.abs(x) > 18 && Math.hypot(x - lx, z - lz) > 42;
+  const free = (x: number, z: number) => Math.hypot(x, (z + 22) * 1.25) > 94 && Math.abs(x) > 18 && Math.hypot(x - worldX(DOMUS.x), z - worldZ(DOMUS.y)) > 42;
   k.scatter(paint.tuft(1), 130, free);
   k.scatter(paint.tuft(2), 130, free);
   k.scatter(paint.flowers(6, '#cfd8ff', '#ffe9a0'), 30, free);

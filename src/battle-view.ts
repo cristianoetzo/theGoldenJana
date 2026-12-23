@@ -272,7 +272,7 @@ export class BattleView {
         stage.foeLunge(e.who);
         play('dash');
         await this.wait(210);
-        if (e.heavy) stage.burst('hero', 'fire', 50);
+        if (e.heavy) stage.burst('hero', battle.foes[e.who].kind === 'erchitu' ? 'fire' : 'shade', 50);
       } else if (e.type === 'charge') {
         stage.setCharging(e.who);
         this.say(FOES[battle.foes[e.who].kind].heavy!.warn);
@@ -294,6 +294,11 @@ export class BattleView {
         this.shownThread = e.thread;
         this.setStatus(this.shownHp, e.thread);
         await this.wait(600);
+      } else if (e.type === 'steal') {
+        this.float('hero', `-${e.amount} filo`, 'pain');
+        this.shownThread = e.thread;
+        this.setStatus(this.shownHp, e.thread);
+        await this.wait(500);
       } else if (e.type === 'guard') { stage.effect('break', 'hero'); play('parry'); await this.wait(420); }
       else if (e.type === 'fall') {
         if (e.who === 'hero') { stage.heroFall(); await this.wait(900); } else { stage.foeFall(e.who); this.tags[e.who].box.classList.add('gone'); await this.wait(240); }

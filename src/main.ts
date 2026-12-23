@@ -7,7 +7,7 @@ import { load, store, type Save } from './save';
 import { play, toggleMute, unlockAudio } from './sfx';
 import { Director } from './scene';
 import { Stage } from './stage';
-import { STORY } from './story';
+import { STORY, type Moment } from './story';
 import { FOES, PLACES, type Element, type FoeKind } from './tuning';
 import { World, type Band } from './world';
 
@@ -27,19 +27,22 @@ let saved = load();
 const world = new World({
   arrive: (place, fresh) => {
     stage?.arrive(place);
+    const sung = world.hero.songs.includes('memoria');
+    stage?.prop('canto', sung); stage?.prop('spenta', !sung);
     if (!fresh || PLACES.indexOf(place)) curtain(place.name);
     queueMicrotask(() => { save(); if (fresh) void scene('arrive'); });
   },
   rise: () => { queueMicrotask(() => { save(); void scene('rise'); }); },
-  open: () => { play('win'); queueMicrotask(() => { save(); void scene('clear'); }); },
+  // si salva a scena finita: chi chiude a metà ritrova la scelta
+  open: () => { play('win'); queueMicrotask(async () => { await scene('clear'); save(); }); },
   meet: (band) => { void encounter(band); },
   chest: (loot) => { void sheet(() => sheets.spoils('Nel forziere', world.hero, loot)); },
   finish: () => {
     saved = null; store(null);
     queueMicrotask(async () => {
-      await scene('clear');
+      await scene('end');
       field.hidden = true;
-      show('start', 'Fine del capitolo primo', `Le tre matasse sono di nuovo sul telaio. ${clock(playing)} di gioco, livello ${world.hero.level}.`, 'Gioca ancora', 'La storia continua nel capitolo secondo.');
+      show('start', 'Fine del capitolo I', `Un canto risvegliato su sette. ${clock(playing)} di gioco, livello ${world.hero.level}. Atzara conserva ${world.hero.memories.length} ricordi.`, 'Gioca ancora', 'La storia continua nelle miniere dei giganti.');
     });
   },
 });
@@ -73,19 +76,19 @@ function curtain(name: string, duration = 1100): void {
 }
 
 function save(): boolean {
-  return world.started && (world.bands.length > 0 || !!world.place.exit) && store({ ...world.snapshot(), known: [...known].map(([k, v]) => [k, [...v]]), seconds: playing });
+  return world.started && store({ ...world.snapshot(), known: [...known].map(([k, v]) => [k, [...v]]), seconds: playing });
 }
 
 /** La schermata iniziale offre di riprendere, se c'è una partita. */
 function welcome(s: Save): void {
-  text.textContent = `Partita salvata: ${PLACES[s.place].name.toLowerCase()}, livello ${s.hero.level}, ${clock(s.seconds)} di gioco.`;
+  text.textContent = `Partita salvata: ${PLACES[s.place].name}, livello ${s.hero.level}, ${clock(s.seconds)} di gioco.`;
   button.textContent = 'Continua';
   fresh.hidden = false;
 }
 
 function refreshField(): void {
   const left = world.seen.length;
-  goal.textContent = world.open ? world.place.exit?.hint ?? '' : world.seen[0]?.last ? `${world.place.name} · affronta ${FOES[world.seen[0].foes[0]].name}` : `${world.place.name} · ${left === 1 ? 'resta 1 gruppo' : `restano ${left} gruppi`} di nemici`;
+  goal.textContent = world.open ? world.place.exit.hint : world.seen[0]?.last ? `${world.place.name} · affronta ${FOES[world.seen[0].foes[0]].name}` : `${world.place.name} · ${left === 1 ? 'resta 1 gruppo' : `restano ${left} gruppi`} di nemici`;
   const { hero } = world, { hp, thread } = hero.stats;
   life.textContent = `Liv. ${hero.level} · Vita ${world.hp}/${hp} · Filo ${world.thread}/${thread}`;
 }
@@ -103,7 +106,7 @@ async function sheet(open: () => Promise<void>): Promise<void> {
   save();
 }
 /** Recita la scena di questo momento, se la storia ne ha una. */
-async function scene(moment: 'arrive' | 'rise' | 'clear'): Promise<void> {
+async function scene(moment: Moment): Promise<void> {
   const steps = STORY[world.place.id][moment];
   if (!director || !steps) return;
   mode = 'scene';
@@ -136,7 +139,7 @@ async function encounter(band: Band): Promise<void> {
     await sheet(() => sheets.spoils('Vittoria', hero, loot, before));
     const now = hero.stats; // la vita guadagnata salendo di livello è già piena
     world.won(band, battle.hp + Math.max(0, now.hp - battle.stats.hp), battle.thread + Math.max(0, now.thread - battle.stats.thread));
-    save();
+    if (world.bands.length) save();
   } else {
     world.lost();
     save();

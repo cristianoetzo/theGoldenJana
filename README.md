@@ -1,22 +1,16 @@
-# The Golden Jana
+# Atzara: Il Canto delle Janas
 
-GDR arcade in pixel art per browser, ambientato in Sardegna. Atzara, una jana del folklore sardo, ha una sola notte per riprendersi il suo filo d'oro.
+JRPG in pixel art per browser, ambientato in una Sardegna di leggenda. La storia è di Cristiano: una pastora di 17 anni che non crede alle leggende parte per risvegliare i Sette Canti della Terra.
 
-**Stato:** il capitolo primo, "Le tre matasse", si gioca dal prologo al finale in tre luoghi: la corte, la vigna e il nuraghe di notte. Si esplora in tempo reale e si combatte a turni. Lo stile è l'HD-2D: figure in pixel dentro una scena 3D, con ombre, sfocatura tilt-shift e Bloom.
+**Stato:** si giocano il prologo e il capitolo I, "Il bosco che dimentica", in quattro luoghi: Arcu de Luna, le vigne, il nuraghe sotto la luna rossa e il bosco dei lecci. Si esplora in tempo reale e si combatte a turni. Lo stile è l'HD-2D: figure in pixel dentro una scena 3D, con ombre, sfocatura tilt-shift e Bloom.
 
 ## La storia
 
-Un uomo apre la cassapanca sbagliata nel nuraghe. Ne escono le mosche macedde, che strappano l'oro dal telaio di Atzara e lo disperdono in tre matasse. Lei ha tempo dal tramonto all'alba, perché il sole può ucciderla.
+La luna diventa rossa, l'acqua di Arcu de Luna si fa nera e chi la beve non si sveglia più. Tra loro c'è il padre di Atzara. Nonna Elene le affida il pendente di sua madre e la manda al primo santuario, dove Sa Mangiadora de Memorias divora i ricordi di chi passa.
 
-Dalla tradizione sarda:
+Alla fine del capitolo Atzara sceglie se restituirle il ricordo di chi era o distruggerla. La scelta cambia la scena finale e i ricordi che Atzara conserva.
 
-- **Janas:** [fate che tessono oro e argento di notte](https://www.unionesarda.it/bella-sardegna/le-janas-le-fate-sarde-della-notte-e-della-memoria-vbuhoaml) e vivono nelle domus de janas.
-- **Musca macedda:** [due recipienti identici](https://abookofcreatures.com/category/sardinia/), uno di ricchezze e uno di mosche.
-- **Sa Filonzana:** la [filatrice in nero del carnevale di Ottana](https://www.sardegnacultura.it/index.php/en/articles/carnevale-di-ottana), che predice bene o male secondo il vino offerto.
-- **Su Erchitu:** l'uomo colpevole che [diventa un bue bianco e muggisce tre volte](https://www.unionesarda.it/bella-sardegna/le-notti-maledette-de-su-erchitu-l67xc01g); lo libera chi [spegne d'un soffio le candele sulle corna](https://en.wikipedia.org/wiki/Erchitu).
-- **Sant'Antonio:** il santo che [rubò il fuoco all'inferno](https://www.unionesarda.it/bella-sardegna/ricorrenze/santantonio-abate-che-rubo-il-fuoco-agli-inferi-il-rito-in-sardegna-e-il-programma-del-2024-rqazad5r) con un porcellino e un bastone di ferula.
-
-Sono invenzioni del gioco Atzara, Tzia Grazia e Bore, il legame tra queste leggende, i diavoletti infreddoliti e Sa Filonzana seduta al telaio.
+Per collegare le scene il gioco aggiunge alla trama la traversata delle vigne, l'eco della madre nel bosco e l'incontro con Su Erchitu, il bue della tradizione che [muggisce tre volte](https://www.unionesarda.it/bella-sardegna/le-notti-maledette-de-su-erchitu-l67xc01g) e si libera [spegnendo d'un soffio le candele sulle corna](https://en.wikipedia.org/wiki/Erchitu).
 
 ## Come si gioca
 
@@ -26,6 +20,8 @@ Tocca un nemico per affrontarlo. Ogni nemico ha uno scudo e due punti deboli nas
 - **Boost:** si guadagna un punto a ogni giro, se nel precedente non ne hai spesi. Se ne usano fino a tre per colpire più volte o più forte.
 - **Livelli:** ogni scontro vinto dà esperienza. A ogni livello Atzara cresce da sola e sceglie un dono: vita, filo o danni.
 - **Bottino:** nemici e forzieri lasciano provviste (pane carasau, mirto) e pezzi unici da indossare. Si gestiscono dalla bisaccia; in battaglia una provvista costa il turno.
+- **Memoria di Atzara:** i ricordi stanno nella bisaccia e ognuno la rafforza. Le scelte della storia ne aggiungono o ne tolgono.
+- **Canti:** ogni santuario ne risveglia uno. Il primo, il Canto della Memoria, porta l'Eco del Passato, che mostra ciò che è avvenuto in un luogo.
 - **Salvataggio:** la partita si salva da sola nel browser dopo scontri, forzieri, bisaccia e pause. Resta su quel browser e quel dispositivo.
 - **Ordine dei turni:** è in alto a sinistra, con il giro successivo dopo "poi".
 
@@ -57,14 +53,14 @@ I numeri che cambiano la sensazione del gioco (abilità, nemici, scudi, luoghi) 
 ## Com'è fatto
 
 - `src/battle.ts`: le regole dello scontro a turni, senza grafica. Producono una lista di eventi.
-- `src/hero.ts`: livelli, doni, bottino ed equipaggiamento, senza grafica.
+- `src/hero.ts`: livelli, doni, bottino, equipaggiamento, ricordi e canti, senza grafica.
 - `src/save.ts`: il salvataggio nel browser, con il controllo dei dati riletti.
 - `src/hero-view.ts`: i premi dopo uno scontro e la bisaccia.
 - `src/battle-view.ts`: la schermata di battaglia, che racconta quegli eventi.
 - `src/world.ts`: l'esplorazione, con i gruppi di nemici e il passaggio tra i luoghi.
-- `src/story.ts`: le scene del capitolo, scritte come elenchi di passi (battute, inquadrature, movimenti).
+- `src/story.ts`: le scene del capitolo, scritte come elenchi di passi (battute, inquadrature, movimenti, scelte).
 - `src/scene.ts`: il regista che le recita e permette di saltarle.
 - `src/puppet.ts`: Atzara. Le sue otto viste in `src/assets` si piegano a ogni fotogramma; in battaglia il braccio si stacca.
 - `src/stage.ts`: disegna tutto con three.js (luci, ombre, sfocatura, telecamera).
-- `src/corte.ts`, `src/vigna.ts`, `src/nuraghe.ts` e `src/kit.ts`: i tre luoghi e i pezzi con cui sono costruiti.
+- `src/corte.ts` (il villaggio), `src/vigna.ts`, `src/nuraghe.ts`, `src/bosco.ts` e `src/kit.ts`: i quattro luoghi e i pezzi con cui sono costruiti.
 - `src/figures.ts` e `src/bake.ts`: nemici e personaggi, modellati in 3D e ridotti a pixel art.

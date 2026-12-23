@@ -3,7 +3,7 @@ import type { Hero, Loot } from './hero';
 import { icon } from './icons';
 import type { Input } from './input';
 import { play } from './sfx';
-import { GEAR, GIFTS, ITEMS, SKILLS, SLOTS, type GearId, type GiftId, type ItemId, type Slot } from './tuning';
+import { GEAR, GIFTS, ITEMS, MEMORIES, SKILLS, SLOTS, SONGS, type GearId, type GiftId, type ItemId, type Slot } from './tuning';
 import type { World } from './world';
 
 const SLOT_NAMES: Record<Slot, string> = { lama: 'Lama', gioiello: 'Gioiello', veste: 'Veste' };
@@ -108,6 +108,16 @@ export class HeroView {
     return opened;
   }
 
+  /** Memoria di Atzara: i ricordi che conserva e i canti risvegliati. */
+  private mind(hero: Hero): HTMLElement {
+    const part = make('section', 'mind'), list = make('ul');
+    const line = (name: string, text: string, bonus: string) => { const li = make('li'), words = make('span'); words.append(make('b', '', name), make('small', '', text)); li.append(words, make('em', '', bonus)); list.append(li); };
+    for (const s of hero.songs) line(SONGS[s].name, `${SONGS[s].skill}: ${SONGS[s].text}`, 'Canto');
+    for (const m of hero.memories) line(MEMORIES[m].name, MEMORIES[m].text, MEMORIES[m].bonus);
+    part.append(make('h3', '', 'Memoria di Atzara'), list);
+    return part;
+  }
+
   private fill(world: World, focus?: string): void {
     const { hero } = world, s = hero.stats, facts = make('dl', 'facts');
     const fact = (name: string, value: string) => { const d = make('div'); d.append(make('dt', '', name), make('dd', '', value)); facts.append(d); };
@@ -144,7 +154,7 @@ export class HeroView {
       return part;
     });
     const shelves = make('div', 'shelves');
-    shelves.append(food, ...gear);
+    shelves.append(food, ...gear, this.mind(hero));
     const back = this.button('main', ['Chiudi'], () => this.close());
     this.box.replaceChildren(make('h2', '', 'Bisaccia'), facts, shelves, back);
     const again = this.box.querySelector<HTMLButtonElement>(`[data-id="${focus}"]:not(:disabled)`);

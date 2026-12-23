@@ -17,6 +17,7 @@ export type Event =
   | { type: 'recover'; who: number; shield: number }
   | { type: 'heal'; amount: number; hp: number }
   | { type: 'spin'; amount: number; thread: number }
+  | { type: 'steal'; amount: number; thread: number }
   | { type: 'guard' }
   | { type: 'fall'; who: Who }
   | { type: 'end'; won: boolean };
@@ -139,6 +140,8 @@ export class Battle {
     const amount = this.roll((strong ? heavy.power : attack) * (1 + (f.level - 1) * FOE_GROWTH.attack) * (1 - this.stats.armor) * (this.guarding ? DAMAGE.guard : 1));
     this.hp = Math.max(0, this.hp - amount);
     this.events.push({ type: 'hit', who: 'hero', amount, hp: this.hp, weak: false, shield: 0, hit: 0 });
+    const lost = strong ? Math.min(this.thread, Math.round((heavy.steals ?? 0) * (this.guarding ? DAMAGE.guard : 1))) : 0;
+    if (lost) { this.thread -= lost; this.events.push({ type: 'steal', amount: lost, thread: this.thread }); }
   }
 
   private roll(power: number): number { return Math.max(1, Math.round(power * (1 + (this.random() * 2 - 1) * DAMAGE.spread))); }
