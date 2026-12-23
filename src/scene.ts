@@ -197,6 +197,7 @@ export class Director {
     else if ('leave' in s) { if (s.leave === 'atzara') stage.heroShown = false; else { this.walks = this.walks.filter((w) => w.who !== s.leave); stage.leave(s.leave as Extra); } }
     else if ('foes' in s) stage.crowd = s.foes;
     else if ('prop' in s) stage.prop(s.prop, s.on);
+    else if ('when' in s) { for (const step of world.hero.memories.includes(s.when) ? s.then : s.otherwise ?? []) await this.play(step); }
     else if ('glow' in s) stage.shine(s.glow, s.fire ? 'fuoco' : 'oro');
     else if ('remember' in s) world.hero.remember(s.remember);
     else if ('forget' in s) { world.hero.forget(s.forget); world.settle(); }

@@ -9,7 +9,8 @@ import { Baker } from './bake';
 import type { Foe, Who } from './battle';
 import { buildBosco } from './bosco';
 import { buildCorte } from './corte';
-import { boar, CANDLES, eater, elder, jana, mother, ox, shade, shepherd, wanderer } from './figures';
+import { buildCampo, buildGalleria, buildSala } from './miniera';
+import { argia, bat, boar, CANDLES, deep, eater, elder, giant, jana, master, miner, mother, ox, shade, shepherd, sorter, wanderer } from './figures';
 import { billboard, pixelTexture, worldX, worldZ, type Scenery } from './kit';
 import { Puppet, PUPPET, type Clip } from './puppet';
 import { buildNuraghe } from './nuraghe';
@@ -25,12 +26,12 @@ const FIGHT = { distance: 268, pitch: 0.34, aim: 6 };
 const HERO_SPOT = { x: -50, z: 3 };
 const FOE_SPOTS: Record<number, [number, number][]> = { 1: [[44, 0]], 2: [[34, 8], [66, -10]], 3: [[30, 10], [56, -12], [80, 8]] };
 
-export type Tint = 'shade' | 'gold' | 'blood' | 'bone' | 'wind' | 'leaf' | 'fire';
-const TINTS: Record<Tint, string> = { shade: '#7a55b8', gold: '#ffc94a', blood: '#ff3a26', bone: '#ece0c4', wind: '#a9e6e0', leaf: '#9fd45a', fire: '#ff7a2a' };
+export type Tint = 'shade' | 'crystal' | 'gold' | 'blood' | 'bone' | 'wind' | 'leaf' | 'fire';
+const TINTS: Record<Tint, string> = { shade: '#7a55b8', crystal: '#8fe4ff', gold: '#ffc94a', blood: '#ff3a26', bone: '#ece0c4', wind: '#a9e6e0', leaf: '#9fd45a', fire: '#ff7a2a' };
 
 type Kind = FoeKind | Extra;
 /** Come si modella ogni figura; step è il passo della camminata o il battito d'ali. */
-const MODELS: Record<Kind, (step: number) => THREE.Group> = { ombra: shade, sirbone: boar, mangiadora: eater, erchitu: ox, elene: elder, padre: shepherd, gavinu: wanderer, jana, madre: mother };
+const MODELS: Record<Kind, (step: number) => THREE.Group> = { ombra: shade, sirbone: boar, mangiadora: eater, erchitu: ox, elene: elder, padre: shepherd, gavinu: wanderer, jana, madre: mother, pipistrello: bat, argia, mere: master, suta: deep, gorru: giant, efis: miner, luxia: sorter };
 /** Formati delle figure: pixel per unità del modello e misura di un pixel nel mondo. */
 const CAST: Record<Kind, { size: { width: number; height: number }; foot: number; sink: number; detail: number; pixel: number; top: number }> = {
   ombra: { size: { width: 96, height: 128 }, foot: 18, sink: 14, detail: 1.95, pixel: 0.25, top: 27 },
@@ -42,6 +43,13 @@ const CAST: Record<Kind, { size: { width: number; height: number }; foot: number
   gavinu: { size: { width: 116, height: 204 }, foot: 20, sink: 10, detail: 2.75, pixel: 0.25, top: 48 },
   jana: { size: { width: 96, height: 170 }, foot: 16, sink: 8, detail: 2.3, pixel: 0.13, top: 22 },
   madre: { size: { width: 112, height: 196 }, foot: 18, sink: 9, detail: 2.7, pixel: 0.25, top: 45 },
+  pipistrello: { size: { width: 150, height: 130 }, foot: 14, sink: 10, detail: 2.1, pixel: 0.25, top: 26 },
+  argia: { size: { width: 150, height: 130 }, foot: 34, sink: 24, detail: 2.25, pixel: 0.25, top: 26 },
+  mere: { size: { width: 168, height: 226 }, foot: 20, sink: 10, detail: 2.95, pixel: 0.25, top: 56 },
+  suta: { size: { width: 262, height: 260 }, foot: 34, sink: 20, detail: 2.4, pixel: 0.29, top: 64 },
+  gorru: { size: { width: 380, height: 372 }, foot: 46, sink: 26, detail: 2.2, pixel: 0.36, top: 110 },
+  efis: { size: { width: 116, height: 212 }, foot: 20, sink: 10, detail: 2.75, pixel: 0.25, top: 48 },
+  luxia: { size: { width: 112, height: 196 }, foot: 18, sink: 9, detail: 2.7, pixel: 0.25, top: 45 },
 };
 /** Luce di ogni ora: cielo, foschia, luce diffusa (alto e basso) e sole o luna. */
 interface Air { sky: string; fog: string; near: number; up: string; down: string; soft: number; sun: string; power: number; from: [number, number, number]; moon: string }
@@ -51,26 +59,30 @@ const AIRS: Record<Mood, Air> = {
   alba: { sky: '#f3b9a0', fog: '#e9b09c', near: 420, up: '#cdc6f4', down: '#8a6a58', soft: 1.9, sun: '#ffdcb4', power: 3.2, from: [215, 120, 150], moon: '#fff6dc' },
   rossa: { sky: '#2a0d1e', fog: '#4a1f34', near: 340, up: '#a8a0c8', down: '#3a3040', soft: 1.4, sun: '#ffb89c', power: 2.3, from: [170, 190, 130], moon: '#ff4a2e' },
   bosco: { sky: '#0c1a1c', fog: '#16302f', near: 330, up: '#86c4b8', down: '#2f3a2a', soft: 1.35, sun: '#bfeac8', power: 1.9, from: [-90, 240, 110], moon: '#fff6dc' },
+  cava: { sky: '#d9a878', fog: '#cf9a72', near: 400, up: '#b8b4dc', down: '#7a5640', soft: 1.5, sun: '#ffcf94', power: 3.9, from: [-215, 170, 120], moon: '#fff6dc' },
+  galleria: { sky: '#0e0b10', fog: '#1a1418', near: 330, up: '#8a7a92', down: '#5a3c2a', soft: 1.7, sun: '#ffd0a0', power: 1.7, from: [60, 260, 140], moon: '#fff6dc' },
+  abisso: { sky: '#080b18', fog: '#101a30', near: 350, up: '#8f9cc0', down: '#3a3044', soft: 1.4, sun: '#dde4f4', power: 1.9, from: [-80, 250, 130], moon: '#fff6dc' },
 };
 const mixAir = (a: Air, b: Air, k: number): Air => {
   const tint = (x: string, y: string) => `#${new THREE.Color(x).lerp(new THREE.Color(y), k).getHexString()}`, n = (x: number, y: number) => x + (y - x) * k;
   return { sky: tint(a.sky, b.sky), fog: tint(a.fog, b.fog), near: n(a.near, b.near), up: tint(a.up, b.up), down: tint(a.down, b.down), soft: n(a.soft, b.soft), sun: tint(a.sun, b.sun), moon: tint(a.moon, b.moon), power: n(a.power, b.power), from: a.from.map((v, i) => n(v, b.from[i])) as Air['from'] };
 };
 /** Ritaglio del volto: larghezza e inizio dall'alto in parti dell'immagine, direzione e spostamento dal centro. */
-const FACES: Record<Kind, [wide: number, from: number, turn: number, aside?: number]> = { ombra: [0.7, 0.12, 0], sirbone: [0.56, 0.22, 0, -0.12], mangiadora: [0.4, 0.13, 0], erchitu: [0.42, 0.2, 0, -0.11], elene: [0.56, 0.06, 0], padre: [0.56, 0.03, 0], gavinu: [0.56, 0.03, 0], jana: [0.56, 0.05, 0], madre: [0.52, 0.05, 0] };
+const FACES: Record<Kind, [wide: number, from: number, turn: number, aside?: number]> = { ombra: [0.7, 0.12, 0], sirbone: [0.56, 0.22, 0, -0.12], mangiadora: [0.4, 0.13, 0], erchitu: [0.42, 0.2, 0, -0.11], elene: [0.56, 0.06, 0], padre: [0.56, 0.03, 0], gavinu: [0.56, 0.03, 0], jana: [0.56, 0.05, 0], madre: [0.52, 0.05, 0], pipistrello: [0.42, 0.16, 0], argia: [0.52, 0.3, 0], mere: [0.44, 0.03, 0], suta: [0.42, 0.24, 0], gorru: [0.3, 0.04, 0], efis: [0.56, 0.05, 0], luxia: [0.56, 0.05, 0] };
 const DIRECTIONS = 8, FLIGHT = 9;
 const HERO_PIXEL = 0.236;
+const FLIES = new Set<Kind>(['ombra', 'pipistrello']);
 
 const quadVertex = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 /** Sfoca ciò che è lontano dal piano a fuoco. Due passate, orizzontale e verticale. */
 const blurFragment = `
-  uniform sampler2D tColor; uniform sampler2D tDepth; uniform vec2 dir; uniform float near, far, focus, sharp, falloff, radius, tilt;
+  uniform sampler2D tColor; uniform sampler2D tDepth; uniform vec2 dir; uniform float near, far, focus, sharp, falloff, radius, tilt, haze;
   varying vec2 vUv;
   float amount(vec2 uv) {
     float z = texture2D(tDepth, uv).x * 2.0 - 1.0;
     float d = 2.0 * near * far / (far + near - z * (far - near));
     float band = smoothstep(0.3, 0.52, abs(uv.y - 0.46)) * tilt; // tilt-shift: bordo alto e basso sempre morbidi
-    return clamp(max((abs(d - focus) - sharp) / falloff, band), 0.0, 1.0);
+    return clamp(max(max((abs(d - focus) - sharp) / falloff, band), haze), 0.0, 1.0);
   }
   void main() {
     float here = amount(vUv);
@@ -85,12 +97,13 @@ const blurFragment = `
   }`;
 /** Ritocco finale: contrasto, toni caldi nelle luci, bordi più scuri. */
 const Grade = {
-  uniforms: { tDiffuse: { value: null } },
+  uniforms: { tDiffuse: { value: null }, haze: { value: 0 }, sway: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `
-    uniform sampler2D tDiffuse; varying vec2 vUv;
+    uniform sampler2D tDiffuse; uniform float haze, sway; varying vec2 vUv;
     void main() {
-      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      vec2 off = vec2(0.012 + 0.006 * sin(sway), 0.004 * cos(sway * 0.7)) * haze; // il mirto fa vedere doppio
+      vec3 c = mix(texture2D(tDiffuse, vUv + off).rgb, texture2D(tDiffuse, vUv - off).rgb, 0.5);
       float l = dot(c, vec3(0.299, 0.587, 0.114));
       c = mix(vec3(l), c, 1.06);
       c = mix(c, c * c * (3.0 - 2.0 * c), 0.3);
@@ -151,9 +164,12 @@ export class Stage {
   private heroDown = 0;
   private aura = 0;
   private charging = -1;
+  private stone = false;
   private rope: THREE.Vector3 | null = null;
   private trail: THREE.Vector3[] = [];
-  private slashing = 0;
+  /** Secondi dall'inizio della frustata e chi la riceve. */
+  private lashing = 9;
+  private lashAt = new THREE.Vector3();
   private effects: Effect[] = [];
   private cubes: THREE.InstancedMesh;
   private count = 0;
@@ -164,6 +180,9 @@ export class Stage {
   private blurA: THREE.WebGLRenderTarget;
   private blurB: THREE.WebGLRenderTarget;
   private blur: THREE.ShaderMaterial;
+  private grade: ShaderPass;
+  private hazy = false;
+  private readonly calm = matchMedia('(prefers-reduced-motion: reduce)');
   private quad: FullScreenQuad;
   private composer: EffectComposer;
   private look = new THREE.Vector3();
@@ -185,7 +204,9 @@ export class Stage {
     for (let d = 0; d < DIRECTIONS; d++) {
       for (const step of ['0', '1', '2', '3', '4']) this.toBake.push(['sirbone', step, d]);
       for (const wing of ['0', '1']) this.toBake.push(['ombra', wing, d]);
-      this.toBake.push(['mangiadora', '0', d]);
+      for (const step of ['0', '1', '2', '3', '4']) this.toBake.push(['argia', step, d]);
+      for (const wing of ['0', '1']) this.toBake.push(['pipistrello', wing, d]);
+      for (const kind of ['mangiadora', 'mere', 'suta'] as const) this.toBake.push([kind, '0', d]);
     }
 
     this.scene.background = new THREE.Color();
@@ -200,7 +221,7 @@ export class Stage {
     this.scene.add(sun, sun.target, this.soft, this.glow);
     this.breathe(this.air);
 
-    this.places = { villaggio: buildCorte(), vigna: buildVigna(), nuraghe: buildNuraghe(), bosco: buildBosco() };
+    this.places = { villaggio: buildCorte(), vigna: buildVigna(), nuraghe: buildNuraghe(), bosco: buildBosco(), campo: buildCampo(), galleria: buildGalleria(), sala: buildSala() };
     this.scenery = this.places.villaggio;
     for (const p of Object.values(this.places)) this.scene.add(p.group);
 
@@ -223,14 +244,15 @@ export class Stage {
     this.blurB = new THREE.WebGLRenderTarget(1, 1, half);
     this.blur = new THREE.ShaderMaterial({
       vertexShader: quadVertex, fragmentShader: blurFragment, depthTest: false, depthWrite: false, toneMapped: false,
-      uniforms: { tColor: { value: null }, tDepth: { value: this.target.depthTexture }, dir: { value: new THREE.Vector2() }, near: { value: this.camera.near }, far: { value: this.camera.far }, focus: { value: 370 }, sharp: { value: 84 }, falloff: { value: 170 }, radius: { value: 0.013 }, tilt: { value: 0.55 } },
+      uniforms: { tColor: { value: null }, tDepth: { value: this.target.depthTexture }, dir: { value: new THREE.Vector2() }, near: { value: this.camera.near }, far: { value: this.camera.far }, focus: { value: 370 }, sharp: { value: 84 }, falloff: { value: 170 }, radius: { value: 0.013 }, tilt: { value: 0.55 }, haze: { value: 0 } },
     });
     this.quad = new FullScreenQuad(this.blur);
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new TexturePass(this.blurB.texture));
     this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(640, 360), 0.38, 0.6, 0.92));
     this.composer.addPass(new OutputPass());
-    this.composer.addPass(new ShaderPass(Grade));
+    this.grade = new ShaderPass(Grade);
+    this.composer.addPass(this.grade);
 
     new ResizeObserver(() => this.resize()).observe(box);
     this.resize();
@@ -246,8 +268,11 @@ export class Stage {
     this.open = 0;
     this.sparks = [];
     this.light(place.mood, 0);
+    this.settle();
     this.cut(place.start);
   }
+  /** Gorru non lascia mai la sua sala. */
+  private settle(): void { if (this.place.giant) this.enter('gorru', this.place.giant); else this.leave('gorru'); }
 
   // ---- scene ----
 
@@ -300,6 +325,13 @@ export class Stage {
     if (kind === 'ombra') { this.sparkle(p.setY(20), 'shade', 80); return; }
     this.effects.push({ kind, at: kind === 'break' ? p.setY(18) : p, time: 0, span: kind === 'break' ? 0.6 : 0.9, power: 1 });
   }
+  /** La frana si sbriciola. */
+  crumble(at: Point): void {
+    const p = new THREE.Vector3(worldX(at.x), 14, worldZ(at.y) + 8);
+    this.sparkle(p, 'bone', 90); this.sparkle(p, 'gold', 40);
+    this.effects.push({ kind: 'break', at: p, time: 0, span: 0.6, power: 1 });
+    this.shake(7);
+  }
   /** Accende o spegne la luce delle scene. */
   shine(at: Point | null, kind: Glow = 'oro'): void { this.glowing = at && { at, kind }; }
   /** Uno sciame di ombre, o di ricordi d'oro, da un punto all'altro. */
@@ -315,7 +347,7 @@ export class Stage {
   }
   /** Torna al gioco: via gli attori, luogo e luce di prima; la telecamera rientra con dolcezza. */
   endScene(world: World): void {
-    for (const who of [...this.actors.keys()]) this.leave(who);
+    for (const who of [...this.actors.keys()]) if (who !== 'gorru') this.leave(who);
     this.heroShown = this.crowd = true;
     this.reel = this.flight = null;
     this.shine(null);
@@ -325,10 +357,11 @@ export class Stage {
     for (const [who, a] of this.actors) {
       a.phase += dt;
       this.pose(a.board, who, a.angle, a.phase, a.moving);
-      const breath = Math.sin(a.phase * 2.4);
-      a.board.position.set(worldX(a.at.x), who === 'jana' ? 14 + Math.sin(a.phase * 2) * 2.5 : a.as.lying ? 5 : 0, worldZ(a.at.y));
-      a.board.rotation.z = a.as.lying ? 1.42 : 0;
+      const breath = Math.sin(a.phase * (who === 'gorru' ? 0.9 : 2.4));
       a.board.scale.set(1 - breath * 0.004, 1 + breath * 0.008, 1);
+      a.board.position.set(worldX(a.at.x), who === 'jana' ? 14 + Math.sin(a.phase * 2) * 2.5 : a.as.lying ? 5 : 0, worldZ(a.at.y));
+      if (who === 'gorru') { a.board.material.map = this.frame('gorru', a.as.dark ? '1' : '0', 0); a.board.scale.set(1 - breath * 0.002, 1 + breath * 0.004, 1); }
+      a.board.rotation.z = a.as.lying ? 1.42 : 0;
       if (who === 'jana' || a.as.ghost) a.board.material.emissiveMap = a.board.material.map;
       if (who === 'erchitu' && !a.as.dark) this.candles(a.board, 1);
       if (who === 'mangiadora' && !a.as.dark) this.stolen(a.board.position);
@@ -412,7 +445,7 @@ export class Stage {
 
   private pose(board: Board, kind: Kind, angle: number, phase: number, moving: boolean): void {
     const turn = Math.round(Math.atan2(Math.cos(angle), Math.sin(angle)) / (Math.PI * 2) * DIRECTIONS);
-    const step = kind === 'ombra' ? (Math.floor(phase * 3) % 2 ? '0' : '1') : moving ? String(1 + Math.floor(phase * 7) % 4) : '0';
+    const step = kind === 'ombra' || kind === 'pipistrello' ? (Math.floor(phase * (kind === 'ombra' ? 3 : 11)) % 2 ? '0' : '1') : moving ? String(1 + Math.floor(phase * 7) % 4) : '0';
     const d = (turn + DIRECTIONS) % DIRECTIONS;
     board.userData.yaw = d ? d / DIRECTIONS * Math.PI * 2 : -0.35;
     board.material.map = this.frame(kind, step, d);
@@ -476,6 +509,7 @@ export class Stage {
     this.heroAt.set(cx + HERO_SPOT.x, 0, cz + HERO_SPOT.z);
     this.heroGoal = null;
     this.heroDown = this.heroFlash = this.aura = 0;
+    this.stone = this.hazy = false;
     this.charging = -1;
     for (const b of this.bands.values()) b.visible = false;
     this.fighters = foes.map((state, i) => {
@@ -493,6 +527,7 @@ export class Stage {
     for (const b of this.bands.values()) b.visible = true;
     this.fighters = [];
     this.effects = [];
+    this.hazy = false;
     this.rope = null;
     this.heroDown = this.aura = 0;
     this.cut(player);
@@ -503,7 +538,7 @@ export class Stage {
     const k = { foot: 0, chest: 0.5, top: 1.08 }[where];
     if (who === 'hero') return this.heroAt.clone().setY(48 * k);
     const f = this.fighters[who];
-    return f.home.clone().setY(CAST[f.kind].top * k + (f.kind === 'ombra' && where !== 'foot' ? FLIGHT * 0.6 : 0));
+    return f.home.clone().setY(CAST[f.kind].top * k + (FLIES.has(f.kind) && where !== 'foot' ? FLIGHT * 0.6 : 0));
   }
 
   /** Posizione sullo schermo, da 0 a 1, per i riquadri disegnati sopra la scena. */
@@ -515,8 +550,8 @@ export class Stage {
   /** Atzara esegue una mossa; restituisce i ms fino al colpo. */
   heroPlay(clip: Clip, near?: number): number {
     if (near === undefined) this.heroGoal = null;
-    else this.heroGoal = this.fighters[near].home.clone().add(new THREE.Vector3(-(20 + CAST[this.fighters[near].kind].size.width * 0.07), 0, 1.5));
-    if (clip === 'slash') this.slashing = 0.42;
+    else this.heroGoal = this.fighters[near].home.clone().add(new THREE.Vector3(-(clip === 'slash' ? 44 : 20) - CAST[this.fighters[near].kind].size.width * 0.07, 0, 1.5));
+    if (clip === 'slash' && near !== undefined) { this.lashing = 0; this.lashAt = this.point(near, 'chest'); this.trail = []; }
     return this.puppet.play(clip);
   }
   heroHome(): void { this.heroGoal = null; }
@@ -524,6 +559,10 @@ export class Stage {
   heroHurt(): void { this.heroFlash = 0.14; this.puppet.play('hurt'); this.burst('hero', 'blood', 16); }
   heroFall(): void { this.heroDown = 0.001; }
   setAura(level: number): void { this.aura = level; }
+  /** Cuore di Pietra: schegge che le girano attorno finché dura. */
+  setStone(on: boolean): void { this.stone = on; }
+  /** Mirto: tutta la scena si sfoca e ondeggia. */
+  setHaze(on: boolean): void { this.hazy = on; }
   setCharging(who: number): void { this.charging = who; }
   foeLunge(i: number): void { this.fighters[i].lunge = 1; }
   foeHurt(i: number, strong: boolean): void { const f = this.fighters[i]; f.shake = strong ? 0.45 : 0.28; f.flash = 0.1; }
@@ -559,6 +598,22 @@ export class Stage {
       const k = i / n;
       this.cube(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k + Math.sin(k * Math.PI) * bend + Math.sin(k * 14 - this.time * 30) * Math.sin(k * Math.PI) * 1.4, a.z + (b.z - a.z) * k + 1, 0.95, i % 5 ? '#ffb52e' : '#ffe9a0', 2.4);
     }
+  }
+
+  /** La zirogna: manico corto e nerbo di cuoio che si carica dietro la spalla, schiocca sul bersaglio e ricade. */
+  private lash(hand: THREE.Vector3, grip: THREE.Vector3): void {
+    const t = this.lashing, ease = (a: number, b: number) => { const k = Math.min(1, Math.max(0, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
+    const out = ease(0.17, 0.27), back = ease(0.36, 0.7), whole = Math.min(1, t / 0.12) * (1 - ease(0.6, 0.72));
+    const behind = hand.clone().add(new THREE.Vector3(-30, 4 + ease(0, 0.17) * 20, 0)), low = hand.clone().add(new THREE.Vector3(16, -hand.y + 2, 3));
+    const end = behind.lerp(this.lashAt, out).lerp(low, back);
+    end.y += Math.sin(out * Math.PI) * 26;
+    // il nerbo segue la direzione del manico, poi si piega verso la punta
+    const knee = grip.clone().sub(hand).multiplyScalar(4 * (1 - out * 0.7)).add(hand).lerp(hand.clone().lerp(end, 0.5).add(new THREE.Vector3(0, 9, 0)), out * 0.75);
+    const at = (k: number) => { const u = 1 - k; return new THREE.Vector3(0, Math.sin(k * 9 - t * 34) * Math.sin(k * Math.PI) * 2.2 * (1 - out * 0.6), 0).addScaledVector(grip, u * u).addScaledVector(knee, 2 * u * k).addScaledVector(end, k * k); };
+    for (let i = 0; i <= 10; i++) { const p = hand.clone().lerp(grip, i / 10); this.cube(p.x, p.y, p.z + 1, 2.4, i % 5 ? '#3d2213' : '#c9a25a', 1); }
+    const n = 90;
+    for (let i = 0; i <= n * whole; i++) { const k = i / n, p = at(k); this.cube(p.x, p.y, p.z + 1, 2.5 - k * 1.5, i % 6 < 2 ? '#9a6a3c' : '#643f25', 1); }
+    if (out > 0.05 && back < 0.1) { this.trail.push(end.clone()); this.trail = this.trail.slice(-14); } else this.trail.splice(0, 2);
   }
 
   private drawEffect(e: Effect): void {
@@ -601,15 +656,14 @@ export class Stage {
     hero.material.emissive.setScalar(this.heroFlash > 0 ? 1.6 : 0.16);
 
     const spot = (which: 'hand' | 'tip') => { const a = puppet.anchor(which); return new THREE.Vector3(hero.position.x + a.x * HERO_PIXEL, a.y * HERO_PIXEL * 1.1, hero.position.z + 1.5); };
-    this.slashing -= dt;
-    if (this.slashing > 0) { // la punta della spada lascia una scia d'oro
-      const tip = spot('tip'), last = this.trail.at(-1);
-      for (let i = 1; last && i <= 8; i++) this.trail.push(last.clone().lerp(tip, i / 8));
-      if (!last) this.trail.push(tip);
-      this.trail = this.trail.slice(-70);
-    } else this.trail.splice(0, 9);
-    this.trail.forEach((t, i) => { const k = (i + 1) / this.trail.length; this.cube(t.x, t.y, t.z, 2.4 * k, k > 0.75 ? '#fff6d0' : '#ffb52e', 2.6); });
+    this.lashing += dt;
+    if (this.lashing < 0.72) this.lash(spot('hand'), spot('tip')); else this.trail.splice(0, 6);
+    this.trail.forEach((t, i) => { const k = (i + 1) / this.trail.length; this.cube(t.x, t.y, t.z, 1.1 * k, '#ffe9c0', 1.6 * k); });
     if (this.rope) this.line(spot('hand'), this.rope, -3);
+    if (this.fight && this.stone) for (let i = 0; i < 30; i++) {
+      const a = i * 0.63 + this.time * (i % 2 ? 1.1 : -0.8), y = 6 + (i * 9.7) % 42;
+      this.cube(this.heroAt.x + Math.cos(a) * 15, y + Math.sin(this.time * 2 + i) * 1.5, this.heroAt.z + Math.sin(a) * 7, i % 5 ? 2.5 : 1.5, i % 5 ? (i % 2 ? '#9a9484' : '#6f6a5e') : '#ffb45a', i % 5 ? 1 : 2.2);
+    }
     for (let i = 0; i < this.aura * 16; i++) {
       const t = (i * 0.137 + this.time * 0.9) % 1, a = i * 2.4 + this.time * 2;
       this.cube(this.heroAt.x + Math.cos(a) * 12, t * 46, this.heroAt.z + Math.sin(a) * 5, 1.5 * (1 - t), i % 3 ? '#ffb52e' : '#ff7a2a', 2.4);
@@ -621,7 +675,7 @@ export class Stage {
     f.phase += dt; f.shake -= dt; f.flash -= dt;
     f.lunge = Math.max(0, f.lunge - dt * 2.1);
     const down = state.broken > 0, reach = Math.sin(Math.min(1, (1 - f.lunge) * 1.25) * Math.PI) * (f.lunge > 0 ? 1 : 0);
-    const flying = f.kind === 'ombra' && !down && !fallen, breath = Math.sin(f.phase * (down ? 1.6 : 3.1));
+    const flying = FLIES.has(f.kind) && !down && !fallen, breath = Math.sin(f.phase * (down ? 1.6 : 3.1));
     this.pose(board, f.kind, Math.PI * 0.72, f.phase, f.lunge > 0);
     board.position.set(f.home.x + (this.heroAt.x + 18 - f.home.x) * reach + (f.shake > 0 ? Math.sin(f.shake * 90) * 2.6 : 0), flying ? FLIGHT + Math.sin(f.phase * 4) * 2 : reach * 6, f.home.z + (this.heroAt.z + 2 - f.home.z) * reach);
     board.rotation.z = down ? 0.3 + breath * 0.03 : reach * 0.25 + breath * 0.012;
@@ -658,7 +712,7 @@ export class Stage {
       board.visible = this.crowd && this.place === world.place && world.seen.includes(b) && !this.actors.has(kind as Extra) && !(this.reel && (b.last || this.reel.to.distance < 225)); // nei primi piani i nemici si fanno da parte
       if (!board.visible) continue;
       this.pose(board, kind, b.aim, b.phase, Math.hypot(b.vx, b.vy) > 4);
-      board.position.set(worldX(b.x), kind === 'ombra' ? FLIGHT + Math.sin(b.phase * 5) * 1.6 : 0, worldZ(b.y));
+      board.position.set(worldX(b.x), FLIES.has(kind) ? FLIGHT + Math.sin(b.phase * 5) * 1.6 : 0, worldZ(b.y));
       if (kind === 'erchitu') this.candles(board, 1);
       if (kind === 'mangiadora') this.stolen(board.position);
       if (b.chasing) for (const y of [0, 2.4, 3.4, 4.4]) this.cube(board.position.x, board.position.y + CAST[kind].top + 3 + y, board.position.z, 1.2, '#ff3a26', 2.2);
@@ -671,9 +725,25 @@ export class Stage {
 
     const exit = world.place.exit;
     const here = this.place === world.place && !this.fight;
-    if (world.open && exit && here) for (let i = 0; i < 34; i++) { // lucciole d'oro che indicano il varco
+    if (world.open && (!world.place.rubble || world.broken) && here) for (let i = 0; i < 34; i++) { // lucciole d'oro che indicano il varco
       const k = (i / 34 + this.time * 0.35) % 1, a = i * 2.4 + this.time * 0.8;
       this.cube(worldX(exit.x) + Math.cos(a) * 11, 1 + k * 26, worldZ(exit.y) + Math.sin(a) * 5, 1.5 * (1 - k), '#ffc94a', 2.4);
+    }
+    const { frana, catena, rotta } = this.scenery.props, { echo, rubble } = this.place;
+    if (frana && this.place === world.place) frana.visible = !world.broken;
+    const gorru = this.actors.get('gorru');
+    if (gorru && this.place === world.place && !this.reel) { // chi ha creduto a Su Mere trova la catena spezzata, e alla fine il gigante spento
+      const sold = !world.hero.memories.includes('fuoco');
+      catena.visible = !sold; rotta.visible = sold;
+      gorru.as = { dark: sold && world.open };
+    }
+    if (echo && here && world.echoing) for (let i = 0; i < 30; i++) { // un'eco del passato aspetta qui
+      const k = (i / 30 + this.time * 0.16) % 1, a = i * 2.4 + this.time * 0.9, wide = 4 + Math.sin(k * Math.PI) * 9;
+      this.cube(worldX(echo.x) + Math.cos(a) * wide, 2 + k * 40, worldZ(echo.y) + Math.sin(a) * wide * 0.5, 1.7 * Math.sin(k * Math.PI), i % 3 ? '#7af0d0' : '#ffffff', 2);
+    }
+    if (rubble && here && world.breakable) for (let i = 0; i < 20; i++) { // crepe d'oro sulla frana
+      const a = i * 2.4, y = 4 + (i * 7.3) % 26;
+      this.cube(worldX(rubble.x) + Math.cos(a) * 15, y, worldZ(rubble.y) + 12 + Math.sin(a) * 4, 1.6 + Math.sin(this.time * 4 + i) * 0.7, '#ffb45a', 2.4);
     }
     const { lid } = this.scenery, { chest } = this.place;
     if (lid) lid.rotation.x += ((world.opened && here ? -1.75 : 0) - lid.rotation.x) * (1 - Math.exp(-dt * 7));
@@ -726,6 +796,10 @@ export class Stage {
     this.blur.uniforms.focus.value = (shot ? this.look : this.heroAt).clone().setY(10).sub(this.camera.position).dot(ahead);
     this.blur.uniforms.sharp.value = this.fight || (shot && distance < 260) ? 34 : 84;
     this.blur.uniforms.falloff.value = this.fight ? 130 : 170;
+    const { haze } = this.blur.uniforms;
+    haze.value += ((this.hazy ? 1 : 0) - haze.value) * (1 - Math.exp(-dt * 3));
+    this.grade.uniforms.haze.value = haze.value;
+    if (!this.calm.matches) this.grade.uniforms.sway.value = this.time * 1.6;
   }
 
   private draw(): void {
@@ -733,7 +807,7 @@ export class Stage {
     renderer.setRenderTarget(this.target);
     renderer.render(this.scene, this.camera);
     const { tColor, dir, radius } = blur.uniforms;
-    tColor.value = this.target.texture; dir.value.set(1 / this.camera.aspect, 0); radius.value = 0.013;
+    tColor.value = this.target.texture; dir.value.set(1 / this.camera.aspect, 0); radius.value = 0.013 + blur.uniforms.haze.value * 0.004;
     renderer.setRenderTarget(this.blurA);
     quad.render(renderer);
     tColor.value = this.blurA.texture; dir.value.set(0, 1);

@@ -5,7 +5,7 @@ import { World, type Band } from './world';
 
 function setup() {
   const log: string[] = [], met: Band[] = [];
-  const world = new World({ arrive: (p) => log.push(p.id), rise: () => log.push('capo'), open: () => log.push('varco'), meet: (b) => met.push(b), finish: () => log.push('fine'), chest: () => log.push('forziere') });
+  const world = new World({ arrive: (p) => log.push(p.id), rise: (n) => log.push(`capo${n}`), open: () => log.push('varco'), meet: (b) => met.push(b), finish: () => log.push('fine'), echo: () => log.push('eco'), crack: () => log.push('frana'), chest: () => log.push('forziere') });
   world.begin();
   return { world, log, met };
 }
@@ -42,23 +42,33 @@ describe('World', () => {
     expect(log).toEqual(['villaggio', 'forziere']);
     expect(world.hero.worn.gioiello).toBe(chest.gear);
   });
-  it('i luoghi si aprono in ordine, i nemici più forti compaiono per ultimi e la strada finisce oltre il bosco', () => {
+  it('il mirto bevuto dalla bisaccia annebbia lo scontro successivo, una volta sola', () => {
+    const { world } = setup();
+    world.hero.bag.mirto = 1; world.thread = 0;
+    expect(world.use('mirto')).toBe(true);
+    expect([world.sober(), world.sober()]).toEqual([2, 0]);
+  });
+  it('i luoghi si aprono in ordine, i nemici più forti compaiono per ultimi e la frana cede solo al Canto del Coraggio', () => {
     const { world, log } = setup(), full = world.hero.stats.hp;
     world.won(world.bands[0], 10, 0);
     expect(world.hp).toBe(Math.min(full, 10 + HERO.restHp));
     for (const place of PLACES) {
       expect(world.place).toBe(place);
-      while (world.bands.length) { const [b] = world.seen; expect(b.last && world.bands.length > 1).toBe(false); world.won(b, 10, 0); }
-      Object.assign(world.player, place.exit);
-      world.update(16, { x: 0, y: 0 });
+      while (world.bands.length) { const [b] = world.seen; expect(b.last && world.bands.some((o) => !o.last)).toBe(false); world.won(b, 10, 0); }
+      if (place.id === 'bosco') world.hero.learn('memoria');
+      const go = (p: { x: number; y: number }) => { Object.assign(world.player, { x: p.x, y: p.y }); world.update(16, { x: 0, y: 0 }); };
+      if (place.echo) go(place.echo);
+      if (place.rubble) { go(place.exit); world.hero.learn('coraggio'); go({ x: place.rubble.x, y: place.rubble.y + place.rubble.half + 7 }); }
+      go(place.exit);
+      if (place.closes) expect(world.next()).toBe(place.closes < 2);
     }
-    expect(log).toEqual(['villaggio', 'varco', 'vigna', 'varco', 'nuraghe', 'capo', 'varco', 'bosco', 'capo', 'varco', 'fine']);
+    expect(log).toEqual(['villaggio', 'varco', 'vigna', 'varco', 'nuraghe', 'capo0', 'varco', 'bosco', 'capo0', 'varco', 'fine', 'campo', 'varco', 'galleria', 'varco', 'eco', 'sala', 'capo0', 'capo1', 'varco', 'frana', 'fine']);
   });
 });
 
 describe('luoghi', () => {
   it.each(PLACES)('$id: partenza, gruppi e varco sono liberi', (place) => {
-    for (const p of [place.start, { x: place.chest.x, y: place.chest.y + 16 }, ...place.encounters, place.exit])
+    for (const p of [place.start, { x: place.chest.x, y: place.chest.y + 16 }, ...place.encounters, place.exit, ...(place.echo ? [place.echo] : [])])
       expect(place.solids.filter((s) => Math.abs(p.x - s.x) < s.half + 6 && Math.abs(p.y - s.y) < s.half + 6), `${p.x},${p.y}`).toEqual([]);
   });
 });

@@ -8,6 +8,9 @@ export interface Save {
   /** Gruppi ancora in piedi, come posizioni nell'elenco del luogo. */
   bands: number[];
   opened: boolean;
+  /** L'eco del luogo è già stata ascoltata; la frana è già spezzata. Mancano nei salvataggi più vecchi. */
+  echoed?: boolean;
+  broken?: boolean;
   hp: number;
   thread: number;
   hero: HeroData;
@@ -32,11 +35,13 @@ export function parse(text: string | null): Save | null {
     const s = JSON.parse(text ?? 'null'), h = s?.hero;
     const count = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0;
     const counts = (o: Record<string, unknown>, keys: string[]) => keys.every((k) => count(o[k]));
+    // la spada delle prime partite è diventata la zirogna
+    for (const k of Array.isArray(s?.known) ? s.known : []) k[1] = k[1].map((e: unknown) => (e === 'spada' ? 'zirogna' : e));
     const place = PLACES[s?.place], known = (map: object, k: unknown) => typeof k === 'string' && Object.hasOwn(map, k);
     const good = s?.version === VERSION && place
       && Number.isFinite(s.player.x) && Number.isFinite(s.player.y) && s.player.x >= 0 && s.player.x <= ROOM.width && s.player.y >= 0 && s.player.y <= ROOM.depth
       && s.bands.every((i: unknown) => count(i) && i < place.encounters.length)
-      && typeof s.opened === 'boolean' && count(s.hp) && s.hp > 0 && count(s.thread) && Number.isFinite(s.seconds)
+      && typeof s.opened === 'boolean' && [s.echoed, s.broken].every((b) => b === undefined || typeof b === 'boolean') && count(s.hp) && s.hp > 0 && count(s.thread) && Number.isFinite(s.seconds)
       && count(h.level) && h.level > 0 && count(h.xp) && count(h.pending) && counts(h.gifts, Object.keys(GIFTS)) && counts(h.bag, Object.keys(ITEMS))
       && h.owned.every((g: unknown) => known(GEAR, g)) && h.memories.every((m: unknown) => known(MEMORIES, m)) && h.songs.every((m: unknown) => known(SONGS, m))
       && SLOTS.every((slot) => h.worn[slot] === undefined || (h.owned.includes(h.worn[slot]) && GEAR[h.worn[slot] as GearId].slot === slot))

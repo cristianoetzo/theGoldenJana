@@ -1,7 +1,7 @@
 type Note = [freq: number, to: number, ms: number, type: OscillatorType, gain: number, delay?: number];
 
 const SOUNDS = {
-  whip: [[900, 220, 90, 'sawtooth', 0.05]],
+  whip: [[300, 1500, 100, 'sine', 0.07], [3200, 260, 45, 'square', 0.09, 95], [1700, 120, 80, 'sawtooth', 0.07, 100]],
   hit: [[260, 90, 110, 'square', 0.09]],
   parry: [[1500, 1300, 60, 'square', 0.04], [2100, 1900, 90, 'square', 0.03, 30]],
   throw: [[420, 1100, 120, 'triangle', 0.1]],
@@ -19,6 +19,8 @@ const SOUNDS = {
   swarm: [[170, 230, 700, 'sawtooth', 0.05], [205, 150, 900, 'sawtooth', 0.04, 120], [310, 260, 700, 'square', 0.02, 60]],
   bellow: [[92, 128, 420, 'sawtooth', 0.12], [128, 70, 900, 'sawtooth', 0.12, 380], [64, 46, 1200, 'triangle', 0.16, 100]],
   song: [[392, 392, 900, 'sine', 0.09], [587, 587, 900, 'sine', 0.08, 420], [784, 784, 1500, 'sine', 0.08, 840], [988, 988, 1900, 'triangle', 0.05, 1260]],
+  heart: [[58, 40, 260, 'sine', 0.32], [50, 36, 340, 'sine', 0.26, 300]],
+  crash: [[140, 38, 700, 'sawtooth', 0.12], [90, 30, 900, 'square', 0.1, 80], [420, 90, 300, 'square', 0.05, 40]],
   win: [[523, 523, 130, 'triangle', 0.12], [659, 659, 130, 'triangle', 0.12, 130], [784, 784, 320, 'triangle', 0.12, 260]],
 } satisfies Record<string, Note[]>;
 
@@ -56,6 +58,8 @@ function sound(notes: Note[]): void {
 const TUNES = {
   notte: { drone: 98, beat: 520, notes: [0, 294, 0, 262, 233, 0, 0, 196, 0, 233, 262, 0, 233, 196, 0, 0] },
   canto: { drone: 82, beat: 640, notes: [311, 0, 330, 0, 0, 294, 0, 0, 247, 0, 0, 262, 0, 0, 0, 0] },
+  miniera: { drone: 73, beat: 430, notes: [220, 0, 0, 220, 247, 0, 262, 0, 220, 0, 0, 196, 175, 0, 0, 0] },
+  gorru: { drone: 55, beat: 760, notes: [165, 0, 196, 0, 220, 0, 0, 0, 247, 0, 220, 0, 196, 0, 0, 0] },
   casa: { drone: 98, beat: 270, notes: [392, 440, 494, 440, 392, 0, 494, 523, 587, 523, 494, 440, 494, 392, 0, 0] },
 };
 let tune: { name: keyof typeof TUNES; timer: number } | null = null;

@@ -1,5 +1,5 @@
 import type { Bag, Stats } from './hero';
-import { BOOST, DAMAGE, FOE_GROWTH, FOES, HERO, ITEMS, SKILLS, type ItemId, type Element, type FoeKind, type SkillId } from './tuning';
+import { BOOST, DAMAGE, FOE_GROWTH, FOES, HAZE_TURNS, HERO, ITEMS, SKILLS, STONE_ROUNDS, type ItemId, type Element, type FoeKind, type SkillId, type SongId } from './tuning';
 
 /** Chi agisce: Atzara oppure il numero di un nemico. */
 export type Who = 'hero' | number;
@@ -19,11 +19,15 @@ export type Event =
   | { type: 'spin'; amount: number; thread: number }
   | { type: 'steal'; amount: number; thread: number }
   | { type: 'guard' }
+  /** Giri di Cuore di Pietra che restano. */
+  | { type: 'stone'; left: number }
+  /** Turni di Atzara con la vista annebbiata che restano. */
+  | { type: 'haze'; left: number }
   | { type: 'fall'; who: Who }
   | { type: 'end'; won: boolean };
 
 /** Atzara come entra nello scontro. La bisaccia è la sua: quello che usa qui sparisce davvero. */
-export interface Fighter { hp: number; thread: number; stats: Stats; bag: Bag; level?: number }
+export interface Fighter { hp: number; thread: number; stats: Stats; bag: Bag; songs?: readonly SongId[]; haze?: number }
 
 /** Le regole dello scontro a turni, senza grafica. */
 export class Battle {
@@ -36,6 +40,9 @@ export class Battle {
   over = false;
   private queue: Who[] = [];
   private guarding = false;
+  private stone = 0;
+  private haze: number;
+  private readonly songs: readonly SongId[];
   private boosted = false;
   private events: Event[] = [];
 
@@ -45,6 +52,8 @@ export class Battle {
     this.stats = hero.stats;
     this.bag = hero.bag;
     this.bp = hero.stats.bp;
+    this.songs = hero.songs ?? [];
+    this.haze = hero.haze ?? 0;
     this.foes = kinds.map((kind) => {
       const s = FOES[kind], hp = Math.round(s.hp * (1 + (level - 1) * FOE_GROWTH.hp));
       const memory = (m?: Map<FoeKind, Set<Element>>) => { if (!m) return new Set<Element>(); if (!m.has(kind)) m.set(kind, new Set()); return m.get(kind)!; };
@@ -53,14 +62,17 @@ export class Battle {
   }
 
   /** Fa scorrere i turni fino al primo di Atzara. */
-  begin(): Event[] { return this.collect(() => this.advance()); }
+  begin(): Event[] { return this.collect(() => { if (this.haze) this.events.push({ type: 'haze', left: this.haze }); this.advance(); }); }
 
   get alive(): number[] { return this.foes.flatMap((f, i) => (f.hp > 0 ? [i] : [])); }
 
   /** Quanto Boost si può spendere adesso su questa abilità. */
   maxBoost(id: SkillId): number { return SKILLS[id].boost === 'none' ? 0 : Math.min(BOOST.spend, this.bp); }
 
-  canUse(id: SkillId): boolean { return id in ITEMS ? this.bag[id as ItemId] > 0 : this.thread >= SKILLS[id].cost; }
+  /** Le abilità dei canti non ancora risvegliati non ci sono. */
+  knows(id: SkillId): boolean { const { song } = SKILLS[id]; return !song || this.songs.includes(song); }
+
+  canUse(id: SkillId): boolean { return this.knows(id) && (id in ITEMS ? this.bag[id as ItemId] > 0 : this.thread >= SKILLS[id].cost); }
 
   /** Il turno di Atzara, poi quelli dei nemici fino al suo prossimo. */
   act(id: SkillId, boost: number, target: number): Event[] {
@@ -73,8 +85,9 @@ export class Battle {
       this.boosted = spent > 0;
       this.guarding = false;
       this.events.push({ type: 'skill', skill: id, boost: spent, targets, thread: this.thread, bp: this.bp });
-      const force = skill.boost === 'power' ? 1 + spent * BOOST.power : 1, might = this.stats.power * (id === 'spada' ? this.stats.sword : 1), hits = skill.hits + (skill.boost === 'hits' ? spent : 0);
+      const force = skill.boost === 'power' ? 1 + spent * BOOST.power : 1, might = this.stats.power * (id === 'zirogna' ? this.stats.whip : 1), hits = skill.hits + (skill.boost === 'hits' ? spent : 0);
       if (id === 'difesa') { this.guarding = true; this.events.push({ type: 'guard' }); }
+      if (id === 'pietra') { this.stone = STONE_ROUNDS; this.events.push({ type: 'stone', left: this.stone }); }
       if (id in ITEMS) this.bag[id as ItemId]--;
       if (id === 'erbe' || id === 'pane') {
         const amount = Math.min(this.stats.hp - this.hp, Math.round(skill.power * force));
@@ -88,6 +101,8 @@ export class Battle {
       }
       for (let n = 0; n < hits; n++) for (const i of targets) if (this.foes[i].hp > 0) this.strikeFoe(i, skill.power * force * might, skill.element!, n);
       if (!this.alive.length) return this.finish(true);
+      const haze = id === 'mirto' ? HAZE_TURNS : Math.max(0, this.haze - 1);
+      if (haze !== this.haze || id === 'mirto') this.events.push({ type: 'haze', left: this.haze = haze });
       this.advance();
     });
   }
@@ -112,6 +127,7 @@ export class Battle {
       f.first = true;
       this.events.push({ type: 'recover', who: i, shield: f.shield });
     });
+    if (this.stone) this.events.push({ type: 'stone', left: --this.stone });
     if (!this.boosted) this.bp = Math.min(BOOST.max, this.bp + 1);
     this.boosted = false;
     this.queue = this.lineup(false);
@@ -137,12 +153,15 @@ export class Battle {
     const strong = heavy !== undefined && f.charged;
     f.charged = false;
     this.events.push({ type: 'strike', who: i, heavy: strong });
-    const amount = this.roll((strong ? heavy.power : attack) * (1 + (f.level - 1) * FOE_GROWTH.attack) * (1 - this.stats.armor) * (this.guarding ? DAMAGE.guard : 1));
+    const amount = this.roll((strong ? heavy.power : attack) * (1 + (f.level - 1) * FOE_GROWTH.attack) * (1 - this.stats.armor) * this.cover);
     this.hp = Math.max(0, this.hp - amount);
     this.events.push({ type: 'hit', who: 'hero', amount, hp: this.hp, weak: false, shield: 0, hit: 0 });
-    const lost = strong ? Math.min(this.thread, Math.round((heavy.steals ?? 0) * (this.guarding ? DAMAGE.guard : 1))) : 0;
+    const lost = strong ? Math.min(this.thread, Math.round((heavy.steals ?? 0) * this.cover)) : 0;
     if (lost) { this.thread -= lost; this.events.push({ type: 'steal', amount: lost, thread: this.thread }); }
   }
+
+  /** Quanto passa di un colpo tra difesa e Cuore di Pietra. */
+  private get cover(): number { return (this.guarding ? DAMAGE.guard : 1) * (this.stone ? DAMAGE.stone : 1); }
 
   private roll(power: number): number { return Math.max(1, Math.round(power * (1 + (this.random() * 2 - 1) * DAMAGE.spread))); }
 

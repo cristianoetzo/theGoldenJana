@@ -64,6 +64,85 @@ export function eater(step: number): THREE.Group {
   return all;
 }
 
+/** Il pipistrello delle gallerie, orecchie grandi e ali con le vene azzurre. */
+export function bat(step: number): THREE.Group {
+  const all = new THREE.Group(), up = step ? 1 : -0.55;
+  const fur = (u: number, v: number) => (Math.sin(u * 60 + v * 34) > 0.5 ? '#5b4a58' : '#372c3a');
+  all.add(ball([0, 26, 0], [6, 7.6, 5.6], fur), ball([0, 34.5, 2.6], [5.4, 5, 4.8], fur), ball([0, 33, 7], [2.4, 1.9, 1.5], '#a8747c', 14));
+  for (const s of [-1, 1]) {
+    all.add(limb([s * 3, 37, 1.6], [s * 6.4, 48, 0], 3, 0.5, '#5b4a58'), limb([s * 3.2, 38, 2.8], [s * 5.9, 45.6, 1.6], 1.7, 0.3, '#b98a94'), ball([s * 2.4, 35.8, 6.4], [1.3, 1.3, 0.9], '#8fe4ff', 12), limb([s * 0.9, 31.8, 7.6], [s * 1, 29.8, 8], 0.5, 0.1, '#fff6e6'), limb([s * 2, 19.6, 1], [s * 2.6, 15.6, 2.4], 0.9, 0.3, '#2a212c'));
+    all.add(surface((u, v) => { // ala: dita e membrana smerlata
+      const reach = 4 + u * 27, lift = Math.sin(u * 1.9) * 15 * up, hem = 15 * (1 - u * 0.45) * (1 - 0.24 * Math.abs(Math.sin(u * Math.PI * 3)));
+      return [s * reach, 31 + lift - v * hem, -1 - u * 5 + v * 1.4];
+    }, (u, v) => (v < 0.09 || Math.abs(Math.sin(u * Math.PI * 3)) < 0.13 ? '#241b28' : Math.sin(u * 30 + v * 20) > 0.86 ? '#6fc6ea' : '#6d4c66'), 48, 18));
+  }
+  return all;
+}
+
+/** Argia: il ragno delle leggende, nero a macchie rosse, con i cristalli cresciuti sul dorso. */
+export function argia(step: number): THREE.Group {
+  const all = new THREE.Group(), swing = [0, 1, 0, -1][step % 4] * (step ? 1 : 0);
+  const shell = (u: number, v: number, p: THREE.Vector3) => (Math.sin(u * 25.1) * Math.sin(v * 15) > 0.62 ? '#e0402c' : Math.sin(p.x * 3 + p.y * 2.4) > 0.8 ? '#463a4c' : '#211a27');
+  all.add(ball([0, 19, -11], [12.5, 11, 13], shell, 40), ball([0, 14.5, 5], [7.4, 6, 7.6], '#2a2130'), ball([0, 14, 12], [4.4, 3.8, 3], '#3a2e40', 18));
+  for (const s of [-1, 1]) {
+    for (const [x, y, r] of [[1.5, 15.6, 1.1], [3.4, 16.4, 0.85], [4.6, 14.6, 0.7]]) all.add(ball([s * x, y, 14.4 - x * 0.4], [r, r, 0.7], '#ff5a3c', 10));
+    all.add(limb([s * 2, 11.8, 13.4], [s * 1.2, 7.6, 16.6], 1.3, 0.2, '#e9dcc0'));
+    for (let i = 0; i < 4; i++) {
+      const z = 9 - i * 5, lift = Math.max(0, swing * s * (i % 2 ? 1 : -1)) * 3.4, out = 23 + (i === 1 || i === 2 ? 2 : 0), reach = [15, 4, -9, -22][i] + swing * s * (i % 2 ? 1 : -1) * 2.6;
+      const knee: V3 = [s * 15, 25 + lift, (z + reach) / 2];
+      all.add(limb([s * 5.6, 14.6, z], knee, 2.1, 1.7, '#2a2130'), ball(knee, [1.9, 1.9, 1.9], '#e0402c', 12), limb(knee, [s * out, 0.4 + lift, reach], 1.6, 0.4, '#3b2f42'));
+    }
+  }
+  ([[0, 28, -10, 0, 43, -13, 3.6], [-5, 27, -7, -11, 38, -6, 2.6], [5.4, 27, -8, 12, 37, -9, 2.7], [-3, 27, -17, -7, 37, -23, 2.4], [4, 27, -17, 7, 38, -24, 2.3], [1, 28, -4, 2.4, 36, 0, 1.9]]).forEach(([a, b, c, d, e, f, r], i) => all.add(limb([a, b, c], [d, e, f], r, 0.15, i % 2 ? '#c8f4ff' : '#4fb0e4', true)));
+  return all;
+}
+
+/** Sa Cosa de Suta: roccia nera, un occhio solo e braccia che non finiscono mai. */
+export function deep(step: number): THREE.Group {
+  const all = new THREE.Group(), sway = [0, 1, 0, -1][step % 4] * (step ? 1 : 0);
+  const crust = (u: number, v: number, p: THREE.Vector3) => (Math.sin(p.x * 0.55 + Math.sin(p.y * 0.4) * 2) * Math.sin(p.y * 0.5 + p.z * 0.3) > 0.74 ? '#7a4ad0' : Math.sin(u * 50 + v * 37) > 0.6 ? '#2c2838' : '#15121d');
+  all.add(surface((u, v) => { // un monte che respira
+    const a = u * Math.PI * 2, r = (12 + 25 * v ** 0.7) * (1 + Math.sin(a * 7 + v * 5) * 0.1 + Math.sin(a * 3 - v * 8) * 0.07);
+    return [Math.sin(a) * r * Math.min(1, v * 6), 74 - v * 73.5, Math.cos(a) * r * 0.74 * Math.min(1, v * 6)];
+  }, crust, 90, 50));
+  all.add(ball([0, 50, 17], [12.5, 11.5, 7], (_u, _v, p) => { // l'occhio, ad anelli
+    const d = Math.hypot(p.x - sway * 1.5, (p.y - 50) * 1.05);
+    return d < 1.9 ? '#0a0610' : d < 4.6 ? '#ffffff' : d < 6.4 ? '#c89aff' : d < 8 ? '#5a2ab0' : d < 9.6 ? '#e4d4ff' : '#4a3a68';
+  }, 44));
+  all.add(surface((u, v) => { const a = Math.PI * (u * 1.1 - 0.05); return [Math.cos(a) * 14, 50 + Math.sin(a) * 13 + v * 3, 17 + Math.sin(v * Math.PI) * 6 + 2]; }, '#221d2e', 40, 8));
+  for (let i = -5; i <= 5; i++) all.add(limb([i * 3.2, 31 - Math.abs(i) * 0.5, 23 - Math.abs(i) * 0.6], [i * 3.1, 25 - Math.abs(i % 2) * 2, 27 - Math.abs(i) * 0.6], 1.5, 0.15, '#ddd2f2'));
+  for (const s of [-1, 1]) {
+    const arm: V3[] = [[s * 21, 48, 2], [s * 40, 52 + sway * s * 2, 6], [s * 47, 28, 16], [s * 42, 8, 26]];
+    arm.slice(1).forEach((p, i) => all.add(limb(arm[i], p, 8 - i * 1.4, 6.6 - i * 1.1, crust)));
+    for (const k of [-1.5, -0.5, 0.5, 1.5]) all.add(limb([s * 42 + k * 2.4, 9, 27], [s * 41 + k * 5, 0.6, 37 - Math.abs(k) * 2], 2.2, 0.3, '#ddd2f2'));
+  }
+  ([[0, 72, -2, 0, 92, -5, 5], [-10, 66, 0, -20, 84, -3, 4.4], [11, 66, -1, 22, 82, -4, 4.2], [-20, 54, -4, -35, 70, -8, 4], [20, 54, -4, 36, 68, -8, 3.8], [-6, 70, 6, -9, 82, 9, 3]]).forEach(([a, b, c, d, e, f, r], i) => all.add(limb([a, b, c], [d, e, f], r, 0.2, i % 2 ? '#c89aff' : '#6a3ad0', true)));
+  return all;
+}
+
+/**
+ * Gorru: mezzo busto che esce dalla montagna, mani a terra e ceppi ai polsi. Gli occhi ad anelli sono
+ * quelli dei Giganti di Mont'e Prama. Il passo 1 è addormentato, con gli occhi spenti.
+ */
+export function giant(step: number): THREE.Group {
+  const all = new THREE.Group(), awake = step !== 1, iron = '#4a4440';
+  const stone = (_u: number, _v: number, p: THREE.Vector3) => {
+    const vein = Math.abs(Math.sin(p.x * 0.09 + Math.sin(p.y * 0.13) * 1.6)) < 0.045 && p.z > 0, spot = Math.sin(p.x * 0.5 + p.z * 0.31) * Math.sin(p.y * 0.43 - p.x * 0.2);
+    return vein ? (awake ? '#ffb45a' : '#4a443c') : p.y > 90 && spot > 0.5 && p.z < 14 ? '#6f7d48' : spot > 0.55 ? '#a39c8a' : spot < -0.6 ? '#6b6659' : Math.sin(p.y * 0.8) > 0.9 ? '#77715f' : '#8b8574';
+  };
+  all.add(ball([0, 40, -8], [40, 48, 27], stone, 60), ball([0, 72, -4], [47, 31, 28], stone, 60), limb([0, 88, 0], [0, 108, 4], 17, 14, stone));
+  all.add(ball([0, 121, 5], [19, 24, 18], stone, 50), limb([-15, 131, 18], [15, 131, 18], 4.6, 4.6, stone), limb([0, 130, 21], [0, 114, 26], 3.4, 5, stone), limb([-7, 105, 20], [7, 105, 20], 1.6, 1.6, '#3d3830'));
+  for (const s of [-1, 1]) {
+    all.add(ball([s * 8.6, 123, 19.4], [6.4, 6.4, 3.6], (_u, _v, p) => { const d = Math.hypot(p.x - s * 8.6, p.y - 123); return d < 1.7 ? (awake ? '#fff6d0' : '#2a2620') : d < 3 ? '#2a2620' : d < 4.6 ? (awake ? '#ffc45a' : '#5a5446') : '#2a2620'; }, 40));
+    for (const [x, z] of [[17, 6], [19, 0], [17, -6]]) all.add(limb([s * x, 134, z], [s * (x + 3), 92, z + 6], 3.4, 2.4, (_u, v) => (Math.sin(v * 60) > 0 ? '#7c7564' : '#595345'))); // le trecce
+    all.add(ball([s * 45, 84, -2], [20, 19, 19], stone, 40), limb([s * 52, 80, 0], [s * 66, 46, 16], 15, 12.5, stone), ball([s * 66, 45, 16], [13, 13, 13], stone, 30), limb([s * 66, 45, 16], [s * 60, 14, 38], 12, 14.5, stone));
+    all.add(limb([s * 62.4, 26, 30], [s * 60.8, 18, 36], 16.6, 17.4, iron, true));
+    all.add(ball([s * 60, 11, 42], [15, 9, 13], stone, 30));
+    for (let i = -2; i <= 1; i++) all.add(limb([s * 60 + i * 7 + 3, 9, 46], [s * 58 + i * 8 + 3, 3, 62 - Math.abs(i) * 2], 5, 3.8, stone));
+  }
+  return all;
+}
+
 // ---- persone: circa 62 unità, la stessa scala per tutte ----
 
 /** Gonna o tonaca a pieghe, dalla vita all'orlo. */
@@ -104,22 +183,40 @@ export function elder(step: number): THREE.Group {
 }
 
 /** Gli uomini: berritta, camicia bianca, corpetto d'orbace, ragas nere. Il viandante è vecchio, con la mastruca e il bastone. */
-export const shepherd = (step: number) => man(step, false);
-export const wanderer = (step: number) => man(step, true);
-function man(step: number, old: boolean): THREE.Group {
-  const beard = old ? '#e4e0d8' : '#33241d';
-  const all = new THREE.Group(), skin = '#c98f68', white = '#ece4d4', black = '#26222c', swing = [0, 1, 0, -1][step % 4] * (step ? 1 : 0);
+export const shepherd = (step: number) => man(step);
+export const wanderer = (step: number) => man(step, 'viandante');
+export const miner = (step: number) => man(step, 'minatore');
+export const master = (step: number) => man(step, 'mere');
+function man(step: number, role?: 'viandante' | 'minatore' | 'mere'): THREE.Group {
+  const old = role === 'viandante', digs = role === 'minatore', rich = role === 'mere';
+  const beard = old ? '#e4e0d8' : digs ? '#6b4a2e' : rich ? '#8f8a94' : '#33241d';
+  const all = new THREE.Group(), skin = rich ? '#c4b3a8' : digs ? '#b07c58' : '#c98f68', white = digs ? '#b9a98c' : rich ? '#1f1c26' : '#ece4d4', black = digs ? '#5a4632' : '#26222c', swing = [0, 1, 0, -1][step % 4] * (step ? 1 : 0);
   for (const s of [-1, 1]) {
     const z = swing * s * 5, lift = Math.max(0, -swing * s) * 2.5;
     all.add(limb([s * 4, 30, 0], [s * 4.6, 15 + lift, z * 0.6 + 1], 5, 4.2, white), limb([s * 4.6, 16 + lift, z * 0.6 + 1], [s * 4.8, 3 + lift, z], 3.6, 3, '#3a2c26'), ball([s * 4.8, 1.8 + lift, z + 2], [2.9, 1.9, 4.6], '#241a16', 18));
     all.add(limb([s * 8.5, 47, 0], [s * 12.4, 38, 1 - swing * s * 2], 3.7, 3.4, white), limb([s * 12.4, 38, 1 - swing * s * 2], [s * 11, 29.5, 5 - swing * s * 4], 3.4, 2.5, white), ball([s * 11, 28.4, 5.6 - swing * s * 4], [2.2, 2.4, 2.2], skin, 14));
   }
   all.add(robe(34, 7.4, 10.6, 13, (u) => (Math.sin(u * 81) > 0.4 ? '#383240' : black), 22));
-  all.add(ball([0, 41, 0], [9, 11, 6.6], (_u, _v, p) => (Math.abs(p.x) < 1.8 && p.z > 0 ? white : Math.abs(p.x) < 2.9 && p.z > 0 ? '#c9261a' : '#2f2a36')), limb([0, 34, 0], [0, 35.6, 0], 7.6, 7.6, '#7a4a2a'));
-  all.add(ball([0, 55, 0.6], [5.4, 6.4, 5.6], skin), ball([0, 51.8, 2.6], [old ? 5.4 : 4.9, old ? 6.4 : 3.9, old ? 4.8 : 4.2], beard), limb([-1.7, 52.6, 6.6], [1.7, 52.6, 6.6], 0.6, 0.6, '#9a5a4a'), ball([0, 54.8, 6.4], [1.2, 1.5, 1.3], '#b87c58', 14), ...eyes(56.4, 5.6, 2.2, '#1e130f'));
+  all.add(ball([0, 41, 0], [9, 11, 6.6], (_u, _v, p) => (Math.abs(p.x) < 1.8 && p.z > 0 ? white : Math.abs(p.x) < 2.9 && p.z > 0 ? (digs ? '#8a6a44' : rich ? '#8fd8ff' : '#c9261a') : digs ? '#6b5236' : '#2f2a36')), limb([0, 34, 0], [0, 35.6, 0], 7.6, 7.6, '#7a4a2a'));
+  all.add(ball([0, 55, 0.6], [5.4, 6.4, 5.6], skin), ball([0, 51.8, 2.6], [old ? 5.4 : 4.9, old ? 6.4 : 3.9, old ? 4.8 : 4.2], beard), limb([-1.7, 52.6, 6.6], [1.7, 52.6, 6.6], 0.6, 0.6, '#9a5a4a'), ball([0, 54.8, 6.4], [1.2, 1.5, 1.3], '#b87c58', 14), ...eyes(56.4, 5.6, 2.2, rich ? '#8fe4ff' : '#1e130f'));
   for (const s of [-1, 1]) all.add(limb([s * 1.2, 58, 5.8], [s * 3.5, 58.2, 5], 0.6, 0.5, beard));
   if (old) {
     all.add(robe(49, 9.6, 12.6, 9, (u, v) => (Math.sin(u * 60 + v * 22) * Math.sin(v * 30 - u * 40) > 0.1 ? '#d9cbb0' : '#a8967a'), 27), limb([15, 0.5, 9 + swing * 2], [12.4, 47, 7], 1, 1.3, '#7a5332'));
+  }
+  if (digs) { // elmetto di cuoio con il lume, e il piccone in spalla
+    all.add(surface((u, v) => { const a = u * Math.PI * 2, b = v * Math.PI * 0.5; return [Math.sin(a) * Math.sin(b) * (6.6 + v ** 6 * 2), 58 + Math.cos(b) * 6.4, Math.cos(a) * Math.sin(b) * (6.8 + v ** 6 * 2.2)]; }, (_, v) => (v > 0.86 ? '#5a3c22' : '#7d5733'), 30, 16));
+    all.add(ball([0, 61.6, 7], [1.8, 1.8, 1.3], '#fff2b0', 14), limb([0, 61.6, 5.4], [0, 61.6, 6.8], 2.4, 2.4, '#c9a24a', true));
+    all.add(limb([13, 26, 8], [9.6, 66, -5], 1.1, 1, '#7a5332'), limb([4, 66.5, -4], [9.6, 67.6, -5], 0.6, 1.7, '#aab0b8', true), limb([9.6, 67.6, -5], [18, 64, -6], 1.7, 0.4, '#aab0b8', true));
+    return all;
+  }
+  if (rich) { // gabbano lungo, colletto alto, e il cristallo che gli ha mangiato il braccio
+    all.add(robe(46, 9.4, 14.4, 9, (u) => (Math.min(u, 1 - u) < 0.045 ? '#8fd8ff' : Math.sin(u * 57) > 0.5 ? '#38333f' : '#221e29'), 5));
+    all.add(surface((u, v) => { const a = (0.12 + u * 0.76) * Math.PI * 2; return [Math.sin(a) * (6.4 + v * 2.6), 46 + v * 9, Math.cos(a) * (6 + v * 1.8)]; }, '#2c2734', 30, 8));
+    all.add(limb([0, 60, -0.4], [0, 61.4, -0.4], 9.6, 9.6, '#17141d'), limb([0, 61, -0.6], [0, 71, -1], 6.6, 5.8, '#1f1b27'), limb([0, 62, -0.6], [0, 63.6, -0.6], 6.8, 6.8, '#8fd8ff'));
+    const shard = (a: V3, b: V3, r: number, c: string) => all.add(limb(a, b, r, 0.15, c, true));
+    all.add(limb([-9, 46, 1], [-14, 34, 5], 5, 5.6, '#5fc4ee', true), ball([-15, 30, 7], [6.4, 6.4, 6.4], '#8fe4ff', 9, true));
+    ([[[-9, 47, 0], [-15, 62, -3], 2.8], [[-12, 42, 2], [-23, 50, 1], 2.5], [[-14, 34, 5], [-26, 37, 6], 2.7], [[-16, 29, 8], [-24, 23, 14], 2.6], [[-14, 27, 9], [-13, 17, 15], 2.4], [[-6, 48, -3], [-7, 60, -7], 2]] as [V3, V3, number][]).forEach(([a, b, r], i) => shard(a, b, r, i % 2 ? '#c8f4ff' : '#4fb0e4'));
+    return all;
   }
   const cap: V3[] = [[0, 58, -0.5], [0, 64, -2], [4.5, 64.5, -4.5], [8.4, 58, -5]];
   cap.slice(1).forEach((p, i) => all.add(limb(cap[i], p, [6.4, 5.4, 4][i], [5.4, 4, 2.6][i], black)));
@@ -127,17 +224,19 @@ function man(step: number, old: boolean): THREE.Group {
 }
 
 /** Le Janas e la madre: veste lunga, corpetto ricamato, velo e capelli sciolti. */
-const lady = (skirt: string, trim: string, veil: string, hair: string) => (step: number): THREE.Group => {
+const lady = (skirt: string, trim: string, veil: string, hair: string, pendant = '#dfe6f2') => (step: number): THREE.Group => {
   const all = new THREE.Group(), skin = '#ecc4a0', sway = [0, 1, 0, -1][step % 4] * (step ? 1 : 0);
   all.add(robe(36, 6.6, 14.5, 13, (u, v) => (v > 0.88 ? trim : Math.sin(u * 82) > 0.45 ? tone(skirt, 1.35) : skirt)));
   all.add(ball([0, 42, 0], [7.4, 9.4, 5.6], (_u, _v, p) => (p.z > 0 && Math.abs(p.x) < 2.4 ? '#fbf4e6' : p.z > 0 && Math.abs(p.x) < 3.4 ? trim : tone(skirt, 0.8))), limb([0, 48, 0], [0, 52, 0.6], 2.4, 2.2, skin));
   for (const s of [-1, 1]) all.add(limb([s * 7, 47, 0], [s * 10.6, 38, 3 + sway * s], 3, 3.2, '#fbf4e6'), limb([s * 10.6, 38, 3 + sway * s], [s * 4.4, 34, 8.4], 2.6, 1.7, '#fbf4e6'), ball([s * 3.4, 33.8, 9], [1.6, 1.6, 1.6], skin, 12));
   all.add(ball([0, 57, 0.8], [5, 6, 5.2], skin), hood(57.8, 6.6, 15, (_u, v) => (v > 0.92 ? trim : v > 0.55 ? tone(veil, 0.92) : veil)), ball([0, 60.8, 2.8], [4.8, 2.4, 3.4], hair));
   for (const s of [-1, 1]) all.add(ball([s * 2, 57.4, 5.4], [0.8, 0.95, 0.6], '#3a2418', 10), limb([s * 1.1, 59.2, 5.6], [s * 3, 59.2, 5], 0.4, 0.3, hair), limb([s * 4.4, 60, 2], [s * 5, 47, 4], 1.4, 0.7, hair));
-  all.add(limb([-1, 54, 5.6], [1, 54, 5.6], 0.45, 0.45, '#b8544a'), ball([0, 47.4, 6], [1.3, 1.3, 0.6], '#dfe6f2', 12, true)); // il pendente
+  all.add(limb([-1, 54, 5.6], [1, 54, 5.6], 0.45, 0.45, '#b8544a'), ball([0, 47.4, 6], [1.3, 1.3, 0.6], pendant, 12, true)); // il pendente
   return all;
 };
 export const jana = lady('#a8322c', '#ffd86a', '#fff6e0', '#d9dde6');
+/** Luxia separa il minerale all'aperto, con il fazzoletto rosso in testa. */
+export const sorter = lady('#5a5248', '#8a7452', '#a8382e', '#2a1c16', '#c9a24a');
 export const mother = lady('#5a78a8', '#ffe9b0', '#ffffff', '#4a3020');
 
 /** Punte delle corna di Su Erchitu, dove ardono le candele. */

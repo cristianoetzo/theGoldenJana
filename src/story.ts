@@ -2,7 +2,7 @@ import type { SoundName } from './sfx';
 import { DOMUS, FOUNTAIN, PLACES, STELE, type Element, type FoeKind, type MemoryId, type Mood, type Place, type Point, type SongId } from './tuning';
 
 /** Chi compare nelle scene oltre ad Atzara: persone della storia e i nemici che parlano. */
-export type Extra = 'elene' | 'padre' | 'gavinu' | 'jana' | 'madre' | Extract<FoeKind, 'erchitu' | 'mangiadora'>;
+export type Extra = 'elene' | 'padre' | 'gavinu' | 'jana' | 'madre' | 'efis' | 'luxia' | 'gorru' | Extract<FoeKind, 'erchitu' | 'mangiadora' | 'mere' | 'suta'>;
 export type Actor = Extra | 'atzara';
 /** Una voce senza volto. */
 export const FACELESS = 'voce';
@@ -37,22 +37,25 @@ export type Step =
   | { prop: string; on: boolean }
   /** Mostra o nasconde i gruppi di nemici. */
   | { foes: boolean }
+  /** Cambia secondo un ricordo che Atzara conserva o no. */
+  | { when: MemoryId; then: Scene; otherwise?: Scene }
   | { remember: MemoryId }
   | { forget: MemoryId }
   | { learn: SongId }
   | { sound: SoundName }
   | { shake: number }
-  | { music: 'notte' | 'casa' | 'canto' | null };
+  | { music: 'notte' | 'casa' | 'canto' | 'miniera' | 'gorru' | null };
 
 export type Scene = Step[];
-export type Moment = 'arrive' | 'rise' | 'clear' | 'end';
+export type Moment = 'arrive' | 'echo' | 'rise' | 'rise2' | 'clear' | 'end';
 
 export const VOICES: Record<Voice, string> = {
   atzara: 'Atzara', elene: 'Nonna Elene', padre: 'Il padre', gavinu: 'Tziu Gavinu', jana: 'La Jana dei ricordi', madre: 'Una voce di donna', erchitu: 'Su Erchitu', mangiadora: 'Sa Mangiadora de Memorias', voce: 'Una voce di bambina',
+  efis: 'Efis', luxia: 'Luxia', gorru: 'Gorru', mere: 'Su Mere', suta: 'Sa Cosa de Suta',
 };
 
 const shot = (x: number, y: number, high: number, far: number, pitch: number, ms?: number): Step => ({ shot: { at: { x, y }, high, far, pitch }, ms });
-const [villaggio, vigna, nuraghe, bosco] = PLACES;
+const [villaggio, vigna, nuraghe, bosco, campo, galleria, sala] = PLACES;
 const hearth = { x: 206, y: 118 }, ring = nuraghe.encounters.at(-1)!, den = bosco.encounters.at(-1)!;
 const STRANGER = 'Un viandante';
 
@@ -292,9 +295,212 @@ const WOOD_END: Scene = [
   { fade: 'nero', ms: 1200 }, { music: null },
 ];
 
+// ---- Capitolo II: le miniere dei giganti ----
+
+const CAMP_ARRIVE: Scene = [
+  { fade: 'nero', ms: 0 }, { foes: false },
+  { enter: 'atzara', at: { x: 144, y: 188 } }, { enter: 'luxia', at: { x: 180, y: 112 }, look: { x: 120, y: 112 } }, { enter: 'efis', at: { x: 84, y: 108 }, look: { x: 144, y: 60 } },
+  shot(150, -20, 84, 450, 0.12, 0), shot(146, 40, 36, 350, 0.28, 8000), { music: 'miniera' },
+  { fade: 'scena', ms: 1200 }, { wait: 1300 },
+  { title: 'Le miniere dei giganti', sub: 'Capitolo II · Il Canto del Coraggio' },
+  { narr: 'Oltre il bosco la montagna cambiava colore. La scavavano da ogni lato, e di notte si sentiva battere qualcosa, sotto.' },
+  { walk: 'atzara', to: { x: 146, y: 122 }, ms: 1700 }, { look: 'atzara', at: { x: 190, y: 116 } },
+  shot(162, 108, 17, 205, 0.32, 1700),
+  { say: 'luxia', as: 'Una donna', text: 'Torna indietro, finché le tue mani sono ancora tue.' },
+  { say: 'atzara', text: 'Che cosa scavate?' },
+  { say: 'luxia', as: 'Una donna', text: 'Quello che vuole Su Mere, il padrone. È salito qui con un cristallo in tasca, e un mese dopo gli dovevamo tutti qualcosa.' },
+  { walk: 'efis', to: { x: 112, y: 104 }, ms: 1100 }, { look: 'efis', at: { x: 160, y: 108 } }, shot(146, 106, 18, 225, 0.32, 1500),
+  { say: 'efis', text: 'Diglielo, Luxia. Laggiù c\'è il gigante. Gorru, il mostro. Lo tengono in catene da prima dei nuraghi.' },
+  { say: 'efis', text: 'Su Mere vuole che spezziamo le catene. Chi scende per primo non risale.' },
+  { sound: 'heart' }, { shake: 2 }, { wait: 900 }, { sound: 'heart' }, { shake: 2 }, { wait: 700 },
+  { say: 'atzara', text: 'Cos\'era?' },
+  { say: 'luxia', text: 'Il suo cuore. Lo sentiamo ogni notte. Io conto i battiti, quando non riesco a dormire.' },
+  { say: 'atzara', text: 'Cerco un canto che dorme qui sotto. Se c\'è un mostro, vuol dire che ci passerò davanti.' },
+  { say: 'efis', text: 'Non hai paura?' },
+  { say: 'atzara', text: 'Ne ho tanta. Dov\'è l\'ingresso?' },
+  { sound: 'swarm' }, { fx: 'ombra', at: { x: 146, y: 40 } }, { shake: 3 }, { wait: 500 },
+  { say: 'luxia', text: 'Escono di nuovo dalla galleria! Tutti nelle baracche!' },
+  { walk: 'luxia', to: { x: 262, y: 128 }, ms: 1100, along: true }, { walk: 'efis', to: { x: 40, y: 40 }, ms: 1100 },
+  { leave: 'luxia' }, { leave: 'efis' }, { foes: true }, { walk: 'atzara', to: campo.start, ms: 900 }, { look: 'atzara', at: { x: 144, y: 0 } },
+];
+
+const CAMP_CLEAR: Scene = [
+  { fade: 'nero', ms: 350 },
+  { enter: 'atzara', at: { x: 122, y: 60 }, look: { x: 180, y: 60 } }, { enter: 'luxia', at: { x: 164, y: 56 }, look: { x: 122, y: 60 } }, { enter: 'efis', at: { x: 194, y: 50 }, look: { x: 122, y: 60 } },
+  shot(156, 52, 17, 215, 0.32, 0), { music: 'miniera' }, { fade: 'scena', ms: 500 },
+  { say: 'efis', text: 'Le hai ricacciate da sola. Noi siamo trenta, e abbiamo guardato dalle finestre.' },
+  { say: 'atzara', text: 'Voi avete figli dietro quelle finestre.' },
+  { say: 'luxia', text: 'Prendi la discesa grande. In fondo alle gallerie vecchie ce n\'è una murata: l\'ha chiusa mia nonna, e non ha mai voluto dire perché.' },
+  { say: 'atzara', text: 'Le nonne non dicono mai perché.' },
+  { say: 'luxia', text: 'Se vedi il gigante, non guardarlo negli occhi. Dicono che poi non riesci più a odiarlo.' },
+  shot(146, -4, 22, 250, 0.3, 1800), { sound: 'win' }, { wait: 1900 }, { leave: 'luxia' }, { leave: 'efis' },
+];
+
+const DIG_ARRIVE: Scene = [
+  { enter: 'atzara', at: { x: 144, y: 190 } },
+  shot(144, 0, 44, 380, 0.18, 0), shot(144, 90, 24, 300, 0.36, 6500), { music: 'canto' }, { wait: 2300 },
+  { narr: 'Le gallerie vecchie erano state abbandonate in fretta. C\'erano ancora i lumi accesi, e nessuno che li accendesse.' },
+  { walk: 'atzara', to: galleria.start, ms: 900 }, shot(galleria.start.x, galleria.start.y - 12, 18, 235, 0.34, 1800),
+  { sound: 'heart' }, { shake: 2 }, { wait: 900 },
+  { say: 'atzara', text: 'Conta i battiti, Atzara. Uno. Due. Finché li conti, le gambe si muovono.' },
+  { say: 'atzara', text: 'E quella luce laggiù, a destra... Sembra quella del bosco.' },
+];
+
+const past = galleria.echo!;
+const DIG_ECHO: Scene = [
+  { fade: 'nero', ms: 350 }, { foes: false },
+  { enter: 'atzara', at: { x: past.x - 38, y: past.y + 10 }, look: { x: past.x, y: past.y } },
+  shot(past.x - 18, past.y - 4, 18, 205, 0.32, 0), { music: 'gorru' }, { fade: 'scena', ms: 500 },
+  { sound: 'song' }, { swarm: { x: past.x - 38, y: past.y + 6 }, to: past, ms: 1500, gold: true }, { wait: 1200 },
+  { glow: past }, { enter: 'jana', at: { x: past.x, y: past.y }, look: { x: past.x + 40, y: past.y - 40 }, as: { ghost: true } }, { wait: 700 },
+  { narr: 'Eco del Passato. Una Jana parlava a qualcuno molto più grande di lei, oltre la roccia.' },
+  { say: 'jana', as: 'Una Jana di allora', text: 'Se chiudo anche questo, non potrai più andartene.' },
+  { say: 'voce', as: 'Una voce di pietra', text: 'Lo so. Stringi di più. Se mi addormento e mi sposto, lei sale.' },
+  { say: 'jana', as: 'Una Jana di allora', text: 'Ti chiameranno mostro.' },
+  { say: 'voce', as: 'Una voce di pietra', text: 'Purché siano vivi per farlo.' },
+  { sound: 'break' }, { wait: 500 }, { swarm: past, to: { x: past.x, y: 10 }, ms: 1900, gold: true }, { leave: 'jana' }, { glow: null }, { wait: 1300 },
+  { say: 'atzara', text: 'Le catene le ha chieste lui.' },
+];
+
+const DIG_CLEAR: Scene = [
+  { fade: 'nero', ms: 350 },
+  { enter: 'atzara', at: { x: 128, y: 48 }, look: { x: 144, y: 0 } }, { music: null },
+  shot(140, 30, 20, 235, 0.3, 0), { fade: 'scena', ms: 500 },
+  { sound: 'heart' }, { shake: 3 }, { wait: 1000 }, { sound: 'heart' }, { shake: 3 }, { wait: 900 },
+  { say: 'atzara', text: 'Più forte. È proprio qui sotto.' },
+  { look: 'atzara', at: { x: 180, y: 48 } },
+  { say: 'voce', as: 'Una voce lontana', text: 'Avanti, più in fretta! Prima di notte voglio quelle catene a terra!' },
+  { say: 'atzara', text: 'Su Mere. Sta scendendo anche lui.' },
+];
+
+const HALL_ARRIVE: Scene = [
+  { fade: 'nero', ms: 0 }, { foes: false }, { music: null },
+  { enter: 'atzara', at: { x: 144, y: 188 } }, { enter: 'gorru', at: sala.giant!, as: { dark: true } },
+  shot(144, 60, 26, 330, 0.3, 0), { fade: 'scena', ms: 1200 },
+  { walk: 'atzara', to: { x: 144, y: 118 }, ms: 2200 }, { sound: 'heart' }, { shake: 2 },
+  { say: 'atzara', text: 'Una statua. È soltanto una statua.' },
+  shot(144, -8, 72, 385, 0.14, 4200), { sound: 'heart' }, { shake: 3 }, { wait: 1300 }, { sound: 'heart' }, { shake: 4 }, { wait: 1300 },
+  { enter: 'gorru', at: sala.giant! }, { sound: 'light' }, { shake: 6 }, { music: 'gorru' }, { wait: 1300 },
+  { title: 'Gorru', sub: 'Il gigante incatenato' },
+  { say: 'gorru', text: 'Piccola. Non dovresti essere qui.' },
+  shot(144, 60, 34, 330, 0.24, 2600),
+  { say: 'atzara', text: 'Sei tu il mostro delle miniere?' },
+  { say: 'gorru', text: 'Mi chiamano così quelli che dormono tranquilli. Non mi dispiace. Vuol dire che dormono.' },
+  { say: 'atzara', text: 'Chi ti ha messo in catene?' },
+  { say: 'gorru', text: 'Hai poco tempo e fai la domanda giusta. Ma adesso stai ferma. Le mie dita non arrivano fin lì.' },
+  { sound: 'swarm' }, { fx: 'ombra', at: { x: 58, y: 96 } }, { fx: 'ombra', at: { x: 228, y: 112 } }, { foes: true }, { shake: 3 }, { wait: 700 },
+  { walk: 'atzara', to: sala.start, ms: 1200 }, { look: 'atzara', at: { x: 144, y: 0 } },
+];
+
+const trustHim: Scene = [
+  { say: 'atzara', text: 'Le catene non servono a tenere lui. Servono a tenere chiuso.' },
+  { look: 'atzara', at: { x: 196, y: 92 } },
+  { say: 'atzara', text: 'Se vuoi passare, devi passare da me.' },
+  { shot: { at: { x: 144, y: -8 }, high: 72, far: 375, pitch: 0.16 }, ms: 1800 }, { sound: 'heart' }, { wait: 900 },
+  { say: 'gorru', text: 'Nessuno si era mai messo da questo lato della catena.' },
+  { remember: 'gorru' }, { fx: 'boost', at: { x: 122, y: 96 } }, { sound: 'light' }, { wait: 700 }, shot(146, 78, 22, 245, 0.28, 1500),
+  { say: 'mere', text: 'Allora vi seppellirò insieme, e il cristallo lo prenderò dalle macerie.' },
+];
+const doubtHim: Scene = [
+  { say: 'atzara', text: 'Se quel cristallo può svegliare mio padre... Dimmi cosa devo fare.' },
+  { say: 'mere', text: 'Il cristallo vuole un pegno. Lasciagli un ricordo caldo. Uno solo.' },
+  { glow: { x: 122, y: 92 } }, { swarm: { x: 122, y: 90 }, to: { x: 178, y: 90 }, ms: 1900, gold: true }, { sound: 'song' }, { wait: 1800 }, { glow: null }, { forget: 'fuoco' },
+  { say: 'atzara', text: 'Qualcuno mi raccontava delle storie, la sera. Davanti a... Davanti a che cosa?' },
+  { sound: 'crash' }, { shake: 9 }, { prop: 'catena', on: false }, { prop: 'rotta', on: true }, { fx: 'break', at: { x: 90, y: 6 } }, { wait: 900 },
+  { shot: { at: { x: 144, y: -8 }, high: 72, far: 375, pitch: 0.16 }, ms: 900 }, { sound: 'bellow' }, { shake: 7 }, { wait: 1300 },
+  { say: 'gorru', text: 'No! Piccola, la catena! Lei si sta svegliando!' }, shot(146, 78, 22, 245, 0.28, 1500),
+  { say: 'atzara', text: 'Mi hai mentito.' },
+  { say: 'mere', text: 'Ti ho venduto una speranza. L\'hai pagata tu.' },
+];
+
+const HALL_RISE: Scene = [
+  { fade: 'nero', ms: 350 }, { foes: false },
+  { enter: 'atzara', at: { x: 122, y: 96 }, look: { x: 180, y: 94 } }, { enter: 'mere', at: { x: 250, y: 74 }, look: { x: 120, y: 96 } }, { enter: 'luxia', at: { x: 262, y: 96 }, look: { x: 120, y: 96 } }, { enter: 'efis', at: { x: 284, y: 82 }, look: { x: 120, y: 96 } },
+  shot(150, 74, 24, 300, 0.26, 0), { music: 'miniera' }, { fade: 'scena', ms: 500 },
+  { walk: 'mere', to: { x: 188, y: 88 }, ms: 1900, along: true }, { walk: 'luxia', to: { x: 226, y: 96 }, ms: 1900, along: true }, { walk: 'efis', to: { x: 252, y: 84 }, ms: 1900 },
+  { look: 'mere', at: { x: 122, y: 100 } }, { look: 'luxia', at: { x: 122, y: 100 } }, { look: 'efis', at: { x: 122, y: 100 } }, shot(156, 82, 20, 230, 0.28, 1700),
+  { say: 'mere', as: 'Un uomo elegante', text: 'Vedo che mi hai liberato la strada. Quanto ti devo?' },
+  { say: 'atzara', text: 'Tu sei Su Mere.' },
+  { say: 'mere', text: 'Sono quello che paga. Quel bestione siede sul cristallo più puro dell\'isola. Spezzate le catene, e sarà di chi lo merita.' },
+  { say: 'gorru', text: 'Non ascoltarlo. Le catene non tengono me. Tengono giù quello che c\'è sotto.' },
+  { say: 'mere', text: 'Tutti i prigionieri raccontano una storia così. Tu invece hai un padre che dorme, vero? Quel cristallo potrebbe svegliarlo.' },
+  { say: 'atzara', text: 'Come sai di mio padre?' },
+  { choose: 'Di chi si fida Atzara?', options: [
+    { label: 'Di Gorru', note: 'Difenderà le catene del gigante che tutti chiamano mostro.', then: trustHim },
+    { label: 'Di Su Mere', note: 'Il cristallo potrebbe svegliare suo padre, ma chiede in pegno un ricordo.', then: doubtHim },
+  ] },
+  { walk: 'efis', to: { x: 278, y: 128 }, ms: 900, along: true }, { walk: 'luxia', to: { x: 262, y: 138 }, ms: 900 }, { leave: 'efis' }, { leave: 'luxia' }, { sound: 'warn' },
+];
+
+const HALL_RISE2: Scene = [
+  { fade: 'nero', ms: 350 }, { foes: false },
+  { enter: 'atzara', at: { x: 116, y: 92 }, look: { x: 180, y: 90 } }, { enter: 'mere', at: { x: 170, y: 84 }, look: { x: 116, y: 92 } }, { enter: 'luxia', at: { x: 214, y: 96 }, look: { x: 170, y: 84 } }, { enter: 'efis', at: { x: 238, y: 86 }, look: { x: 170, y: 84 } },
+  shot(162, 78, 20, 245, 0.28, 0), { music: null }, { fade: 'scena', ms: 500 },
+  { say: 'mere', text: 'Il mio signore vi toglierà anche il nome. Lui non dimentica... Lui è ciò che resta quando...' },
+  { fx: 'break', at: { x: 170, y: 84 } }, { sound: 'break' }, { leave: 'mere' }, { swarm: { x: 170, y: 84 }, to: { x: 260, y: -30 }, ms: 1700 }, { wait: 1200 },
+  { narr: 'Il cristallo andò in polvere. Il gabbano cadde a terra, e dentro non c\'era nessuno.' },
+  { sound: 'heart' }, { shake: 6 }, { wait: 500 }, { sound: 'crash' }, { shake: 9 }, { wait: 800 },
+  { say: 'efis', text: 'Il pavimento! Si sta aprendo!' },
+  shot(144, 10, 48, 350, 0.2, 1500), { sound: 'bellow' }, { swarm: { x: 144, y: 20 }, to: { x: 144, y: 60 }, ms: 1700 }, { wait: 1400 },
+  { fx: 'ombra', at: { x: 160, y: 50 } }, { enter: 'suta', at: { x: 164, y: 44 }, look: { x: 116, y: 100 } }, { shake: 8 }, { wait: 1000 },
+  { say: 'gorru', text: 'È lei. Quella che le Janas chiusero qui sotto. Mangia tutto ciò che trema.' },
+  shot(158, 78, 26, 285, 0.28, 1600), { music: 'gorru' },
+  { say: 'atzara', text: 'Io sto tremando, Gorru.' },
+  { say: 'gorru', text: 'Anch\'io. Da mille anni.' },
+  { say: 'gorru', text: 'Il coraggio non è non avere paura. È mettersi davanti a qualcuno mentre ne hai.' },
+  { look: 'atzara', at: { x: 240, y: 112 } }, { wait: 700 },
+  { say: 'atzara', text: 'Luxia, Efis, portate fuori gli altri. Adesso!' },
+  { walk: 'luxia', to: { x: 282, y: 60 }, ms: 1300, along: true }, { walk: 'efis', to: { x: 286, y: 52 }, ms: 1300, along: true }, { walk: 'atzara', to: { x: 128, y: 88 }, ms: 900 }, { leave: 'luxia' }, { leave: 'efis' },
+  { look: 'atzara', at: { x: 180, y: 86 } }, { glow: { x: 128, y: 84 } }, { sound: 'song' }, { fx: 'luce', at: { x: 128, y: 88 } }, { swarm: { x: 144, y: 0 }, to: { x: 128, y: 86 }, ms: 2400, gold: true }, { wait: 1500 },
+  { learn: 'coraggio' }, { title: 'Il Canto del Coraggio', sub: 'Nuova abilità · Cuore di Pietra' },
+  { say: 'gorru', text: 'Prendi il mio cuore in prestito, piccola. La pietra non smette di tremare. Però non si sposta.' }, { glow: null }, { sound: 'warn' },
+];
+
+const HALL_CLEAR: Scene = [
+  { fade: 'nero', ms: 350 }, { foes: false },
+  { enter: 'atzara', at: { x: 122, y: 88 }, look: { x: 144, y: 20 } }, { music: null }, shot(144, 40, 34, 320, 0.24, 0), { fade: 'scena', ms: 500 },
+  { sound: 'bellow' }, { swarm: { x: 160, y: 60 }, to: { x: 144, y: -6 }, ms: 1700 }, { wait: 1500 }, { sound: 'crash' }, { shake: 9 }, { wait: 900 },
+  { music: 'gorru' },
+  { when: 'gorru', then: [
+    { narr: 'La creatura ricadde nell\'abisso. Gorru tese le catene, e la montagna si richiuse sopra di lei.' },
+    { say: 'atzara', text: 'Adesso potrei liberarti.' },
+    { say: 'gorru', text: 'Sono libero. Ho scelto io dove stare. Da oggi so anche per chi.' },
+  ], otherwise: [
+    { narr: 'La creatura ricadde nell\'abisso. Con una catena sola, Gorru dovette chiudere la crepa con le mani.' },
+    { say: 'atzara', text: 'È colpa mia. Ho creduto a lui.' },
+    { say: 'gorru', text: 'Hai creduto a chi parlava di tuo padre. Un giorno lo farei anch\'io, se ne avessi uno. Ora reggo da solo. Vai.' },
+    { enter: 'gorru', at: sala.giant!, as: { dark: true } }, { sound: 'heart' }, { wait: 1200 },
+    { narr: 'I suoi occhi si spensero. Il cuore, però, batteva ancora.' },
+  ] },
+  { sound: 'crash' }, { shake: 8 }, { fx: 'break', at: { x: 262, y: 34 } }, shot(236, 40, 22, 260, 0.3, 1300), { wait: 900 },
+  { say: 'voce', as: 'La voce di Luxia', text: 'Atzara! È crollata l\'uscita! Siamo tutti qui dietro, manca l\'aria!' },
+  { look: 'atzara', at: { x: 220, y: 60 } },
+  { say: 'atzara', text: 'Allontanatevi dai sassi. Arrivo.' },
+];
+
+const CAMP_END: Scene = [
+  { fade: 'nero', ms: 500 }, { set: 'campo', mood: 'alba' }, { foes: false },
+  { enter: 'atzara', at: { x: 134, y: 84 }, look: { x: 190, y: 84 } }, { enter: 'luxia', at: { x: 178, y: 80 }, look: { x: 134, y: 84 } }, { enter: 'efis', at: { x: 206, y: 74 }, look: { x: 134, y: 84 } },
+  shot(150, -10, 66, 420, 0.14, 0), shot(162, 78, 18, 215, 0.3, 5200), { music: 'casa' }, { fade: 'scena', ms: 1200 }, { wait: 3300 },
+  { narr: 'Uscirono all\'alba, in fila, tenendosi per la manica. Trenta. Luxia li contò due volte.' },
+  { say: 'efis', text: 'Che ne sarà del gigante?' },
+  { when: 'gorru', then: [{ say: 'atzara', text: 'Ha bisogno di qualcuno che gli racconti com\'è il cielo. Una volta al giorno, senza fretta.' }], otherwise: [{ say: 'atzara', text: 'Gli serve una catena nuova. E qualcuno che gli chieda scusa, quando si sveglierà. Io per prima.' }] },
+  { say: 'luxia', text: 'Scenderò io. Tanto i suoi battiti li conosco già.' },
+  { say: 'atzara', text: 'Sentite anche voi questa musica?' },
+  { sound: 'song' }, { wait: 1500 },
+  { say: 'efis', text: 'Viene dalla città, oltre il passo. Là portano tutti una maschera. E chi canta senza permesso, sparisce.' },
+  { when: 'ninna', then: [{ say: 'atzara', text: 'Somiglia alla ninna nanna di mia madre.' }], otherwise: [{ say: 'atzara', text: 'Mi pare di averla già sentita. Non ricordo da chi.' }] },
+  { look: 'atzara', at: { x: 134, y: 0 } }, shot(150, -20, 80, 440, 0.12, 6000), { sound: 'win' },
+  { title: 'Fine del capitolo II', sub: 'La strada continua verso la città delle maschere' },
+  { fade: 'nero', ms: 1200 }, { music: null },
+];
+
 export const STORY: Record<Place['id'], Partial<Record<Moment, Scene>>> = {
   villaggio: { arrive: PROLOGUE, clear: VILLAGE_CLEAR },
   vigna: { arrive: VINE_ARRIVE, clear: VINE_CLEAR },
   nuraghe: { arrive: TOWER_ARRIVE, rise: TOWER_RISE, clear: TOWER_CLEAR },
   bosco: { arrive: WOOD_ARRIVE, rise: WOOD_RISE, clear: WOOD_CLEAR, end: WOOD_END },
+  campo: { arrive: CAMP_ARRIVE, clear: CAMP_CLEAR },
+  galleria: { arrive: DIG_ARRIVE, echo: DIG_ECHO, clear: DIG_CLEAR },
+  sala: { arrive: HALL_ARRIVE, rise: HALL_RISE, rise2: HALL_RISE2, clear: HALL_CLEAR, end: CAMP_END },
 };
