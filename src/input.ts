@@ -1,7 +1,7 @@
-export type Action = 'whip' | 'throw' | 'dash' | 'pause' | 'mute';
+export type Action = 'whip' | 'throw' | 'dash' | 'pause' | 'mute' | 'view';
 
-const KEYS: Record<string, Action> = { KeyJ: 'whip', KeyK: 'throw', KeyL: 'dash', Escape: 'pause', KeyM: 'mute' };
-const PAD: [number, Action][] = [[2, 'whip'], [0, 'throw'], [1, 'dash'], [9, 'pause']];
+const KEYS: Record<string, Action> = { KeyJ: 'whip', KeyK: 'throw', KeyL: 'dash', Escape: 'pause', KeyM: 'mute', KeyV: 'view' };
+const PAD: [number, Action][] = [[2, 'whip'], [0, 'throw'], [1, 'dash'], [9, 'pause'], [3, 'view']];
 const MOVES: Record<string, [number, number]> = {
   KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1],
   KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0],
@@ -41,7 +41,7 @@ export class Input {
     }
   }
 
-  /** Direzione normalizzata, zero se fermo. */
+  /** Direzione sullo schermo, normalizzata; zero se fermo. */
   move(): { x: number; y: number } {
     let x = 0, y = 0;
     for (const code of this.held) { x += MOVES[code][0]; y += MOVES[code][1]; }

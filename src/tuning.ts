@@ -1,5 +1,15 @@
-/** Tutti i numeri che cambiano la sensazione del combattimento. Tempi in ms, distanze in pixel. */
-export const VIEW = { width: 320, height: 180 };
+/** Tutti i numeri che cambiano la sensazione del combattimento. Tempi in ms, distanze in unità di terreno. */
+
+/** La stanza è un piano: x va verso destra, y verso chi guarda. */
+export const ROOM = { width: 288, depth: 176 };
+export const START = { x: 144, y: 96 };
+
+/** Pietre con l'anello d'oro: il lancio le aggancia. */
+export const HOOKS = [{ x: 66, y: 42 }, { x: 222, y: 42 }, { x: 66, y: 142 }, { x: 222, y: 142 }];
+export const HOOK_SIZE = 12;
+/** Rosmarino fitto: ferma chi cammina, non chi vola né chi è tirato dal filo. Due siepi con un varco sul lastricato. */
+export const BUSHES = [8, 23, 38, 53, 128, 143, 158, 171].map((y) => ({ x: 144, y }));
+export const BUSH_SIZE = 15;
 
 export const PLAYER = { speed: 84, hearts: 3, hurtInvulnerable: 1000, hurtKnock: 170, hurtStun: 160 };
 

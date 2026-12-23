@@ -25,7 +25,9 @@ export function unlockAudio(): void {
 
 export function toggleMute(): boolean { muted = !muted; return muted; }
 
-export function play(name: keyof typeof SOUNDS): void {
+export type SoundName = keyof typeof SOUNDS;
+
+export function play(name: SoundName): void {
   if (!ctx || muted) return;
   for (const [freq, to, ms, type, gain, delay = 0] of SOUNDS[name] as Note[]) {
     const start = ctx.currentTime + delay / 1000, end = start + ms / 1000;

@@ -1,9 +1,10 @@
-import * as Phaser from 'phaser';
 import './style.css';
-import { Arena, type Result } from './arena';
+import { drawHud } from './hud';
 import { Input } from './input';
-import { toggleMute, unlockAudio } from './sfx';
-import { VIEW } from './tuning';
+import { play, toggleMute, unlockAudio } from './sfx';
+import { Sim, type Result } from './sim';
+import { paintSprites } from './sprites';
+import { Stage } from './stage';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const panel = $('panel'), title = $('panel-title'), text = $('panel-text'), hint = $('panel-hint');
@@ -12,25 +13,25 @@ const BEST = 'golden-jana-prova-record';
 
 let mode: 'start' | 'play' | 'pause' = 'start';
 const input = new Input();
-const arena = new Arena(input, {
-  onWave: (n, total) => { wave.textContent = `Ondata ${n} di ${total}`; },
-  onEnd: showResult,
+const sprites = paintSprites();
+const stage = openStage();
+const sim = new Sim({ move: groundMove, take: (action) => input.take(action) }, {
+  sound: play,
+  burst: (at, spark, count) => stage?.burst(at, spark, count),
+  shake: (size) => stage?.shake(size),
+  wave: (n, total) => { wave.textContent = `Ondata ${n} di ${total}`; },
+  end: showResult,
 });
 
-new Phaser.Game({
-  type: Phaser.AUTO,
-  parent: 'game',
-  width: VIEW.width,
-  height: VIEW.height,
-  pixelArt: true,
-  roundPixels: true,
-  backgroundColor: '#0c100b',
-  audio: { noAudio: true },
-  input: { keyboard: false, mouse: false, touch: false, gamepad: false },
-  scale: { mode: Phaser.Scale.NONE },
-  physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 } } },
-  scene: arena,
-});
+function openStage(): Stage | null {
+  try { return new Stage($('game'), sprites); } catch { return null; }
+}
+
+/** I comandi seguono lo schermo: si ruotano insieme all'inquadratura. */
+function groundMove(): { x: number; y: number } {
+  const v = input.move(), yaw = stage?.yaw ?? 0, c = Math.cos(yaw), s = Math.sin(yaw);
+  return { x: v.x * c + v.y * s, y: v.y * c - v.x * s };
+}
 
 function show(next: typeof mode, heading: string, body: string, label: string, note: string): void {
   mode = next;
@@ -61,29 +62,38 @@ function go(): void {
   unlockAudio();
   panel.hidden = true;
   button.blur();
-  if (mode === 'pause') { input.clear(); arena.resume(); } else arena.begin();
+  if (mode === 'pause') { input.clear(); sim.running = true; } else { input.clear(); sim.begin(); }
   mode = 'play';
 }
 
 function pause(): void {
   if (mode !== 'play') return;
-  arena.pause();
-  show('pause', 'Pausa', 'La luna aspetta.', 'Riprendi', 'Oppure premi Esc.');
+  sim.running = false;
+  show('pause', 'Pausa', 'Il tramonto aspetta.', 'Riprendi', 'Oppure premi Esc.');
 }
 
 button.addEventListener('click', go);
 addEventListener('blur', pause);
 
-/** Pausa e audio valgono anche a gioco fermo, quindi si leggono qui e non nella scena. */
-function menuLoop(): void {
+let last = performance.now();
+function frame(now: number): void {
+  const dt = now - last;
+  last = now;
+  input.poll();
   if (input.take('mute')) toggleMute();
+  if (input.take('view')) stage?.setView(stage.view === 'front' ? 'iso' : 'front');
   if (input.take('pause')) { if (mode === 'play') pause(); else go(); }
-  requestAnimationFrame(menuLoop);
+  sim.update(dt);
+  stage?.render(sim, dt);
+  drawHud($<HTMLCanvasElement>('hud'), sprites, sim);
+  requestAnimationFrame(frame);
 }
-arena.onReady = () => {
-  const sprite = arena.textures.get('atzara-down0').getSourceImage() as HTMLCanvasElement;
-  $<HTMLCanvasElement>('portrait').getContext('2d')?.drawImage(sprite, 0, 0);
-  menuLoop();
-};
 
-if (import.meta.env.DEV) Object.assign(window, { arena });
+$<HTMLCanvasElement>('portrait').getContext('2d')?.drawImage(sprites['atzara-down0'], 0, 0);
+if (stage) requestAnimationFrame(frame);
+else {
+  text.textContent = 'Questo browser non riesce ad aprire la grafica 3D (WebGL).';
+  button.hidden = true;
+}
+
+if (import.meta.env.DEV) Object.assign(window, { sim, stage });
