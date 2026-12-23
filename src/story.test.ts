@@ -11,6 +11,7 @@ function walk(scene: Scene, here: Set<string>, dark: boolean): boolean {
       here.clear(); ends[0][1].forEach((w) => here.add(w));
       dark = ends[0][0];
     }
+    if ('when' in s) for (const branch of [s.then, s.otherwise ?? []]) { const then = new Set(here); expect(walk(branch, then, dark)).toBe(dark); expect(then).toEqual(here); }
     if ('enter' in s) here.add(s.enter);
     if ('leave' in s) here.delete(s.leave);
     const who = 'say' in s ? s.say : 'walk' in s ? s.walk : 'look' in s && !('enter' in s) ? s.look : FACELESS;
@@ -22,7 +23,7 @@ function walk(scene: Scene, here: Set<string>, dark: boolean): boolean {
 
 describe.each(PLACES)('scene: $id', (place) => {
   it.each(Object.entries(STORY[place.id]))('%s: parla e si muove solo chi è in scena, e il buio si scioglie', (moment, scene) => {
-    expect(walk(scene, new Set(), false)).toBe(moment === 'end'); // solo il finale si chiude al buio
+    expect(walk(scene, new Set(place.giant ? ['gorru'] : []), false)).toBe(moment === 'end'); // solo il finale si chiude al buio
   });
   it('l\'arrivo lascia Atzara alla partenza', () => {
     let at = {};

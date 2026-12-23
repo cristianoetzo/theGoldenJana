@@ -394,3 +394,23 @@ export function spiral(): HTMLCanvasElement {
   for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 - Math.PI / 2, x = 20 + Math.cos(a) * 17, y = 27 + Math.sin(a) * 20; p.px('#dffcf2', [x, y], [x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]); }
   return p.toCanvas();
 }
+
+/** Suolo di miniera: roccia, un piazzale battuto dove glade è negativo, e polvere di minerale. */
+export function rockGround(seed: number, rock: string[], floor: string[], ore: string[], glade: (x: number, y: number) => number): HTMLCanvasElement {
+  const { w: W, h: H } = GROUND, p = new Painter(W, H), r = random(seed);
+  p.rect(rock[0], 0, 0, W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const a = x / 2 - MARGIN.x, b = y / 2 - MARGIN.y, off = glade(a, b) + r.between(-5, 5), crack = Math.sin(a / 9 + Math.sin(b / 7) * 1.8) * Math.sin(b / 8 + Math.sin(a / 13) * 2);
+    p.px(off < 0 ? r.pick(off < -10 ? floor : [floor[0], rock[1]]) : Math.abs(crack) < 0.05 ? rock[2] : r.pick(rock), [x, y]);
+  }
+  for (let i = 0; i < 900; i++) { const x = r.between(0, W), y = r.between(0, H), n = r.next() > 0.85; p.px(n ? r.pick(ore) : r.pick(rock), [x, y], [x + 1, y], [x, y + 1]); if (n) p.px(rock[2], [x + 1, y + 1], [x, y + 2]); }
+  return p.toCanvas();
+}
+
+/** Fianco di montagna scavato a gradoni. */
+export function scree(w: number, d: number, seed: number, tones: string[], shrub: string[]): HTMLCanvasElement {
+  const p = new Painter(w, d), r = random(seed);
+  for (let y = 0; y < d; y++) for (let x = 0; x < w; x++) p.px(tones[Math.floor((Math.sin(y / 5 + Math.sin(x / 21) * 2) * 0.35 + 0.5 + r.between(-0.14, 0.14)) * tones.length) % tones.length] ?? tones[0], [x, y]);
+  for (let i = 0; i < 160; i++) p.ellipse(r.pick(shrub), r.between(0, w), r.between(0, d), r.between(1, 4), r.between(1, 2.4));
+  return p.toCanvas();
+}

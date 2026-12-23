@@ -13,9 +13,9 @@ import { World, type Band } from './world';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const panel = $('panel'), title = $('panel-title'), text = $('panel-text'), hint = $('panel-hint');
-const button = $<HTMLButtonElement>('panel-button'), fresh = $<HTMLButtonElement>('panel-fresh'), goal = $('goal'), life = $('life'), field = $('field');
+const button = $<HTMLButtonElement>('panel-button'), fresh = $<HTMLButtonElement>('panel-fresh'), chapter = $<HTMLButtonElement>('panel-chapter'), goal = $('goal'), life = $('life'), field = $('field');
 
-let mode: 'start' | 'explore' | 'battle' | 'pause' | 'sheet' | 'scene' = 'start';
+let mode: 'start' | 'explore' | 'battle' | 'pause' | 'sheet' | 'scene' | 'chapter' = 'start';
 const input = new Input($('game'));
 const stage = openStage();
 /** I punti deboli scoperti restano noti per tutta la partita. */
@@ -32,17 +32,23 @@ const world = new World({
     if (!fresh || PLACES.indexOf(place)) curtain(place.name);
     queueMicrotask(() => { save(); if (fresh) void scene('arrive'); });
   },
-  rise: () => { queueMicrotask(() => { save(); void scene('rise'); }); },
+  // le scene cambiano ricordi e canti: si salva quando sono finite
+  rise: (n) => { queueMicrotask(async () => { await scene(n ? 'rise2' : 'rise'); save(); }); },
+  echo: () => { play('light'); queueMicrotask(async () => { await scene('echo'); save(); }); },
+  crack: () => { play('crash'); stage?.crumble(world.place.rubble!); save(); },
   // si salva a scena finita: chi chiude a metà ritrova la scelta
   open: () => { play('win'); queueMicrotask(async () => { await scene('clear'); save(); }); },
   meet: (band) => { void encounter(band); },
   chest: (loot) => { void sheet(() => sheets.spoils('Nel forziere', world.hero, loot)); },
   finish: () => {
-    saved = null; store(null);
     queueMicrotask(async () => {
       await scene('end');
       field.hidden = true;
-      show('start', 'Fine del capitolo I', `Un canto risvegliato su sette. ${clock(playing)} di gioco, livello ${world.hero.level}. Atzara conserva ${world.hero.memories.length} ricordi.`, 'Gioca ancora', 'La storia continua nelle miniere dei giganti.');
+      const { closes } = world.place, more = PLACES.indexOf(world.place) < PLACES.length - 1, { hero } = world;
+      if (!more) Object.assign(world.player, world.place.start); // si può restare, e la partita aspetta il capitolo dopo
+      save();
+      const songs = ['Un canto risvegliato', 'Due canti risvegliati'][closes! - 1];
+      show(more ? 'chapter' : 'pause', `Fine del capitolo ${'I'.repeat(closes!)}`, `${songs} su sette. ${clock(playing)} di gioco, livello ${hero.level}. Atzara conserva ${hero.memories.length === 1 ? 'un ricordo' : `${hero.memories.length} ricordi`}.`, more ? 'Continua' : 'Resta con Gorru', more ? 'Capitolo II: Le miniere dei giganti' : 'La partita è salvata: riprenderà da qui con il capitolo III.');
     });
   },
 });
@@ -85,6 +91,8 @@ function welcome(s: Save): void {
   button.textContent = 'Continua';
   fresh.hidden = false;
 }
+/** Da quale luogo comincia una partita nuova. */
+let from = 0;
 
 function refreshField(): void {
   const left = world.seen.length;
@@ -124,7 +132,7 @@ async function encounter(band: Band): Promise<void> {
   play('meet');
   field.hidden = true;
   curtain('', 700);
-  const { hero } = world, battle = new Battle(band.foes, { hp: world.hp, thread: world.thread, stats: hero.stats, bag: hero.bag }, Math.random, known, undefined, world.place.level);
+  const { hero } = world, battle = new Battle(band.foes, { hp: world.hp, thread: world.thread, stats: hero.stats, bag: hero.bag, songs: hero.songs, haze: world.sober() }, Math.random, known, undefined, world.place.level);
   const won = await view.fight(battle, hero.level);
   view.close();
   stage.leaveFight(won ? world.player : world.place.start);
@@ -139,7 +147,7 @@ async function encounter(band: Band): Promise<void> {
     await sheet(() => sheets.spoils('Vittoria', hero, loot, before));
     const now = hero.stats; // la vita guadagnata salendo di livello è già piena
     world.won(band, battle.hp + Math.max(0, now.hp - battle.stats.hp), battle.thread + Math.max(0, now.thread - battle.stats.thread));
-    if (world.bands.length) save();
+    if (mode === 'explore' && world.bands.length && !world.seen[0].last) save();
   } else {
     world.lost();
     save();
@@ -152,12 +160,13 @@ function go(): void {
   panel.hidden = true;
   button.blur();
   input.clear();
-  fresh.hidden = true;
+  fresh.hidden = chapter.hidden = true;
+  if (mode === 'chapter') { mode = 'explore'; field.hidden = false; world.next(); return; }
   if (mode === 'start') {
     mode = 'explore';
     known = new Map(saved?.known.map(([k, v]) => [k, new Set(v)]));
     playing = saved?.seconds ?? 0;
-    if (saved) world.resume(saved); else world.begin();
+    if (saved) world.resume(saved); else world.begin(from);
     saved = null;
     save();
   } else mode = 'explore';
@@ -170,6 +179,13 @@ function pause(): void {
 }
 
 button.addEventListener('click', go);
+for (const b of [chapter]) b.addEventListener('click', () => { // salta al capitolo II, con lo stesso avviso se c'è una partita
+  if (saved && !b.dataset.sure) { b.dataset.sure = 'yes'; b.textContent = 'Cancella la partita e vai al capitolo II'; return; }
+  saved = null;
+  from = PLACES.findIndex((p) => p.id === 'campo');
+  go();
+  from = 0;
+});
 fresh.addEventListener('click', () => { // il secondo clic conferma: la partita salvata si perde
   if (!fresh.dataset.sure) { fresh.dataset.sure = 'yes'; fresh.textContent = 'Cancella la partita e ricomincia'; return; }
   saved = null;

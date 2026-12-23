@@ -37,6 +37,8 @@ export class BattleView {
   private readonly call = make('p', 'call');
   private readonly floats = make('div', 'floats');
   private rows: HTMLButtonElement[] = [];
+  private stone = false;
+  private haze = 0;
   private level = 1;
 
   constructor(private readonly over: HTMLElement, private readonly deck: HTMLElement, private readonly stage: Stage, private readonly input: Input) {
@@ -69,6 +71,9 @@ export class BattleView {
     this.level = level;
     this.skill = this.boost = 0;
     this.target = 0;
+    this.stone = false;
+    this.haze = 0;
+    this.rows.forEach((r, i) => { r.hidden = !battle.knows(IDS[i]); });
     this.stage.enterFight(battle.foes);
     for (const t of this.tags) t.box.remove();
     this.tags = battle.foes.map((f, i) => {
@@ -116,7 +121,9 @@ export class BattleView {
     const step = (key: 'up' | 'down' | 'left' | 'right') => this.input.take(key);
     const up = step('up'), down = step('down'), left = step('left'), right = step('right'), more = this.input.take('more'), less = this.input.take('less'), confirm = this.input.take('confirm');
     if (!this.choosing) return;
-    if (up || down) { this.skill = (this.skill + (down ? 1 : IDS.length - 1)) % IDS.length; this.boost = Math.min(this.boost, this.battle.maxBoost(IDS[this.skill])); play('pick'); this.refresh(); }
+    if (up || down) {
+      do this.skill = (this.skill + (down ? 1 : IDS.length - 1)) % IDS.length; while (!this.battle.knows(IDS[this.skill]));
+      this.boost = Math.min(this.boost, this.battle.maxBoost(IDS[this.skill])); play('pick'); this.refresh(); }
     if (left || right) {
       const alive = this.battle.alive, at = alive.indexOf(this.target);
       this.target = alive[(at + (right ? 1 : alive.length - 1)) % alive.length];
@@ -175,7 +182,7 @@ export class BattleView {
       row.append(make('span', 'label', name), track, make('b', '', `${now}/${max}`));
       return row;
     };
-    this.status.replaceChildren(make('strong', '', `${HERO.name} · Liv. ${this.level}`), bar('Vita', hp, this.battle.stats.hp, 'hp'), bar('Filo', thread, this.battle.stats.thread, 'thread'));
+    this.status.replaceChildren(make('strong', '', this.haze ? `${HERO.name} · Annebbiata (${this.haze})` : this.stone ? `${HERO.name} · Cuore di Pietra` : `${HERO.name} · Liv. ${this.level}`), bar('Vita', hp, this.battle.stats.hp, 'hp'), bar('Filo', thread, this.battle.stats.thread, 'thread'));
   }
 
   private setOrder(now: Who[], next: Who[]): void {
@@ -211,7 +218,7 @@ export class BattleView {
 
   private async tell(events: Event[]): Promise<void> {
     const { stage, battle } = this;
-    let landed = 0, skill: SkillId = 'spada', boost = 0;
+    let landed = 0, skill: SkillId = 'zirogna', boost = 0;
     for (const e of events) {
       if (e.type === 'round') { this.bp = e.bp; this.setOrder(e.order, e.next); this.refresh(); }
       else if (e.type === 'turn') {
@@ -272,7 +279,7 @@ export class BattleView {
         stage.foeLunge(e.who);
         play('dash');
         await this.wait(210);
-        if (e.heavy) stage.burst('hero', battle.foes[e.who].kind === 'erchitu' ? 'fire' : 'shade', 50);
+        if (e.heavy) stage.burst('hero', ({ erchitu: 'fire', mere: 'crystal', suta: 'crystal' } as const)[battle.foes[e.who].kind as string] ?? 'shade', 50);
       } else if (e.type === 'charge') {
         stage.setCharging(e.who);
         this.say(FOES[battle.foes[e.who].kind].heavy!.warn);
@@ -299,6 +306,18 @@ export class BattleView {
         this.shownThread = e.thread;
         this.setStatus(this.shownHp, e.thread);
         await this.wait(500);
+      } else if (e.type === 'stone') {
+        const fresh = !this.stone;
+        this.stone = e.left > 0;
+        stage.setStone(this.stone);
+        this.setStatus(this.shownHp, this.shownThread);
+        if (fresh && this.stone) { stage.effect('break', 'hero'); stage.burst('hero', 'bone', 34); stage.shake(3); play('break'); await this.wait(600); }
+      } else if (e.type === 'haze') {
+        const before = this.haze;
+        this.haze = e.left;
+        stage.setHaze(e.left > 0);
+        this.setStatus(this.shownHp, this.shownThread);
+        if (e.left && !before) { this.say('Il mirto dà alla testa'); await this.wait(700); }
       } else if (e.type === 'guard') { stage.effect('break', 'hero'); play('parry'); await this.wait(420); }
       else if (e.type === 'fall') {
         if (e.who === 'hero') { stage.heroFall(); await this.wait(900); } else { stage.foeFall(e.who); this.tags[e.who].box.classList.add('gone'); await this.wait(240); }
@@ -315,7 +334,7 @@ export class BattleView {
   private async swing(skill: SkillId, i: number, boost: number): Promise<void> {
     const { stage } = this;
     stage.heroThread(null);
-    if (skill === 'spada') { play('whip'); await this.wait(stage.heroPlay('slash', i)); }
+    if (skill === 'zirogna') { const t = stage.heroPlay('slash', i); await this.wait(t * 0.6); play('whip'); await this.wait(t * 0.4); stage.burst(i, 'bone', 8); }
     else if (skill === 'filo') { const t = stage.heroPlay('thread'); await this.wait(t * 0.85); play('throw'); stage.heroThread(i); await this.wait(t * 0.15); }
     else if (skill === 'luce' || skill === 'vento') { await this.wait(stage.heroPlay('cast')); play(skill === 'luce' ? 'light' : 'wind'); stage.effect(skill, i, boost); if (SKILLS[skill].all) for (const o of this.battle.foes.keys()) if (o !== i && !this.tags[o].box.classList.contains('gone')) stage.effect(skill, o, boost); await this.wait(280); }
   }

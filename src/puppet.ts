@@ -26,7 +26,7 @@ const VIEWS: { view: View; boot: Boot; flip: boolean }[] = [
 const TURN = 0.045;
 
 /** Una posa: angoli in gradi rispetto al disegno (in senso orario), spostamenti in pixel. */
-const REST = { lean: 0, bob: 0, crouch: 0, head: 0, wind: 0, shoulder: 0, elbow: 0, wrist: 0, blade: 0 };
+const REST = { lean: 0, bob: 0, crouch: 0, head: 0, wind: 0, shoulder: 0, elbow: 0, wrist: 0 };
 type Pose = typeof REST;
 const pose = (p: Partial<Pose>): Pose => ({ ...REST, ...p });
 
@@ -35,10 +35,10 @@ export type Clip = 'slash' | 'thread' | 'cast' | 'hurt' | 'heal';
 const CLIPS: Record<Clip, { hit: number; keys: [number, Pose][] }> = {
   slash: { hit: 270, keys: [ // il braccio fa un giro intero: indietro, sopra la testa, avanti, di nuovo al fianco
     [0, REST],
-    [180, pose({ lean: -9, crouch: 5, head: -3, wind: -0.6, shoulder: 91, elbow: 151, wrist: -27, blade: 1 })],
-    [270, pose({ lean: 8, crouch: 2, head: 3, wind: 1, shoulder: 226, elbow: 101, wrist: 18, blade: 1 })],
-    [340, pose({ lean: 13, crouch: 6, head: 3, wind: 1.6, shoulder: 262, elbow: 110, wrist: 45, blade: 1 })],
-    [460, pose({ lean: 11, crouch: 5, head: 2, wind: 0.6, shoulder: 268, elbow: 108, wrist: 52, blade: 1 })],
+    [180, pose({ lean: -9, crouch: 5, head: -3, wind: -0.6, shoulder: 91, elbow: 151, wrist: -27 })],
+    [270, pose({ lean: 8, crouch: 2, head: 3, wind: 1, shoulder: 226, elbow: 101, wrist: 18 })],
+    [340, pose({ lean: 13, crouch: 6, head: 3, wind: 1.6, shoulder: 262, elbow: 110, wrist: 45 })],
+    [460, pose({ lean: 11, crouch: 5, head: 2, wind: 0.6, shoulder: 268, elbow: 108, wrist: 52 })],
     [720, pose({ shoulder: 360 })],
   ] },
   thread: { hit: 330, keys: [
@@ -71,9 +71,10 @@ const turn = (p: Vec, c: Vec, degrees: number): Vec => {
 
 /** Giunture del braccio, nella vista di lato. */
 const SHOULDER = { x: 70, y: 63 }, ELBOW = { x: 46, y: 88 }, HAND = { x: 88, y: 109 };
-const BLADE = { grip: 4, length: 60 };
+/** Punta del manico della zirogna, quando il polso è fermo. */
+const HANDLE = { x: HAND.x + 17, y: HAND.y };
 
-type Part = 'whole' | 'bare' | 'blade' | 'fore' | 'upper' | 'boot';
+type Part = 'whole' | 'bare' | 'fore' | 'upper' | 'boot';
 interface Layer { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; part: Part; base: Float32Array; view: number }
 
 export class Puppet {
@@ -122,7 +123,7 @@ export class Puppet {
       for (let k = 0; k < 2; k++) add('boot', i, k, [-8, -h, w, h, u, v]); // attorno alla caviglia
       add('whole', i, 2, rects.views[view]);
     });
-    (['bare', 'blade', 'fore', 'upper'] as const).forEach((part, i) => add(part, 0, 2 + i, rects[part]));
+    (['bare', 'fore', 'upper'] as const).forEach((part, i) => add(part, 0, 2 + i, rects[part]));
   }
 
   /** Fa partire un'animazione e dice dopo quanti ms arriva il colpo. */
@@ -152,7 +153,7 @@ export class Puppet {
 
   /** Punti della marionetta in pixel dal centro dei piedi: x a destra, y in alto. */
   anchor(which: 'hand' | 'tip'): Vec {
-    const p = which === 'hand' ? this.arm(HAND, 'fore') : this.arm({ x: BLADE.length, y: 4.5 }, 'blade');
+    const p = which === 'hand' ? this.arm(HAND, 'fore') : this.arm(HANDLE, 'handle');
     return { x: p.x - CENTER, y: GROUND - p.y };
   }
 
@@ -189,10 +190,10 @@ export class Puppet {
     return { x: x + CENTER - middle, y };
   }
 
-  private arm(p: Vec, part: 'upper' | 'fore' | 'blade'): Vec {
+  private arm(p: Vec, part: 'upper' | 'fore' | 'handle'): Vec {
     const n = this.now;
     let q = p;
-    if (part === 'blade') q = turn({ x: HAND.x + (p.x - BLADE.grip) * n.blade, y: HAND.y + (p.y - 4.5) * n.blade }, HAND, n.wrist);
+    if (part === 'handle') q = turn(p, HAND, n.wrist);
     if (part !== 'upper') q = turn(q, ELBOW, n.elbow);
     q = turn(q, SHOULDER, n.shoulder);
     // il braccio segue la spalla, non la piega della stoffa sotto di sé
@@ -212,7 +213,7 @@ export class Puppet {
     const armed = this.battle && this.view === 0;
     let boots = 0;
     for (const { mesh, part, base, view } of this.layers) {
-      mesh.visible = view === this.view && (part === 'boot' || (part === 'whole') !== armed) && (part !== 'blade' || this.now.blade > 0.02);
+      mesh.visible = view === this.view && (part === 'boot' || (part === 'whole') !== armed);
       if (!mesh.visible) continue;
       const out = mesh.geometry.attributes.position, right = part === 'boot' && boots++ > 0, p = { x: 0, y: 0 };
       for (let i = 0; i < out.count; i++) {

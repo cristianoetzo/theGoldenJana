@@ -6,7 +6,7 @@ import { play } from './sfx';
 import { GEAR, GIFTS, ITEMS, MEMORIES, SKILLS, SLOTS, SONGS, type GearId, type GiftId, type ItemId, type Slot } from './tuning';
 import type { World } from './world';
 
-const SLOT_NAMES: Record<Slot, string> = { lama: 'Lama', gioiello: 'Gioiello', veste: 'Veste' };
+const SLOT_NAMES: Record<Slot, string> = { lama: 'Zirogna', gioiello: 'Gioiello', veste: 'Veste' };
 const GIFT_ICONS = { vita: 'vita', filo: 'filo', forza: 'forza' } as const;
 const percent = (n: number) => `${Math.round(n * 100)}%`;
 /** Chi tiene premuto Invio dalla battaglia non deve scegliere per sbaglio. */
@@ -124,7 +124,7 @@ export class HeroView {
     fact('Livello', `${hero.level}`); fact('Esperienza', `${hero.xp}/${hero.goal}`);
     fact('Vita', `${world.hp}/${s.hp}`); fact('Filo', `${world.thread}/${s.thread}`);
     fact('Danni', `+${percent(s.power - 1)}`);
-    if (s.sword > 1) fact('Spada', `+${percent(s.sword - 1)}`);
+    if (s.whip > 1) fact('Zirogna', `+${percent(s.whip - 1)}`);
     if (s.armor) fact('Danni subiti', `-${percent(s.armor)}`);
     if (s.bp) fact('Boost iniziale', `+${s.bp}`);
 

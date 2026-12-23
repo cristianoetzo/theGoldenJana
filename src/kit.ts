@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { random } from './painter';
 import * as paint from './scenery-paint';
 import { ROOM } from './tuning';
@@ -38,6 +39,12 @@ export function billboard(texture: THREE.Texture, width: number, height: number,
   return mesh;
 }
 
+function tinted(g: THREE.BufferGeometry, color: string): THREE.BufferGeometry {
+  const c = new THREE.Color(color), n = g.attributes.position.count, data = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) data.set([c.r, c.g, c.b], i * 3);
+  return g.setAttribute('color', new THREE.BufferAttribute(data, 3));
+}
+
 const once = <T>(make: () => T) => { let value: T | undefined; return () => (value ??= make()); };
 const lambert = (map: THREE.Texture, color = '#ffffff') => new THREE.MeshLambertMaterial({ map, color });
 
@@ -53,6 +60,7 @@ export const mat = {
   iron: once(() => new THREE.MeshLambertMaterial({ color: '#2f2b2b' })),
   glow: once(() => new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc978').multiplyScalar(1.7) })),
   barrel: once(() => lambert(pixelTexture(paint.barrelWrap(), true))),
+  rock: once(() => new THREE.MeshLambertMaterial({ map: pixelTexture(paint.stoneTile()), vertexColors: true, flatShading: true })),
   basket: once(() => lambert(pixelTexture(paint.basketWrap(), true))),
   clay: once(() => lambert(pixelTexture(paint.terracotta(), true))),
 };
@@ -101,6 +109,9 @@ export class Kit {
   readonly fires: Scenery['fires'] = [];
   private lid: THREE.Object3D | null = null;
   private blocks: Block[] = [];
+  /** Massi e cristalli si raccolgono qui e si disegnano in un colpo solo. */
+  private rocks: THREE.BufferGeometry[] = [];
+  private shards = new Map<string, THREE.BufferGeometry[]>();
   private stands = new Map<string, { map: THREE.Texture; w: number; h: number; flip: boolean; near: boolean; at: THREE.Matrix4[] }>();
   private dummy = new THREE.Object3D();
 
@@ -305,12 +316,80 @@ export class Kit {
     return lid;
   }
 
-  rock(x: number, z: number, size: number, y = 0): void {
+  rock(x: number, z: number, size: number, y = 0, tones = ['#c2beb2', '#b1aea4', '#cbc4b2'], parent: THREE.Object3D = this.group): void {
     const g = new THREE.DodecahedronGeometry(size, 1), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) { const k = 1 + Math.sin(p.getX(i) * 7 / size + p.getY(i) * 5 / size + size) * 0.09; p.setXYZ(i, p.getX(i) * k * 1.25, p.getY(i) * k * 0.8, p.getZ(i) * k); }
     g.computeVertexNormals();
-    const m = this.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: mat.stone().map, color: this.r.pick(['#c2beb2', '#b1aea4', '#cbc4b2']), flatShading: true })), x, y + size * 0.3, z);
-    m.rotation.y = this.r.between(0, 6);
+    const { dummy } = this, tint = tinted(g, this.r.pick(tones));
+    dummy.position.set(x, y + size * 0.3, z); dummy.rotation.set(0, this.r.between(0, 6), 0); dummy.scale.setScalar(1); dummy.updateMatrix();
+    tint.applyMatrix4(dummy.matrix);
+    if (parent === this.group) this.rocks.push(tint); else this.add(new THREE.Mesh(tint, mat.rock()), 0, 0, 0, parent);
+  }
+
+  // ---- miniera ----
+
+  /** Un ciuffo di cristalli che spunta dalla roccia. */
+  crystals(x: number, y: number, z: number, size: number, tones = ['#4fb0e4', '#8fe4ff', '#c8f4ff'], count = 6): void {
+    const { r, dummy } = this, list = this.shards.get(tones[1]) ?? [];
+    this.shards.set(tones[1], list);
+    for (let i = 0; i < count; i++) {
+      const color = r.pick(tones), h = size * (i ? r.between(0.5, 1.1) : 1.7), w = size * (i ? r.between(0.12, 0.2) : 0.26);
+      dummy.position.set(x + r.between(-0.5, 0.5) * size, y - 1, z + r.between(-0.35, 0.35) * size); dummy.scale.set(w, h, w);
+      dummy.rotation.set(r.between(-0.35, 0.35), r.between(0, 6), i ? r.between(-0.6, 0.6) : r.between(-0.1, 0.1)); dummy.updateMatrix();
+      for (const g of [new THREE.CylinderGeometry(0.62, 1, 1, 6).translate(0, 0.5, 0), new THREE.ConeGeometry(0.62, 0.42, 6).translate(0, 1.21, 0)]) list.push(tinted(g, color).applyMatrix4(dummy.matrix));
+    }
+  }
+
+  /** Puntello di galleria: due pali e una trave. */
+  prop(x: number, z: number, w: number, h: number): void {
+    for (const s of [-1, 1]) this.box(mat.wood(), 5, h, 5, x + s * w / 2, 0, z).rotation.z = s * 0.03;
+    this.box(mat.wood(), w + 14, 5, 6, x, h, z);
+    for (const s of [-1, 1]) this.box(mat.wood(), 3, 15, 3, x + s * (w / 2 - 6), h - 13, z).rotation.z = s * 0.8;
+  }
+
+  /** Binari lungo la profondità. */
+  rails(x: number, z0: number, z1: number): void {
+    for (let z = z0; z < z1; z += 9) this.box(mat.wood(), 19, 0.7, 3.4, x + this.r.between(-0.5, 0.5), 0, z).rotation.y = this.r.between(-0.05, 0.05);
+    for (const s of [-1, 1]) this.box(mat.iron(), 1.2, 1.3, z1 - z0, x + s * 6, 0.6, (z0 + z1) / 2);
+  }
+
+  /** Vagoncino carico di minerale. */
+  tub(x: number, z: number, yaw: number, tilt = 0): void {
+    const c = this.add(new THREE.Group(), x, tilt ? 5 : 0, z);
+    c.rotation.set(0, yaw, tilt);
+    this.box(mat.iron(), 18, 1.6, 12, 0, 3.4, 0, c);
+    for (const s of [-1, 1]) {
+      this.box(mat.iron(), 19, 9, 1.2, 0, 5, s * 6.6, c).rotation.x = s * 0.16;
+      this.box(mat.iron(), 1.2, 9, 13, s * 9.4, 5, 0, c).rotation.z = s * -0.12;
+      for (const d of [-1, 1]) this.add(new THREE.Mesh(new THREE.CylinderGeometry(2.7, 2.7, 1.3, 12).rotateX(Math.PI / 2), mat.iron()), s * 5.6, 2.7, d * 6.4, c);
+    }
+    for (let i = 0; i < 7; i++) this.rock(this.r.between(-6, 6), this.r.between(-4, 4), this.r.between(2.4, 3.8), 10, ['#8f8698', '#a59a8c', '#7a8ea8'], c);
+  }
+
+  /** Catena tra due punti, con la pancia in mezzo. */
+  chain(a: [number, number, number], b: [number, number, number], sag: number, link = 5): THREE.Group {
+    const from = new THREE.Vector3(...a), to = new THREE.Vector3(...b), n = Math.round(from.distanceTo(to) / (link * 1.25)), g = new THREE.TorusGeometry(link * 0.62, link * 0.17, 6, 12).scale(1.35, 1, 1);
+    const at = (k: number) => from.clone().lerp(to, k).setY(a[1] + (b[1] - a[1]) * k - Math.sin(k * Math.PI) * sag);
+    const all = this.add(new THREE.Group(), 0, 0, 0), m = new THREE.InstancedMesh(g, new THREE.MeshPhongMaterial({ color: '#7a7068', specular: '#ffe0b0', shininess: 30 }), n);
+    for (let i = 0; i < n; i++) {
+      const p = at((i + 0.5) / n), d = at((i + 1) / n).sub(at(i / n)).normalize();
+      this.dummy.position.copy(p); this.dummy.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), d); this.dummy.rotateX(i % 2 ? Math.PI / 2 : 0); this.dummy.scale.setScalar(1); this.dummy.updateMatrix();
+      m.setMatrixAt(i, this.dummy.matrix);
+    }
+    m.castShadow = m.receiveShadow = true;
+    m.frustumCulled = false;
+    all.add(m);
+    return all;
+  }
+
+  /** Parete di grotta: massi accatastati lungo una linea, sempre più scuri salendo. */
+  cave(x0: number, z0: number, x1: number, z1: number, height: number, size: number, tones: string[], skip: (x: number, y: number) => boolean = () => false): void {
+    const { r } = this, n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / (size * 1.25));
+    for (let y = 0; y < height; y += size * 1.05) for (let i = 0; i <= n; i++) {
+      const k = i / n, x = x0 + (x1 - x0) * k + r.between(-5, 5);
+      if (skip(x, y)) continue;
+      this.rock(x, z0 + (z1 - z0) * k - y * 0.16 + r.between(-5, 5), size * r.between(0.85, 1.25), y, tones);
+    }
   }
 
   // ---- piante ----
@@ -342,13 +421,13 @@ export class Kit {
 
   // ---- terreno ----
 
-  ground(canvas: HTMLCanvasElement): void {
+  ground(canvas: HTMLCanvasElement, around?: string): void {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.width + paint.MARGIN.x * 2, ROOM.depth + paint.MARGIN.y * 2).rotateX(-Math.PI / 2), lambert(pixelTexture(canvas)));
     m.receiveShadow = true;
     this.group.add(m);
     const w = 900, d = 500, g = new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), uv = g.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / 64, uv.getY(i) * d / 64);
-    const field = new THREE.Mesh(g, mat.grass());
+    const field = new THREE.Mesh(g, around ? new THREE.MeshLambertMaterial({ color: around }) : mat.grass());
     field.position.set(0, -0.2, 0);
     field.receiveShadow = true;
     this.group.add(field);
@@ -411,6 +490,9 @@ export class Kit {
       walls.castShadow = walls.receiveShadow = true;
       (near ? this.near : this.group).add(walls);
     }
+    const solid = (g: THREE.BufferGeometry[], m: THREE.Material) => { const mesh = new THREE.Mesh(mergeGeometries(g), m); mesh.castShadow = mesh.receiveShadow = true; this.group.add(mesh); };
+    if (this.rocks.length) solid(this.rocks, mat.rock());
+    for (const [glow, g] of this.shards) solid(g, new THREE.MeshPhongMaterial({ vertexColors: true, emissive: glow, emissiveIntensity: 0.4, shininess: 90, specular: '#ffffff', flatShading: true }));
     this.group.add(this.near);
     for (const s of this.stands.values()) {
       const g = upright(new THREE.PlaneGeometry(s.w * PIXEL, s.h * PIXEL * TALL).translate(0, s.h * PIXEL * TALL / 2, 0) as THREE.PlaneGeometry), uv = g.attributes.uv;

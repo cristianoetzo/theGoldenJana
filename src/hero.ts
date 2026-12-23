@@ -1,7 +1,7 @@
 import { FOES, GEAR, GIFTS, HERO, ITEMS, MEMORIES, SLOTS, type FoeKind, type MemoryId, type SongId, type GearId, type GiftId, type ItemId, type Slot } from './tuning';
 
 /** Quanto vale Atzara adesso: livello, doni ed equipaggiamento insieme. */
-export interface Stats { hp: number; thread: number; power: number; sword: number; armor: number; bp: number }
+export interface Stats { hp: number; thread: number; power: number; whip: number; armor: number; bp: number }
 export type Bag = Record<ItemId, number>;
 export interface Loot { items: ItemId[]; gear: GearId[] }
 
@@ -22,6 +22,16 @@ export class Hero implements HeroData {
   memories: MemoryId[] = (Object.keys(MEMORIES) as MemoryId[]).filter((m) => MEMORIES[m].first);
   songs: SongId[] = [];
 
+  /** Atzara come arriva in media al capitolo II, per chi comincia da lì. */
+  static seasoned(): Hero {
+    const h = new Hero();
+    h.level = 11;
+    Object.assign(h.gifts, { vita: 4, filo: 3, forza: 3 }); Object.assign(h.bag, { pane: 5, mirto: 4 });
+    h.take({ items: [], gear: ['votiva', 'corallo', 'mastruca', 'filigrana', 'scialle'] });
+    h.remember('jana'); h.learn('memoria');
+    return h;
+  }
+
   static from(data: HeroData): Hero {
     const h = new Hero();
     Object.assign(h, { level: data.level, xp: data.xp, pending: data.pending, memories: [...data.memories], songs: [...data.songs] });
@@ -37,7 +47,7 @@ export class Hero implements HeroData {
     const up = this.level - 1, s: Stats = {
       hp: HERO.hp + up * HERO.growth.hp + this.gifts.vita * GIFTS.vita.amount,
       thread: HERO.thread + up * HERO.growth.thread + this.gifts.filo * GIFTS.filo.amount,
-      power: 1 + up * HERO.growth.power + this.gifts.forza * GIFTS.forza.amount, sword: 1, armor: 0, bp: 0,
+      power: 1 + up * HERO.growth.power + this.gifts.forza * GIFTS.forza.amount, whip: 1, armor: 0, bp: 0,
     };
     for (const { gives } of [...SLOTS.flatMap((slot) => { const worn = this.worn[slot]; return worn ? [GEAR[worn]] : []; }), ...this.memories.map((m) => MEMORIES[m])])
       for (const [k, v] of Object.entries(gives) as [keyof Stats, number][]) s[k] += v;
