@@ -136,7 +136,7 @@ export class Battle {
     const strong = heavy !== undefined && f.charged;
     f.charged = false;
     this.events.push({ type: 'strike', who: i, heavy: strong });
-    const amount = this.roll((strong ? heavy : attack) * (1 + (f.level - 1) * FOE_GROWTH.attack) * (1 - this.stats.armor) * (this.guarding ? DAMAGE.guard : 1));
+    const amount = this.roll((strong ? heavy.power : attack) * (1 + (f.level - 1) * FOE_GROWTH.attack) * (1 - this.stats.armor) * (this.guarding ? DAMAGE.guard : 1));
     this.hp = Math.max(0, this.hp - amount);
     this.events.push({ type: 'hit', who: 'hero', amount, hp: this.hp, weak: false, shield: 0, hit: 0 });
   }

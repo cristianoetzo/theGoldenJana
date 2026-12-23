@@ -16,6 +16,8 @@ const SOUNDS = {
   empty: [[140, 120, 80, 'square', 0.05]],
   warn: [[720, 720, 60, 'square', 0.035]],
   meet: [[392, 392, 120, 'triangle', 0.1], [523, 523, 160, 'triangle', 0.1, 120]],
+  swarm: [[170, 230, 700, 'sawtooth', 0.05], [205, 150, 900, 'sawtooth', 0.04, 120], [310, 260, 700, 'square', 0.02, 60]],
+  bellow: [[92, 128, 420, 'sawtooth', 0.12], [128, 70, 900, 'sawtooth', 0.12, 380], [64, 46, 1200, 'triangle', 0.16, 100]],
   win: [[523, 523, 130, 'triangle', 0.12], [659, 659, 130, 'triangle', 0.12, 130], [784, 784, 320, 'triangle', 0.12, 260]],
 } satisfies Record<string, Note[]>;
 
@@ -31,9 +33,11 @@ export function toggleMute(): boolean { muted = !muted; return muted; }
 
 export type SoundName = keyof typeof SOUNDS;
 
-export function play(name: SoundName): void {
+export function play(name: SoundName): void { sound(SOUNDS[name] as Note[]); }
+
+function sound(notes: Note[]): void {
   if (!ctx || muted) return;
-  for (const [freq, to, ms, type, gain, delay = 0] of SOUNDS[name] as Note[]) {
+  for (const [freq, to, ms, type, gain, delay = 0] of notes) {
     const start = ctx.currentTime + delay / 1000, end = start + ms / 1000;
     const osc = ctx.createOscillator(), vol = ctx.createGain();
     osc.type = type;
@@ -45,4 +49,29 @@ export function play(name: SoundName): void {
     osc.start(start);
     osc.stop(end);
   }
+}
+
+/** Musica delle scene: un bordone e frasi brevi, alla maniera delle launeddas (una canna tiene la nota, due cantano). */
+const TUNES = {
+  notte: { drone: 98, beat: 520, notes: [0, 294, 0, 262, 233, 0, 0, 196, 0, 233, 262, 0, 233, 196, 0, 0] },
+  casa: { drone: 98, beat: 270, notes: [392, 440, 494, 440, 392, 0, 494, 523, 587, 523, 494, 440, 494, 392, 0, 0] },
+};
+let tune: { name: keyof typeof TUNES; timer: number } | null = null;
+
+export function music(name: keyof typeof TUNES | null): void {
+  if (tune?.name === name) return;
+  if (tune) clearInterval(tune.timer);
+  tune = null;
+  if (!name) return;
+  const { drone, beat, notes } = TUNES[name];
+  let i = 0;
+  const step = () => {
+    if (document.hidden) return;
+    const f = notes[i % notes.length];
+    if (i % 4 === 0) sound([[drone, drone, beat * 5, 'triangle', 0.045], [drone * 1.5, drone * 1.5, beat * 5, 'sine', 0.025]]);
+    if (f) sound([[f, f, beat * 1.7, 'square', 0.014], [f / 2, f / 2, beat * 1.4, 'triangle', 0.03]]);
+    i++;
+  };
+  step();
+  tune = { name, timer: window.setInterval(step, beat) };
 }

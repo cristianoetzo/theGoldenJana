@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { parse } from './save';
 import { World } from './world';
 
-const world = () => new World({ arrive() {}, open() {}, meet() {}, finish() {}, chest() {} });
+const world = () => new World({ arrive() {}, rise() {}, open() {}, meet() {}, finish() {}, chest() {} });
 const text = (w: World, change: object = {}) => JSON.stringify({ version: 1, ...w.snapshot(), known: [['fly', ['vento']]], seconds: 90, ...change });
 
 it('una partita ripresa è uguale a quella salvata', () => {

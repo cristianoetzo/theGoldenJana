@@ -5,15 +5,17 @@ import { HeroView } from './hero-view';
 import { Input } from './input';
 import { load, store, type Save } from './save';
 import { play, toggleMute, unlockAudio } from './sfx';
+import { Director } from './scene';
 import { Stage } from './stage';
-import { PLACES, type Element, type FoeKind } from './tuning';
+import { STORY } from './story';
+import { FOES, PLACES, type Element, type FoeKind } from './tuning';
 import { World, type Band } from './world';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const panel = $('panel'), title = $('panel-title'), text = $('panel-text'), hint = $('panel-hint');
 const button = $<HTMLButtonElement>('panel-button'), fresh = $<HTMLButtonElement>('panel-fresh'), goal = $('goal'), life = $('life'), field = $('field');
 
-let mode: 'start' | 'explore' | 'battle' | 'pause' | 'sheet' = 'start';
+let mode: 'start' | 'explore' | 'battle' | 'pause' | 'sheet' | 'scene' = 'start';
 const input = new Input($('game'));
 const stage = openStage();
 /** I punti deboli scoperti restano noti per tutta la partita. */
@@ -23,13 +25,26 @@ let playing = 0;
 let saved = load();
 
 const world = new World({
-  arrive: (place) => { stage?.arrive(place); curtain(place.name); if (mode === 'explore') queueMicrotask(save); },
-  open: () => play('win'),
+  arrive: (place, fresh) => {
+    stage?.arrive(place);
+    if (!fresh || PLACES.indexOf(place)) curtain(place.name);
+    queueMicrotask(() => { save(); if (fresh) void scene('arrive'); });
+  },
+  rise: () => { queueMicrotask(() => { save(); void scene('rise'); }); },
+  open: () => { play('win'); queueMicrotask(() => { save(); void scene('clear'); }); },
   meet: (band) => { void encounter(band); },
   chest: (loot) => { void sheet(() => sheets.spoils('Nel forziere', world.hero, loot)); },
-  finish: () => { saved = null; store(null); show('start', 'La vigna è salva', `Atzara ha liberato la corte e la vigna in ${clock(playing)}.`, 'Gioca ancora', 'Il filo d\'oro la chiama verso il nuraghe.'); },
+  finish: () => {
+    saved = null; store(null);
+    queueMicrotask(async () => {
+      await scene('clear');
+      field.hidden = true;
+      show('start', 'Fine del capitolo primo', `Le tre matasse sono di nuovo sul telaio. ${clock(playing)} di gioco, livello ${world.hero.level}.`, 'Gioca ancora', 'La storia continua nel capitolo secondo.');
+    });
+  },
 });
 const sheets = new HeroView($('sheet'), input);
+const director = stage && new Director($('scene'), stage, world, input);
 const view = stage && new BattleView($('battle'), $('deck'), stage, input);
 
 function openStage(): Stage | null {
@@ -69,8 +84,8 @@ function welcome(s: Save): void {
 }
 
 function refreshField(): void {
-  const left = world.bands.length;
-  goal.textContent = world.open ? 'Il cancello è aperto: passa dall\'arco' : `${world.place.name} · ${left === 1 ? 'resta 1 gruppo' : `restano ${left} gruppi`} di nemici`;
+  const left = world.seen.length;
+  goal.textContent = world.open ? world.place.exit?.hint ?? '' : world.seen[0]?.last ? `${world.place.name} · affronta ${FOES[world.seen[0].foes[0]].name}` : `${world.place.name} · ${left === 1 ? 'resta 1 gruppo' : `restano ${left} gruppi`} di nemici`;
   const { hero } = world, { hp, thread } = hero.stats;
   life.textContent = `Liv. ${hero.level} · Vita ${world.hp}/${hp} · Filo ${world.thread}/${thread}`;
 }
@@ -86,6 +101,17 @@ async function sheet(open: () => Promise<void>): Promise<void> {
   field.hidden = false;
   mode = 'explore';
   save();
+}
+/** Recita la scena di questo momento, se la storia ne ha una. */
+async function scene(moment: 'arrive' | 'rise' | 'clear'): Promise<void> {
+  const steps = STORY[world.place.id][moment];
+  if (!director || !steps) return;
+  mode = 'scene';
+  field.hidden = true;
+  await director.run(steps);
+  $('stage').focus();
+  field.hidden = false;
+  mode = 'explore';
 }
 const openBag = () => { if (mode === 'explore') { play('pick'); void sheet(() => sheets.bag(world)); } };
 
@@ -157,12 +183,13 @@ function frame(now: number): void {
   last = now;
   input.poll();
   if (input.take('mute')) toggleMute();
-  if (input.take('pause')) { if (mode === 'explore') pause(); else if (mode === 'pause') go(); else if (mode === 'sheet' && !world.hero.pending) sheets.close(); }
+  if (mode !== 'scene' && input.take('pause')) { if (mode === 'explore') pause(); else if (mode === 'pause') go(); else if (mode === 'sheet' && !world.hero.pending) sheets.close(); }
   if (input.take('bag')) { if (mode === 'explore') openBag(); else if (mode === 'sheet' && !world.hero.pending) sheets.close(); }
+  if (mode === 'scene') director!.update(dt);
   if (mode === 'sheet') sheets.update();
-  if (mode !== 'explore' && mode !== 'battle' && input.take('confirm') && document.activeElement instanceof HTMLButtonElement) document.activeElement.click();
-  if (mode === 'explore') { world.update(dt, input.move(stage!.project('hero', 'foot'))); refreshField(); } else world.moving = false;
-  if (mode === 'explore' || mode === 'battle') playing += Math.min(dt, 100) / 1000;
+  if (mode !== 'explore' && mode !== 'battle' && mode !== 'scene' && input.take('confirm') && document.activeElement instanceof HTMLButtonElement) document.activeElement.click();
+  if (mode === 'explore') { world.update(dt, input.move(stage!.project('hero', 'foot'))); refreshField(); } else if (mode !== 'scene') world.moving = false;
+  if (mode === 'explore' || mode === 'battle' || mode === 'scene') playing += Math.min(dt, 100) / 1000;
   stage!.render(world, dt);
   if (mode === 'battle') view!.update();
   requestAnimationFrame(frame);
@@ -175,4 +202,4 @@ else {
   button.hidden = true;
 }
 
-if (import.meta.env.DEV) Object.assign(window, { world, stage, view, PLACES });
+if (import.meta.env.DEV) Object.assign(window, { world, stage, view, director, PLACES });
