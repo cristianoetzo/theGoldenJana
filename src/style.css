@@ -133,12 +133,12 @@ dd { margin: 0; }
 .floats .cure { color: #b6ec7a; }
 .floats .break { color: #bfe6ff; font-size: max(28px, calc(7.2 * var(--u))); }
 
-#deck { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template: 'about about about' 'status menu action' / calc(24 * var(--u)) 1fr calc(23 * var(--u)); gap: calc(.9 * var(--u)) calc(1.2 * var(--u)); align-items: end; padding: calc(3 * var(--u)) calc(1.4 * var(--u)) calc(1.2 * var(--u)); background: linear-gradient(transparent, #120d14d0 40%); font-size: max(14px, calc(1.75 * var(--u))); line-height: 1.15; }
+#deck { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template: 'about about about' 'status menu action' / calc(26.5 * var(--u)) 1fr calc(23 * var(--u)); gap: calc(.9 * var(--u)) calc(1.2 * var(--u)); align-items: end; padding: calc(3 * var(--u)) calc(1.4 * var(--u)) calc(1.2 * var(--u)); background: linear-gradient(transparent, #120d14d0 40%); font-size: max(14px, calc(1.75 * var(--u))); line-height: 1.15; }
 #deck button { border: 0; color: inherit; font: inherit; cursor: pointer; }
 .status, #deck .menu { border: max(6px, calc(.9 * var(--u))) solid transparent; border-image: var(--frame) 24 / 1 / calc(.1 * var(--u)); background: linear-gradient(160deg, #2b2030f2, #17121bf2 60%) padding-box; }
 .about { grid-area: about; justify-self: center; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 .8em; margin: 0; padding: calc(.3 * var(--u)) calc(3 * var(--u)); background: linear-gradient(90deg, transparent, #17121bd8 15% 85%, transparent); text-align: center; text-wrap: balance; }
 .about b { font-weight: 400; font-size: 1.2em; color: var(--gilt); }
-.status { grid-area: status; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: calc(.2 * var(--u)) calc(1 * var(--u)); padding: calc(.5 * var(--u)) calc(.7 * var(--u)); }
+.status { grid-area: status; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: calc(.2 * var(--u)) calc(1 * var(--u)); padding: calc(.5 * var(--u)) calc(.7 * var(--u)); }
 .status .mine { grid-row: 1 / 4; width: calc(6.4 * var(--u)); height: calc(6.4 * var(--u)); border: max(1px, calc(.16 * var(--u))) solid var(--gilt); border-radius: calc(.4 * var(--u)); background: radial-gradient(circle at 50% 30%, #47608e, #151a30); }
 .status strong { font-weight: 400; font-size: 1.1em; line-height: 1; color: var(--gilt); }
 .status strong { white-space: nowrap; }
