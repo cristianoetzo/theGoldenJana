@@ -1,7 +1,9 @@
 import { move, type Mover, type Solid } from './physics';
 import { HERO, PLACES, ROAM, ROOM, WALK, type Encounter, type Place, type Point } from './tuning';
 
-export type Facing = 'down' | 'up' | 'left' | 'right';
+/** Otto direzioni in senso orario, a partire da destra. */
+export const FACINGS = ['right', 'down-right', 'down', 'down-left', 'left', 'up-left', 'up', 'up-right'] as const;
+export type Facing = typeof FACINGS[number];
 export interface Band extends Mover { foes: Encounter['foes']; home: Point; phase: number; aim: number; chasing: boolean }
 export interface WorldEvents { arrive(place: Place): void; open(): void; meet(band: Band): void; finish(): void }
 
@@ -37,10 +39,9 @@ export class World {
   update(delta: number, input: Point): void {
     const dt = Math.min(delta, 50), p = this.player;
     this.moving = input.x !== 0 || input.y !== 0;
-    if (this.moving) { // quattro direzioni: vince l'asse più spinto, a parità quello di prima
-      const h = Math.abs(input.x), v = Math.abs(input.y), side = this.facing === 'left' || this.facing === 'right';
-      if (h > v + 0.05 || (side && h > v - 0.05)) this.facing = input.x < 0 ? 'left' : 'right';
-      else this.facing = input.y < 0 ? 'up' : 'down';
+    if (this.moving) { // vince la direzione più vicina; vicino al confine resta quella di prima
+      const eighth = Math.atan2(input.y, input.x) / (Math.PI / 4), away = Math.abs((eighth - FACINGS.indexOf(this.facing) + 12) % 8 - 4);
+      if (away > 0.65) this.facing = FACINGS[(Math.round(eighth) + 8) % 8];
     }
     p.vx = input.x * WALK.speed; p.vy = input.y * WALK.speed;
     move(p, dt, this.solids, ROOM);

@@ -24,9 +24,9 @@ describe('move', () => {
 });
 
 describe('World', () => {
-  it('guarda in quattro direzioni', () => {
+  it('guarda in otto direzioni e non trema sul confine', () => {
     const { world } = setup();
-    for (const [x, y, facing] of [[1, 0, 'right'], [0, 1, 'down'], [-1, 0, 'left'], [-0.7, -0.7, 'left'], [0, -1, 'up'], [0.7, -0.7, 'up']] as const) { world.update(16, { x, y }); expect(world.facing).toBe(facing); }
+    for (const [x, y, facing] of [[1, 0, 'right'], [0.7, 0.7, 'down-right'], [0, 1, 'down'], [-0.7, 0.7, 'down-left'], [-1, 0, 'left'], [-0.7, -0.7, 'up-left'], [0, -1, 'up'], [0.7, -0.7, 'up-right'], [1, -0.45, 'up-right'], [1, -0.2, 'right'], [1, 0.45, 'right']] as const) { world.update(16, { x, y }); expect(world.facing).toBe(facing); }
   });
   it('toccare un gruppo apre lo scontro', () => {
     const { world, met } = setup();
