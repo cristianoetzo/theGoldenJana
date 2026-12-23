@@ -1,94 +1,97 @@
 import * as THREE from 'three';
 import atlasUrl from './assets/atzara.png?inline';
 import rects from './assets/atzara.json';
-import type { Facing } from './world';
+import { FACINGS, type Facing } from './world';
 
 /**
- * Atzara come una marionetta: le parti del disegno si piegano su una griglia fitta,
- * a ogni fotogramma, e il risultato si fotografa a pixel netti.
+ * Atzara nelle sue otto viste. Ogni vista è un disegno intero steso su una griglia fitta che si
+ * piega a ogni fotogramma: respiro, gonna, velo, passi. In battaglia il braccio vicino si stacca.
+ * Il risultato si fotografa a pixel netti.
  */
-const FRAME = { x0: -60, y0: -50, width: 360, height: 376 };
-const CENTER = 120, GROUND = 313, WAIST = 165;
+const FRAME = { x0: -52, y0: -56, width: 280, height: 288 };
+const CENTER = 88, GROUND = 215, WAIST = 106, HEM = 204;
 /** Pixel vuoti sotto i piedi: servono a poggiarla a terra. */
 export const PUPPET = { width: FRAME.width, height: FRAME.height, sink: FRAME.y0 + FRAME.height - GROUND };
 
-type Part = 'ribbonB' | 'bootL' | 'bootR' | 'skirt' | 'ribbonL' | 'ribbonR' | 'torso' | 'sword' | 'foreL' | 'upperL' | 'armR' | 'head';
-type Rect = [x: number, y: number, w: number, h: number, u: number, v: number];
-const FRONT: Part[] = ['ribbonB', 'bootL', 'bootR', 'skirt', 'ribbonL', 'ribbonR', 'torso', 'armR', 'head', 'sword', 'foreL', 'upperL'];
-const BACK: Part[] = ['sword', 'foreL', 'upperL', 'armR', 'ribbonB', 'bootL', 'bootR', 'skirt', 'ribbonL', 'ribbonR', 'torso', 'head'];
+type View = keyof typeof rects.views;
+type Boot = keyof typeof rects.boots;
+/** Nell'ordine di FACINGS: si gira passando da una vista a quella accanto. */
+const VIEWS: { view: View; boot: Boot; flip: boolean }[] = [
+  { view: 'east', boot: 'side', flip: false }, { view: 'south-east', boot: 'half', flip: false },
+  { view: 'south', boot: 'front', flip: false }, { view: 'south-west', boot: 'half', flip: true },
+  { view: 'west', boot: 'side', flip: true }, { view: 'north-west', boot: 'halfBack', flip: true },
+  { view: 'north', boot: 'back', flip: false }, { view: 'north-east', boot: 'halfBack', flip: false },
+];
+/** Secondi per passare da una vista a quella accanto quando si gira. */
+const TURN = 0.045;
 
-/** Una posa: angoli in radianti rispetto al disegno, spostamenti in pixel. */
-const REST = {
-  lean: 0, bob: 0, head: 0, narrow: 0, step: 0, crouch: 0, wind: 0,
-  shoulderL: 0, elbowL: 0, wristL: 0, shoulderR: 0, elbowR: 0,
-};
+/** Una posa: angoli in gradi rispetto al disegno (in senso orario), spostamenti in pixel. */
+const REST = { lean: 0, bob: 0, crouch: 0, head: 0, wind: 0, shoulder: 0, elbow: 0, wrist: 0, blade: 0 };
 type Pose = typeof REST;
 const pose = (p: Partial<Pose>): Pose => ({ ...REST, ...p });
-const rad = (d: number) => d * Math.PI / 180;
-
-const SIDE_WALK = pose({ narrow: 0.4, step: 1, lean: 0.07, shoulderR: rad(46), elbowR: rad(52), shoulderL: rad(-14), elbowL: rad(20) });
-const FRONT_WALK = pose({ narrow: 0.36, step: 1, lean: 0.01, shoulderR: rad(52), elbowR: rad(50), shoulderL: rad(-12), elbowL: rad(16) });
-const STAND = pose({ narrow: 0.22, shoulderR: rad(54), elbowR: rad(56), shoulderL: rad(-10), elbowL: rad(12) });
-const READY = pose({});
 
 export type Clip = 'slash' | 'thread' | 'cast' | 'hurt' | 'heal';
 /** Fotogrammi chiave: istante in ms e posa; tra l'uno e l'altro si passa con dolcezza. hit è l'istante del colpo. */
 const CLIPS: Record<Clip, { hit: number; keys: [number, Pose][] }> = {
-  slash: { hit: 250, keys: [
-    [0, READY],
-    [170, pose({ lean: -0.13, crouch: 5, shoulderL: rad(72), elbowL: rad(150), wristL: rad(-160), shoulderR: rad(28), elbowR: rad(-20), head: -0.05, wind: -0.5 })],
-    [250, pose({ lean: 0.12, shoulderL: rad(176), elbowL: rad(112), wristL: rad(-92), shoulderR: rad(60), elbowR: rad(30), head: 0.05, wind: 1 })],
-    [320, pose({ lean: 0.2, crouch: 7, shoulderL: rad(250), elbowL: rad(62), wristL: rad(-84), shoulderR: rad(84), elbowR: rad(20), head: 0.02, wind: 1.6 })],
-    [430, pose({ lean: 0.17, crouch: 5, shoulderL: rad(256), elbowL: rad(60), wristL: rad(-76), shoulderR: rad(80), elbowR: rad(20), wind: 0.6 })],
-    [680, READY],
+  slash: { hit: 270, keys: [ // il braccio fa un giro intero: indietro, sopra la testa, avanti, di nuovo al fianco
+    [0, REST],
+    [180, pose({ lean: -9, crouch: 5, head: -3, wind: -0.6, shoulder: 91, elbow: 151, wrist: -27, blade: 1 })],
+    [270, pose({ lean: 8, crouch: 2, head: 3, wind: 1, shoulder: 226, elbow: 101, wrist: 18, blade: 1 })],
+    [340, pose({ lean: 13, crouch: 6, head: 3, wind: 1.6, shoulder: 262, elbow: 110, wrist: 45, blade: 1 })],
+    [460, pose({ lean: 11, crouch: 5, head: 2, wind: 0.6, shoulder: 268, elbow: 108, wrist: 52, blade: 1 })],
+    [720, pose({ shoulder: 360 })],
   ] },
   thread: { hit: 330, keys: [
-    [0, READY],
-    [190, pose({ lean: -0.15, crouch: 6, shoulderR: rad(44), elbowR: rad(-96), head: -0.06, wind: -0.6 })],
-    [330, pose({ lean: 0.17, shoulderR: rad(-34), elbowR: rad(32), shoulderL: rad(24), head: 0.04, wind: 1.5 })],
-    [620, pose({ lean: 0.13, shoulderR: rad(-28), elbowR: rad(30), shoulderL: rad(16), wind: 0.4 })],
-    [860, READY],
+    [0, REST],
+    [190, pose({ lean: -9, crouch: 5, head: -3, wind: -0.6, shoulder: 14, elbow: -34 })],
+    [330, pose({ lean: 10, crouch: 2, head: 2, wind: 1.4, shoulder: -122, elbow: 86 })],
+    [620, pose({ lean: 8, crouch: 2, wind: 0.4, shoulder: -118, elbow: 84 })],
+    [880, REST],
   ] },
   cast: { hit: 520, keys: [
-    [0, READY],
-    [260, pose({ lean: -0.03, crouch: 8, shoulderR: rad(40), elbowR: rad(-60), shoulderL: rad(20), head: 0.09 })],
-    [520, pose({ lean: -0.07, bob: -7, shoulderR: rad(-66), elbowR: rad(-20), shoulderL: rad(84), elbowL: rad(118), wristL: rad(-90), head: -0.12, wind: 1.2 })],
-    [900, pose({ lean: -0.06, bob: -6, shoulderR: rad(-70), elbowR: rad(-16), shoulderL: rad(88), elbowL: rad(120), wristL: rad(-90), head: -0.12, wind: 0.8 })],
-    [1180, READY],
+    [0, REST],
+    [260, pose({ lean: 3, crouch: 7, head: 5, shoulder: -20, elbow: -50 })],
+    [520, pose({ lean: -4, bob: -5, head: -7, wind: 1.1, shoulder: -132, elbow: 32 })],
+    [900, pose({ lean: -3, bob: -4, head: -7, wind: 0.8, shoulder: -135, elbow: 34 })],
+    [1200, REST],
   ] },
-  heal: { hit: 420, keys: [[0, READY], [420, pose({ crouch: 6, shoulderR: rad(36), elbowR: rad(-112), head: 0.1 })], [820, pose({ crouch: 5, shoulderR: rad(34), elbowR: rad(-108), head: 0.08 })], [1080, READY]] },
-  hurt: { hit: 0, keys: [[0, READY], [80, pose({ lean: -0.27, crouch: 8, shoulderR: rad(-40), elbowR: rad(-30), shoulderL: rad(30), head: -0.2, wind: -2 })], [420, READY]] },
+  heal: { hit: 420, keys: [[0, REST], [420, pose({ crouch: 5, head: 6, shoulder: -26, elbow: -64 })], [820, pose({ crouch: 4, head: 5, shoulder: -26, elbow: -60 })], [1100, REST]] },
+  hurt: { hit: 0, keys: [[0, REST], [80, pose({ lean: -14, crouch: 7, head: -9, wind: -1.8, shoulder: 16, elbow: 24 })], [440, REST]] },
 };
 
 const KEYS = Object.keys(REST) as (keyof Pose)[];
 const mix = (a: Pose, b: Pose, k: number): Pose => { const o = { ...a }; for (const n of KEYS) o[n] = a[n] + (b[n] - a[n]) * k; return o; };
-const smooth = (k: number) => k * k * (3 - 2 * k);
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const smooth = (k: number) => k * k * (3 - 2 * k);
 interface Vec { x: number; y: number }
-const turn = (p: Vec, c: Vec, a: number): Vec => { const s = Math.sin(a), k = Math.cos(a), dx = p.x - c.x, dy = p.y - c.y; return { x: c.x + dx * k - dy * s, y: c.y + dx * s + dy * k }; };
+const turn = (p: Vec, c: Vec, degrees: number): Vec => {
+  const a = degrees * Math.PI / 180, s = Math.sin(a), k = Math.cos(a), dx = p.x - c.x, dy = p.y - c.y;
+  return { x: c.x + dx * k - dy * s, y: c.y + dx * s + dy * k };
+};
 
-const SHOULDER_L = { x: 90, y: 110 }, ELBOW_L = { x: 62, y: 145 }, HAND_L = { x: 84, y: 167 }, TIP = { x: 18, y: 206 };
-const SHOULDER_R = { x: 143, y: 113 }, ELBOW_R = { x: 173, y: 134 }, HAND_R = { x: 206, y: 110 }, HIP = { x: 118, y: 168 }, NECK = { x: 116, y: 103 };
+/** Giunture del braccio, nella vista di lato. */
+const SHOULDER = { x: 70, y: 63 }, ELBOW = { x: 46, y: 88 }, HAND = { x: 88, y: 109 };
+const BLADE = { grip: 4, length: 60 };
 
-interface Layer { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; part: Part; base: Float32Array; view: 'front' | 'back' }
+type Part = 'whole' | 'bare' | 'blade' | 'fore' | 'upper' | 'boot';
+interface Layer { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; part: Part; base: Float32Array; view: number }
 
 export class Puppet {
   readonly texture: THREE.Texture;
   ready = false;
+  battle = false;
   private scene = new THREE.Scene();
   private camera = new THREE.OrthographicCamera(FRAME.x0, FRAME.x0 + FRAME.width, -FRAME.y0, -(FRAME.y0 + FRAME.height), -10, 10);
   private target = new THREE.WebGLRenderTarget(FRAME.width, FRAME.height, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.NearestFilter, colorSpace: THREE.SRGBColorSpace, depthBuffer: false });
   private layers: Layer[] = [];
-  private now: Pose = STAND;
+  private now: Pose = REST;
   private time = 0;
   private stride = 0;
   private walk = 0;
-  private side = 1;
-  /** Da -1 (verso sinistra) a 1 (verso destra): passa per il profilo sottile quando si gira. */
-  private flip = 1;
+  /** Vista mostrata, come indice in VIEWS, e tempo che manca alla prossima mentre si gira. */
+  private view = 0;
+  private turning = 0;
   private clip: { keys: [number, Pose][]; at: number } | null = null;
-  back = false;
-  battle = false;
 
   constructor(private readonly renderer: THREE.WebGLRenderer, loaded: () => void) {
     this.texture = this.target.texture;
@@ -97,13 +100,11 @@ export class Puppet {
     atlas.generateMipmaps = false;
     atlas.colorSpace = THREE.SRGBColorSpace;
     const material = new THREE.MeshBasicMaterial({ map: atlas, alphaTest: 0.5, side: THREE.DoubleSide, depthTest: false, depthWrite: false, toneMapped: false });
-    for (const view of ['front', 'back'] as const) (view === 'front' ? FRONT : BACK).forEach((part, i) => {
-      const rect = ((rects[view] as Partial<Record<Part, number[]>>)[part] ?? rects.front[part]) as Rect;
-      const [x, y, w, h, u, v] = rect, nx = Math.max(2, Math.ceil(w / 6)), ny = Math.max(2, Math.ceil(h / 6));
-      const base = new Float32Array((nx + 1) * (ny + 1) * 2), uv = new Float32Array(base.length), index: number[] = [];
+    const add = (part: Part, view: number, order: number, [x, y, w, h, u, v]: number[]) => {
+      const nx = Math.ceil(w / 5), ny = Math.ceil(h / 5), base = new Float32Array((nx + 1) * (ny + 1) * 2), uv = new Float32Array(base.length), index: number[] = [];
       for (let j = 0, n = 0; j <= ny; j++) for (let k = 0; k <= nx; k++, n++) {
         base.set([x + k / nx * w, y + j / ny * h], n * 2);
-        uv.set([(u + k / nx * w) / 512, 1 - (v + j / ny * h) / 512], n * 2);
+        uv.set([(u + k / nx * w) / 512, 1 - (v + j / ny * h) / 1024], n * 2);
         if (k < nx && j < ny) index.push(n, n + nx + 1, n + 1, n + 1, n + nx + 1, n + nx + 2);
       }
       const g = new THREE.BufferGeometry();
@@ -112,10 +113,16 @@ export class Puppet {
       g.setIndex(index);
       const mesh = new THREE.Mesh(g, material);
       mesh.frustumCulled = false;
-      mesh.renderOrder = i;
+      mesh.renderOrder = order;
       this.scene.add(mesh);
       this.layers.push({ mesh, part, base, view });
+    };
+    VIEWS.forEach(({ view, boot }, i) => {
+      const [w, h, u, v] = rects.boots[boot];
+      for (let k = 0; k < 2; k++) add('boot', i, k, [-8, -h, w, h, u, v]); // attorno alla caviglia
+      add('whole', i, 2, rects.views[view]);
     });
+    (['bare', 'blade', 'fore', 'upper'] as const).forEach((part, i) => add(part, 0, 2 + i, rects[part]));
   }
 
   /** Fa partire un'animazione e dice dopo quanti ms arriva il colpo. */
@@ -123,110 +130,94 @@ export class Puppet {
 
   update(dt: number, facing: Facing, moving: boolean): void {
     this.time += dt;
-    const sideways = facing === 'left' || facing === 'right';
-    if (sideways) this.side = facing === 'right' ? 1 : -1;
-    this.back = facing === 'up';
-    this.flip += clamp(this.side - this.flip, -dt * 14, dt * 14);
-    let goal = moving ? (sideways ? SIDE_WALK : FRONT_WALK) : this.battle ? READY : STAND;
+    this.face(FACINGS.indexOf(facing), dt);
     this.walk += ((moving ? 1 : 0) - this.walk) * (1 - Math.exp(-dt * 12));
-    this.stride = this.walk < 0.02 ? 0 : this.stride + dt * 9.2;
+    this.stride = this.walk < 0.02 ? 0 : this.stride + dt * 9.6;
     if (this.clip) {
       const c = this.clip, k = c.keys;
       c.at += dt * 1000;
       const i = k.findIndex(([t]) => t > c.at);
-      if (i < 0) this.clip = null;
-      else { goal = mix(k[i - 1][1], k[i][1], smooth((c.at - k[i - 1][0]) / (k[i][0] - k[i - 1][0]))); this.now = goal; }
+      if (i < 0) { this.clip = null; this.now = REST; }
+      else this.now = mix(k[i - 1][1], k[i][1], smooth((c.at - k[i - 1][0]) / (k[i][0] - k[i - 1][0])));
     }
-    if (!this.clip) this.now = mix(this.now, goal, 1 - Math.exp(-dt * 11));
-    this.deform(sideways);
+    this.deform();
     this.render();
+  }
+
+  /** Si gira una vista alla volta, dalla parte più corta. */
+  private face(goal: number, dt: number): void {
+    if (this.view === goal) { this.turning = 0; return; }
+    for (this.turning += dt; this.turning >= TURN && this.view !== goal; this.turning -= TURN) this.view = (this.view + ((goal - this.view + 8) % 8 <= 4 ? 1 : 7)) % 8;
   }
 
   /** Punti della marionetta in pixel dal centro dei piedi: x a destra, y in alto. */
   anchor(which: 'hand' | 'tip'): Vec {
-    const p = which === 'hand' ? this.armR(HAND_R, 1) : this.armL(TIP, 'sword');
-    return { x: (p.x - CENTER) * this.flip, y: GROUND - p.y };
+    const p = which === 'hand' ? this.arm(HAND, 'fore') : this.arm({ x: BLADE.length, y: 4.5 }, 'blade');
+    return { x: p.x - CENTER, y: GROUND - p.y };
   }
 
-  get mirror(): number { return Math.abs(this.flip) < 0.12 ? 0.12 * this.side : this.flip; }
+  // ---- come si piega ----
 
-  // ---- ossa ----
+  private get drop(): number { return this.now.bob + this.now.crouch + (1.5 - Math.abs(Math.cos(this.stride)) * 3.5) * this.walk; }
 
+  /** Tutto il corpo: sopra la vita si inclina e respira, sotto ondeggia la gonna. */
   private body(p: Vec): Vec {
-    const n = this.now, up = clamp((WAIST - p.y) / 60), breath = Math.sin(this.time * 2.3) * 1.3 * up * (1 - this.walk);
-    const q = turn(p, HIP, n.lean);
-    return { x: q.x, y: q.y - breath + this.drop() };
+    const n = this.now, w = this.walk, middle = rects.views[VIEWS[this.view].view][6], sideways = Math.cos(this.view * Math.PI / 4);
+    let x = p.x, y = p.y;
+    if (y < WAIST) {
+      const up = clamp((WAIST - y) / 55), head = smooth(clamp((60 - y) / 12)), out = x - middle;
+      // gomiti: seguono i passi, in controtempo tra loro
+      const elbow = smooth(clamp((Math.abs(out) - 20) / 22)) * smooth(clamp((y - 56) / 18)), swing = Math.sin(this.stride) * Math.sign(out) * w;
+      x += elbow * swing * 2.6 * (Math.abs(sideways) + 0.3);
+      y += elbow * (swing * 2.2 + Math.sin(this.time * 2.3 - 0.7) * 0.7);
+      if (head > 0) { // la testa resta morbida e i lembi del velo arrivano in ritardo
+        const cloth = clamp((Math.abs(out) - 12) / 24) * head, wave = Math.sin(this.time * (2.6 + w * 5) - Math.abs(out) * 0.12);
+        const q = turn({ x, y }, { x: middle, y: 56 }, head * (n.head + Math.sin(this.time * 1.15) * 0.9 + Math.sin(this.stride) * 1.2 * w));
+        x = q.x - cloth * (n.wind * 3 + sideways * w * 2);
+        y = q.y + cloth * (wave * (0.9 + w * 0.7) - Math.abs(n.wind) * 2);
+      }
+      x += Math.sin(this.stride) * (1 - Math.abs(sideways)) * 1.6 * w * up;
+      const q = turn({ x, y: y - Math.sin(this.time * 2.3) * 1.2 * up * (1 - w) }, { x: middle, y: WAIST }, n.lean + sideways * 2.5 * w);
+      return { x: q.x + CENTER - middle, y: q.y + this.drop };
+    }
+    const t = clamp((y - WAIST) / (HEM - WAIST)), soft = t ** 1.6, out = (x - middle) / 42;
+    const swing = Math.sin(this.stride - t * 1.2) * (2.5 + 2 * (1 - Math.abs(sideways))) * w + Math.sin(this.time * 1.7 - t * 1.5 + out) * 0.9;
+    // il ginocchio spinge la stoffa in avanti a ogni passo
+    const knee = Math.abs(Math.sin(this.stride)) * w * Math.sin(Math.min(1, t) * Math.PI * 0.75) * clamp(out * sideways) * 5;
+    x += soft * (swing - sideways * 4 * w - n.wind * 6) + knee * sideways;
+    y += this.drop * (1 - t * 0.8) - soft * (3.4 * w + Math.sin(this.stride * 2 + out * 2.4) * 1.4 * w + Math.abs(n.wind) * 1.5);
+    return { x: x + CENTER - middle, y };
   }
 
-  private drop(): number { return this.now.bob + this.now.crouch - Math.abs(Math.cos(this.stride)) * 4.5 * this.walk + 2 * this.walk; }
-
-  private armL(p: Vec, part: 'upperL' | 'foreL' | 'sword'): Vec {
-    const n = this.now, sway = Math.sin(this.stride) * 0.16 * this.walk + Math.sin(this.time * 2.3 - 0.5) * 0.02;
-    const a = n.shoulderL + sway;
+  private arm(p: Vec, part: 'upper' | 'fore' | 'blade'): Vec {
+    const n = this.now;
     let q = p;
-    if (part === 'sword') q = turn(q, HAND_L, n.wristL);
-    if (part !== 'upperL') q = turn(q, ELBOW_L, n.elbowL);
-    return this.body(turn(q, SHOULDER_L, a));
+    if (part === 'blade') q = turn({ x: HAND.x + (p.x - BLADE.grip) * n.blade, y: HAND.y + (p.y - 4.5) * n.blade }, HAND, n.wrist);
+    if (part !== 'upper') q = turn(q, ELBOW, n.elbow);
+    q = turn(q, SHOULDER, n.shoulder);
+    // il braccio segue la spalla, non la piega della stoffa sotto di sé
+    const moved = this.body(SHOULDER);
+    return turn({ x: q.x + moved.x - SHOULDER.x, y: q.y + moved.y - SHOULDER.y }, moved, n.lean);
   }
 
-  /** Il braccio destro è un pezzo solo: si piega morbido attorno al gomito. */
-  private armR(p: Vec, bend = clamp((p.x - 162) / 22)): Vec {
-    const n = this.now, sway = -Math.sin(this.stride) * 0.24 * this.walk + Math.sin(this.time * 2.3 - 0.9) * 0.035;
-    return this.body(turn(turn(p, ELBOW_R, (n.elbowR + sway * 0.6) * smooth(bend)), SHOULDER_R, (n.shoulderR + sway) * clamp((p.x - 138) / 10)));
+  /** I piedi si alternano lungo la direzione del cammino. */
+  private boot(p: Vec, right: boolean): Vec {
+    const a = this.view * Math.PI / 4, side = right ? 1 : -1, phase = this.stride + (right ? 0 : Math.PI);
+    const reach = Math.sin(phase) * this.walk * 15 + side * 6 * Math.abs(Math.cos(a)) * (1 - this.walk), lift = Math.max(0, Math.cos(phase)) * this.walk;
+    const flip = VIEWS[this.view].flip ? -1 : 1, q = turn({ x: p.x * flip, y: p.y }, { x: 0, y: 0 }, flip * Math.abs(Math.cos(a)) * (lift * 10 - Math.sin(phase) * this.walk * 6));
+    return { x: q.x + CENTER + Math.cos(a) * reach - Math.sin(a) * side * 15 - Math.cos(a) * 4, y: q.y + GROUND - 1 + Math.sin(a) * reach * 0.25 + Math.cos(a) * side * 1.5 - lift * 6 };
   }
 
-  private head(p: Vec): Vec {
-    const n = this.now, tail = clamp((98 - p.x) / 28), edge = clamp((p.x - 138) / 14);
-    const q = turn(p, NECK, n.head + Math.sin(this.time * 1.15) * 0.018 + Math.sin(this.stride * 2) * 0.012 * this.walk);
-    const wave = Math.sin(this.time * (3 + this.walk * 5) - tail * 2.4);
-    q.y += tail * (wave * 2.6 - (n.wind * 4 + this.walk * 5)) + edge * wave * 0.8;
-    q.x -= tail * (n.wind * 5 + this.walk * 3);
-    return this.body(q);
-  }
-
-  private skirt(p: Vec, sideways: boolean): Vec {
-    const n = this.now, t = clamp((p.y - WAIST) / 118), soft = t ** 1.5;
-    const swing = Math.sin(this.stride - t * 1.1) * 7 * this.walk + Math.sin(this.time * 1.7 - t * 1.4 + p.x * 0.012) * 1.7;
-    const wide = 1 - n.narrow * t ** 0.8 + (sideways ? Math.abs(Math.sin(this.stride)) * 0.1 * this.walk * t : 0);
-    return {
-      x: 118 + (p.x - 118) * wide + soft * (swing - (sideways ? 9 * this.walk : 0) - n.wind * 9) + n.lean * 24 * (1 - t),
-      y: p.y + this.drop() * (1 - t * 0.75) + soft * Math.sin(this.stride * 2 + p.x * 0.05) * 1.8 * this.walk + n.crouch * 0.2 * t,
-    };
-  }
-
-  private ribbon(p: Vec, root: Vec, sideways: boolean, phase: number): Vec {
-    const n = this.now, away = Math.hypot(p.x - root.x, p.y - root.y) / 80, trail = this.walk * (sideways ? 1 : 0.4);
-    const down = Math.sign(p.x - root.x || 1) * (0.42 * trail + 0.3 * n.narrow) * clamp(away * 2);
-    const q = turn(p, root, down), speed = 3.4 + this.walk * 5 + Math.abs(n.wind) * 2;
-    const wave = Math.sin(this.time * speed - away * 4.2 + phase) * (4 + this.walk * 4 + Math.abs(n.wind) * 4) * away;
-    const base = this.skirt(root, sideways);
-    return { x: q.x - root.x + base.x - away * (trail * 16 + n.wind * 12), y: q.y - root.y + base.y + wave - away * Math.abs(n.wind) * 8 };
-  }
-
-  /** Stivali: di lato si alternano avanti e indietro, di fronte si alzano uno alla volta. */
-  private boot(p: Vec, left: boolean, sideways: boolean): Vec {
-    const w = smooth(clamp(Math.max(this.walk, this.now.narrow * 3))), phase = this.stride + (left ? 0 : Math.PI), home = left ? { x: 64, y: 307 } : { x: 184, y: 318 };
-    const reach = Math.sin(phase) * this.walk, lift = Math.max(0, Math.cos(phase)) * this.walk;
-    let q = { x: p.x, y: p.y };
-    const profile = sideways && this.walk > 0.35;
-    if (profile) q = left ? { x: home.x * 2 - p.x, y: p.y } : { x: p.x, y: p.y }; // la punta segue il cammino
-    else if (left && w > 0.5) q.x = p.x;
-    const goal = profile ? { x: CENTER + 2 + reach * 27, y: GROUND - lift * 9 } : { x: CENTER + (left ? -19 : 19), y: GROUND - lift * 10 + reach * 3 };
-    q = turn(q, home, profile ? -reach * 0.3 + lift * 0.25 : 0);
-    return { x: q.x + (goal.x - home.x) * w, y: q.y + (goal.y - home.y) * w };
-  }
-
-  private deform(sideways: boolean): void {
-    const p = { x: 0, y: 0 };
+  private deform(): void {
+    const armed = this.battle && this.view === 0;
+    let boots = 0;
     for (const { mesh, part, base, view } of this.layers) {
-      mesh.visible = (view === 'back') === this.back;
+      mesh.visible = view === this.view && (part === 'boot' || (part === 'whole') !== armed) && (part !== 'blade' || this.now.blade > 0.02);
       if (!mesh.visible) continue;
-      const out = mesh.geometry.attributes.position;
+      const out = mesh.geometry.attributes.position, right = part === 'boot' && boots++ > 0, p = { x: 0, y: 0 };
       for (let i = 0; i < out.count; i++) {
         p.x = base[i * 2]; p.y = base[i * 2 + 1];
-        const q = part === 'torso' ? this.body(p) : part === 'head' ? this.head(p) : part === 'skirt' ? this.skirt(p, sideways)
-          : part === 'armR' ? this.armR(p) : part === 'ribbonL' ? this.ribbon(p, { x: 84, y: 182 }, sideways, 0) : part === 'ribbonR' ? this.ribbon(p, { x: 138, y: 167 }, sideways, 2) : part === 'ribbonB' ? this.ribbon(p, { x: 149, y: 169 }, sideways, 4)
-          : part === 'bootL' || part === 'bootR' ? this.boot(p, part === 'bootL', sideways) : this.armL(p, part);
+        const q = part === 'boot' ? this.boot(p, right) : part === 'whole' || part === 'bare' ? this.body(p) : this.arm(p, part);
         out.setXY(i, q.x, -q.y);
       }
       out.needsUpdate = true;

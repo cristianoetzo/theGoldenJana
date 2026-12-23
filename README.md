@@ -39,7 +39,7 @@ I numeri che cambiano la sensazione del gioco (abilità, nemici, scudi, luoghi) 
 - `src/battle.ts`: le regole dello scontro a turni, senza grafica. Producono una lista di eventi.
 - `src/battle-view.ts`: la schermata di battaglia, che racconta quegli eventi.
 - `src/world.ts`: l'esplorazione, con i gruppi di nemici e il passaggio tra i luoghi.
-- `src/puppet.ts`: Atzara. Le parti del disegno in `src/assets` si piegano a ogni fotogramma.
+- `src/puppet.ts`: Atzara. Le sue otto viste in `src/assets` si piegano a ogni fotogramma; in battaglia il braccio si stacca.
 - `src/stage.ts`: disegna tutto con three.js (luci, ombre, sfocatura, telecamera).
 - `src/corte.ts`, `src/vigna.ts` e `src/kit.ts`: i due luoghi e i pezzi con cui sono costruiti.
 - `src/figures.ts` e `src/bake.ts`: i nemici, modellati in 3D e ridotti a pixel art.

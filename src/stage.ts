@@ -32,7 +32,7 @@ const CAST: Record<FoeKind, { size: { width: number; height: number }; foot: num
   boss: { size: { width: 144, height: 216 }, foot: 20, sink: 11, detail: 2.7, pixel: 0.25, top: 52 },
 };
 const DIRECTIONS = 8, FLIGHT = 9;
-const HERO_PIXEL = 0.182;
+const HERO_PIXEL = 0.236;
 
 const quadVertex = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 /** Sfoca ciò che è lontano dal piano a fuoco. Due passate, orizzontale e verticale. */
@@ -246,7 +246,7 @@ export class Stage {
 
   /** Icona quadrata per l'ordine dei turni. */
   face(who: 'hero' | FoeKind): HTMLCanvasElement {
-    if (who === 'hero') return this.puppet.snapshot(82, 58, 66, 66);
+    if (who === 'hero') return this.puppet.snapshot(60, 12, 54, 54);
     const { size } = CAST[who], c = document.createElement('canvas'), image = this.frame(who, '0', who === 'fly' ? 7 : 0).image as HTMLCanvasElement;
     const side = Math.round(size.width * (who === 'fly' ? 0.86 : 0.62)), top = who === 'fly' ? 0 : size.height * 0.3;
     c.width = c.height = side;
@@ -256,10 +256,8 @@ export class Stage {
 
   portrait(): HTMLCanvasElement {
     const { puppet } = this;
-    puppet.battle = true;
-    for (let i = 0; i < 30; i++) puppet.update(0.05, 'right', false); // si mette in guardia
-    puppet.battle = false;
-    return puppet.snapshot(10, 48, 220, 272);
+    for (let i = 0; i < 10; i++) puppet.update(0.05, 'down', false); // di fronte
+    return puppet.snapshot(34, 8, 110, 212);
   }
 
   private resize(): void {
@@ -413,7 +411,6 @@ export class Stage {
     }
     hero.visible = puppet.ready && world.started;
     hero.position.copy(this.heroAt);
-    hero.scale.x = puppet.mirror;
     if (this.heroDown > 0) this.heroDown = Math.min(1, this.heroDown + dt * 2.6);
     hero.rotation.z = this.heroDown ** 2 * 1.35;
     this.heroFlash -= dt;
