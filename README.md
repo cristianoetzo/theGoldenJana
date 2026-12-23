@@ -1,6 +1,6 @@
-# The Golden Jana
+# Atzara: Il Canto delle Janas
 
-JRPG in pixel art per browser, ambientato in una Sardegna di leggenda. La storia è "Atzara: Il Canto delle Janas", scritta da Cristiano: una pastora di 17 anni che non crede alle leggende parte per risvegliare i Sette Canti della Terra.
+JRPG in pixel art per browser, ambientato in una Sardegna di leggenda. La storia è di Cristiano: una pastora di 17 anni che non crede alle leggende parte per risvegliare i Sette Canti della Terra.
 
 **Stato:** si giocano il prologo e il capitolo I, "Il bosco che dimentica", in quattro luoghi: Arcu de Luna, le vigne, il nuraghe sotto la luna rossa e il bosco dei lecci. Si esplora in tempo reale e si combatte a turni. Lo stile è l'HD-2D: figure in pixel dentro una scena 3D, con ombre, sfocatura tilt-shift e Bloom.
 
