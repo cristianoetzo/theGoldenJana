@@ -1,0 +1,28 @@
+import { expect, it } from 'vitest';
+import { parse } from './save';
+import { World } from './world';
+
+const world = () => new World({ arrive() {}, open() {}, meet() {}, finish() {}, chest() {} });
+const text = (w: World, change: object = {}) => JSON.stringify({ version: 1, ...w.snapshot(), known: [['fly', ['vento']]], seconds: 90, ...change });
+
+it('una partita ripresa è uguale a quella salvata', () => {
+  const a = world(), b = world();
+  a.begin();
+  a.hero.gain(60); a.hero.choose('filo'); a.hero.take({ items: ['mirto'], gear: ['fede', 'coccu'] }); a.hero.wear('coccu');
+  a.won(a.bands[0], 50, 12);
+  a.opened = true;
+  b.resume(parse(text(a))!);
+  expect(b.snapshot()).toEqual(a.snapshot());
+  expect(b.hero.stats).toEqual(a.hero.stats);
+  while (a.bands.length) a.won(a.bands[0], 50, 12);
+  b.resume(parse(text(a))!);
+  expect(b.open).toBe(true);
+});
+
+it('un salvataggio rovinato o di un\'altra versione si ignora', () => {
+  const w = world();
+  w.begin();
+  expect(parse(text(w))).not.toBeNull();
+  const hero = JSON.parse(text(w)).hero;
+  for (const bad of [null, '', '{', '[]', text(w, { version: 2 }), text(w, { place: 9 }), text(w, { hp: 0 }), text(w, { bands: [7] }), text(w, { hero: { ...hero, owned: ['toString'] } }), text(w, { hero: { ...hero, worn: { lama: 'fede' } } }), text(w, { known: [['drago', []]] })]) expect(parse(bad)).toBeNull();
+});

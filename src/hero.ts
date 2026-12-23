@@ -5,8 +5,11 @@ export interface Stats { hp: number; thread: number; power: number; sword: numbe
 export type Bag = Record<ItemId, number>;
 export interface Loot { items: ItemId[]; gear: GearId[] }
 
+/** Quello che di Atzara va ricordato. */
+export interface HeroData { level: number; xp: number; pending: number; gifts: Record<GiftId, number>; bag: Bag; owned: GearId[]; worn: Partial<Record<Slot, GearId>> }
+
 /** Atzara tra uno scontro e l'altro: cresce, raccoglie e indossa. */
-export class Hero {
+export class Hero implements HeroData {
   level = 1;
   /** Esperienza verso il prossimo livello. */
   xp = 0;
@@ -16,6 +19,14 @@ export class Hero {
   readonly bag: Bag = { pane: 1, mirto: 0 };
   readonly owned: GearId[] = [];
   readonly worn: Partial<Record<Slot, GearId>> = {};
+
+  static from(data: HeroData): Hero {
+    const h = new Hero();
+    Object.assign(h, { level: data.level, xp: data.xp, pending: data.pending });
+    Object.assign(h.gifts, data.gifts); Object.assign(h.bag, data.bag); Object.assign(h.worn, data.worn);
+    h.owned.push(...data.owned);
+    return h;
+  }
 
   /** Esperienza che serve per passare al livello successivo. */
   get goal(): number { return (this.level + 1) * HERO.xpStep; }

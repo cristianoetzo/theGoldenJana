@@ -1,0 +1,46 @@
+import type { HeroData } from './hero';
+import { FOES, GEAR, GIFTS, ITEMS, PLACES, ROOM, SKILLS, SLOTS, type Element, type FoeKind, type GearId, type Point } from './tuning';
+
+/** Una partita ferma tra uno scontro e l'altro. */
+export interface Save {
+  place: number;
+  player: Point;
+  /** Gruppi ancora in piedi, come posizioni nell'elenco del luogo. */
+  bands: number[];
+  opened: boolean;
+  hp: number;
+  thread: number;
+  hero: HeroData;
+  known: [FoeKind, Element[]][];
+  seconds: number;
+}
+
+const KEY = 'golden-jana', VERSION = 1;
+
+/** Il browser può negare la memoria: in quel caso si gioca lo stesso, senza salvare. */
+export function store(save: Save | null): boolean {
+  try {
+    if (save) localStorage.setItem(KEY, JSON.stringify({ version: VERSION, ...save })); else localStorage.removeItem(KEY);
+    return true;
+  } catch { return false; }
+}
+export function load(): Save | null { try { return parse(localStorage.getItem(KEY)); } catch { return null; } }
+
+/** Legge un salvataggio; se è rovinato o di un'altra versione è come se non ci fosse. */
+export function parse(text: string | null): Save | null {
+  try {
+    const s = JSON.parse(text ?? 'null'), h = s?.hero;
+    const count = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0;
+    const counts = (o: Record<string, unknown>, keys: string[]) => keys.every((k) => count(o[k]));
+    const place = PLACES[s?.place], known = (map: object, k: unknown) => typeof k === 'string' && Object.hasOwn(map, k);
+    const good = s?.version === VERSION && place
+      && Number.isFinite(s.player.x) && Number.isFinite(s.player.y) && s.player.x >= 0 && s.player.x <= ROOM.width && s.player.y >= 0 && s.player.y <= ROOM.depth
+      && s.bands.every((i: unknown) => count(i) && i < place.encounters.length) && (s.bands.length > 0 || place.exit)
+      && typeof s.opened === 'boolean' && count(s.hp) && s.hp > 0 && count(s.thread) && Number.isFinite(s.seconds)
+      && count(h.level) && h.level > 0 && count(h.xp) && count(h.pending) && counts(h.gifts, Object.keys(GIFTS)) && counts(h.bag, Object.keys(ITEMS))
+      && h.owned.every((g: unknown) => known(GEAR, g))
+      && SLOTS.every((slot) => h.worn[slot] === undefined || (h.owned.includes(h.worn[slot]) && GEAR[h.worn[slot] as GearId].slot === slot))
+      && s.known.every(([kind, list]: [unknown, unknown[]]) => known(FOES, kind) && list.every((e) => known(SKILLS, e)));
+    return good ? s as Save : null;
+  } catch { return null; }
+}

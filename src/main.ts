@@ -3,6 +3,7 @@ import { Battle } from './battle';
 import { BattleView } from './battle-view';
 import { HeroView } from './hero-view';
 import { Input } from './input';
+import { load, store, type Save } from './save';
 import { play, toggleMute, unlockAudio } from './sfx';
 import { Stage } from './stage';
 import { PLACES, type Element, type FoeKind } from './tuning';
@@ -10,7 +11,7 @@ import { World, type Band } from './world';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const panel = $('panel'), title = $('panel-title'), text = $('panel-text'), hint = $('panel-hint');
-const button = $<HTMLButtonElement>('panel-button'), goal = $('goal'), life = $('life'), field = $('field');
+const button = $<HTMLButtonElement>('panel-button'), fresh = $<HTMLButtonElement>('panel-fresh'), goal = $('goal'), life = $('life'), field = $('field');
 
 let mode: 'start' | 'explore' | 'battle' | 'pause' | 'sheet' = 'start';
 const input = new Input($('game'));
@@ -18,13 +19,15 @@ const stage = openStage();
 /** I punti deboli scoperti restano noti per tutta la partita. */
 let known = new Map<FoeKind, Set<Element>>();
 let playing = 0;
+/** La partita da riprendere, finché non se ne comincia un'altra. */
+let saved = load();
 
 const world = new World({
-  arrive: (place) => { stage?.arrive(place); curtain(place.name); },
+  arrive: (place) => { stage?.arrive(place); curtain(place.name); if (mode === 'explore') queueMicrotask(save); },
   open: () => play('win'),
   meet: (band) => { void encounter(band); },
   chest: (loot) => { void sheet(() => sheets.spoils('Nel forziere', world.hero, loot)); },
-  finish: () => show('start', 'La vigna è salva', `Atzara ha liberato la corte e la vigna in ${clock(playing)}.`, 'Gioca ancora', 'Il filo d\'oro la chiama verso il nuraghe.'),
+  finish: () => { saved = null; store(null); show('start', 'La vigna è salva', `Atzara ha liberato la corte e la vigna in ${clock(playing)}.`, 'Gioca ancora', 'Il filo d\'oro la chiama verso il nuraghe.'); },
 });
 const sheets = new HeroView($('sheet'), input);
 const view = stage && new BattleView($('battle'), $('deck'), stage, input);
@@ -54,6 +57,17 @@ function curtain(name: string, duration = 1100): void {
   c.animate([{ opacity: 1 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }], { duration, easing: 'ease-in' });
 }
 
+function save(): boolean {
+  return world.started && (world.bands.length > 0 || !!world.place.exit) && store({ ...world.snapshot(), known: [...known].map(([k, v]) => [k, [...v]]), seconds: playing });
+}
+
+/** La schermata iniziale offre di riprendere, se c'è una partita. */
+function welcome(s: Save): void {
+  text.textContent = `Partita salvata: ${PLACES[s.place].name.toLowerCase()}, livello ${s.hero.level}, ${clock(s.seconds)} di gioco.`;
+  button.textContent = 'Continua';
+  fresh.hidden = false;
+}
+
 function refreshField(): void {
   const left = world.bands.length;
   goal.textContent = world.open ? 'Il cancello è aperto: passa dall\'arco' : `${world.place.name} · ${left === 1 ? 'resta 1 gruppo' : `restano ${left} gruppi`} di nemici`;
@@ -71,6 +85,7 @@ async function sheet(open: () => Promise<void>): Promise<void> {
   $('stage').focus();
   field.hidden = false;
   mode = 'explore';
+  save();
 }
 const openBag = () => { if (mode === 'explore') { play('pick'); void sheet(() => sheets.bag(world)); } };
 
@@ -95,8 +110,10 @@ async function encounter(band: Band): Promise<void> {
     await sheet(() => sheets.spoils('Vittoria', hero, loot, before));
     const now = hero.stats; // la vita guadagnata salendo di livello è già piena
     world.won(band, battle.hp + Math.max(0, now.hp - battle.stats.hp), battle.thread + Math.max(0, now.thread - battle.stats.thread));
+    save();
   } else {
     world.lost();
+    save();
     show('pause', 'Atzara è caduta', 'Si rialza all\'ingresso con le forze intere. Esperienza e bottino restano, i nemici battuti non tornano.', 'Riprova', 'Un nemico a scudo rotto perde il turno e subisce il doppio.');
   }
 }
@@ -106,15 +123,31 @@ function go(): void {
   panel.hidden = true;
   button.blur();
   input.clear();
-  if (mode === 'start') { known = new Map(); playing = 0; mode = 'explore'; world.begin(); } else mode = 'explore';
+  fresh.hidden = true;
+  if (mode === 'start') {
+    mode = 'explore';
+    known = new Map(saved?.known.map(([k, v]) => [k, new Set(v)]));
+    playing = saved?.seconds ?? 0;
+    if (saved) world.resume(saved); else world.begin();
+    saved = null;
+    save();
+  } else mode = 'explore';
   field.hidden = false;
 }
 
 function pause(): void {
-  if (mode === 'explore') show('pause', 'Pausa', 'Il tramonto aspetta.', 'Riprendi', 'Oppure premi Esc.');
+  if (mode !== 'explore') return;
+  show('pause', 'Pausa', save() ? 'Partita salvata: puoi chiudere e riprendere quando vuoi.' : 'Questo browser non permette di salvare: se chiudi, la partita si perde.', 'Riprendi', 'Oppure premi Esc.');
 }
 
 button.addEventListener('click', go);
+fresh.addEventListener('click', () => { // il secondo clic conferma: la partita salvata si perde
+  if (!fresh.dataset.sure) { fresh.dataset.sure = 'yes'; fresh.textContent = 'Cancella la partita e ricomincia'; return; }
+  saved = null;
+  go();
+});
+if (saved) welcome(saved);
+document.addEventListener('visibilitychange', () => { if (document.hidden && (mode === 'explore' || mode === 'pause')) save(); });
 $('bag-open').addEventListener('click', openBag);
 addEventListener('blur', pause);
 
