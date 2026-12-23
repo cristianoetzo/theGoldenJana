@@ -1,4 +1,4 @@
-import { FOES, GEAR, GIFTS, HERO, ITEMS, MEMORIES, SLOTS, type FoeKind, type MemoryId, type SongId, type GearId, type GiftId, type ItemId, type Slot } from './tuning';
+import { FOES, GEAR, GIFTS, HERO, ITEMS, MEMORIES, SLOTS, type FoeKind, type FriendId, type MemoryId, type SongId, type GearId, type GiftId, type ItemId, type Slot } from './tuning';
 
 /** Quanto vale Atzara adesso: livello, doni ed equipaggiamento insieme. */
 export interface Stats { hp: number; thread: number; power: number; whip: number; armor: number; bp: number }
@@ -6,7 +6,7 @@ export type Bag = Record<ItemId, number>;
 export interface Loot { items: ItemId[]; gear: GearId[] }
 
 /** Quello che di Atzara va ricordato. */
-export interface HeroData { level: number; xp: number; pending: number; gifts: Record<GiftId, number>; bag: Bag; owned: GearId[]; worn: Partial<Record<Slot, GearId>>; memories: MemoryId[]; songs: SongId[] }
+export interface HeroData { level: number; xp: number; pending: number; gifts: Record<GiftId, number>; bag: Bag; owned: GearId[]; worn: Partial<Record<Slot, GearId>>; memories: MemoryId[]; songs: SongId[]; friends?: FriendId[] }
 
 /** Atzara tra uno scontro e l'altro: cresce, raccoglie e indossa. */
 export class Hero implements HeroData {
@@ -21,20 +21,28 @@ export class Hero implements HeroData {
   readonly worn: Partial<Record<Slot, GearId>> = {};
   memories: MemoryId[] = (Object.keys(MEMORIES) as MemoryId[]).filter((m) => MEMORIES[m].first);
   songs: SongId[] = [];
+  friends: FriendId[] = [];
 
-  /** Atzara come arriva in media al capitolo II, per chi comincia da lì. */
-  static seasoned(): Hero {
+  /** Atzara come arriva in media a un capitolo, per chi comincia da lì. */
+  static seasoned(chapter = 2): Hero {
     const h = new Hero();
     h.level = 11;
     Object.assign(h.gifts, { vita: 4, filo: 3, forza: 3 }); Object.assign(h.bag, { pane: 5, mirto: 4 });
     h.take({ items: [], gear: ['votiva', 'corallo', 'mastruca', 'filigrana', 'scialle'] });
     h.remember('jana'); h.learn('memoria');
+    if (chapter > 2) {
+      h.level = 18;
+      Object.assign(h.gifts, { vita: 6, filo: 5, forza: 5 }); Object.assign(h.bag, { pane: 7, mirto: 6 });
+      h.take({ items: [], gear: ['orbace', 'argento', 'basalto', 'coccu', 'fede'] });
+      for (const id of ['orbace', 'basalto'] as const) h.wear(id);
+      h.remember('gorru'); h.learn('coraggio');
+    }
     return h;
   }
 
   static from(data: HeroData): Hero {
     const h = new Hero();
-    Object.assign(h, { level: data.level, xp: data.xp, pending: data.pending, memories: [...data.memories], songs: [...data.songs] });
+    Object.assign(h, { level: data.level, xp: data.xp, pending: data.pending, memories: [...data.memories], songs: [...data.songs], friends: [...data.friends ?? []] });
     Object.assign(h.gifts, data.gifts); Object.assign(h.bag, data.bag); Object.assign(h.worn, data.worn);
     h.owned.push(...data.owned);
     return h;
@@ -75,6 +83,7 @@ export class Hero implements HeroData {
 
   remember(id: MemoryId): void { if (!this.memories.includes(id)) this.memories.push(id); }
   forget(id: MemoryId): void { this.memories = this.memories.filter((m) => m !== id); }
+  join(id: FriendId): void { if (!this.friends.includes(id)) this.friends.push(id); }
   learn(id: SongId): void { if (!this.songs.includes(id)) this.songs.push(id); }
 
   /** Indossa un pezzo, o lo toglie se è già addosso. */

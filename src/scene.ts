@@ -202,6 +202,7 @@ export class Director {
     else if ('remember' in s) world.hero.remember(s.remember);
     else if ('forget' in s) { world.hero.forget(s.forget); world.settle(); }
     else if ('learn' in s) world.hero.learn(s.learn);
+    else if ('join' in s) world.hero.join(s.join);
     else if (skipped) return;
     else if ('fx' in s) stage.flash(s.fx, s.at);
     else if ('swarm' in s) stage.swarm(s.swarm, s.to, s.ms / this.speed, s.gold);

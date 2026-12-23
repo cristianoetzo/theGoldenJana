@@ -24,11 +24,23 @@ it('un salvataggio rovinato o di un\'altra versione si ignora', () => {
   w.begin();
   expect(parse(text(w))).not.toBeNull();
   const hero = JSON.parse(text(w)).hero;
-  for (const bad of [null, '', '{', '[]', text(w, { version: 1 }), text(w, { place: 9 }), text(w, { hp: 0 }), text(w, { bands: [7] }), text(w, { hero: { ...hero, owned: ['toString'] } }), text(w, { hero: { ...hero, worn: { lama: 'fede' } } }), text(w, { hero: { ...hero, memories: ['drago'] } }), text(w, { known: [['drago', []]] })]) expect(parse(bad)).toBeNull();
+  for (const bad of [null, '', '{', '[]', text(w, { version: 1 }), text(w, { place: 99 }), text(w, { hp: 0 }), text(w, { bands: [7] }), text(w, { hero: { ...hero, owned: ['toString'] } }), text(w, { hero: { ...hero, worn: { lama: 'fede' } } }), text(w, { hero: { ...hero, memories: ['drago'] } }), text(w, { known: [['drago', []]] })]) expect(parse(bad)).toBeNull();
 });
 
 it('una partita di quando c\'era la spada conosce la zirogna', () => {
   const w = world();
   w.begin();
   expect(parse(text(w, { known: [['ombra', ['spada', 'vento']]] }))!.known).toEqual([['ombra', ['zirogna', 'vento']]]);
+});
+
+it('chi ha finito il capitolo II prima di Bastianu prosegue nel capitolo III', () => {
+  let ended = 0;
+  const w = new World({ arrive() {}, rise() {}, open() {}, meet() {}, finish() { ended++; }, chest() {}, echo() {}, crack() {} });
+  w.begin(6);
+  const { friends: _, ...hero } = JSON.parse(text(w)).hero;
+  w.resume(parse(text(w, { bands: [], broken: true, hero }))!);
+  expect(w.hero.friends).toEqual([]);
+  Object.assign(w.player, w.place.exit);
+  w.update(16, { x: 0, y: 0 });
+  expect([ended, w.next(), w.place.id]).toEqual([1, true, 'piazza']);
 });

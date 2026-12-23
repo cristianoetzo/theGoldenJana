@@ -13,7 +13,7 @@ import { World, type Band } from './world';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const panel = $('panel'), title = $('panel-title'), text = $('panel-text'), hint = $('panel-hint');
-const button = $<HTMLButtonElement>('panel-button'), fresh = $<HTMLButtonElement>('panel-fresh'), chapter = $<HTMLButtonElement>('panel-chapter'), goal = $('goal'), life = $('life'), field = $('field');
+const button = $<HTMLButtonElement>('panel-button'), fresh = $<HTMLButtonElement>('panel-fresh'), chapters = [$<HTMLButtonElement>('panel-chapter'), $<HTMLButtonElement>('panel-chapter-3')], goal = $('goal'), life = $('life'), field = $('field');
 
 let mode: 'start' | 'explore' | 'battle' | 'pause' | 'sheet' | 'scene' | 'chapter' = 'start';
 const input = new Input($('game'));
@@ -35,7 +35,7 @@ const world = new World({
   // le scene cambiano ricordi e canti: si salva quando sono finite
   rise: (n) => { queueMicrotask(async () => { await scene(n ? 'rise2' : 'rise'); save(); }); },
   echo: () => { play('light'); queueMicrotask(async () => { await scene('echo'); save(); }); },
-  crack: () => { play('crash'); stage?.crumble(world.place.rubble!); save(); },
+  crack: () => { play(world.place.rubble!.needs === 'verita' ? 'song' : 'crash'); stage?.crumble(world.place.rubble!, world.place.rubble!.needs === 'verita'); save(); },
   // si salva a scena finita: chi chiude a metà ritrova la scelta
   open: () => { play('win'); queueMicrotask(async () => { await scene('clear'); save(); }); },
   meet: (band) => { void encounter(band); },
@@ -47,8 +47,8 @@ const world = new World({
       const { closes } = world.place, more = PLACES.indexOf(world.place) < PLACES.length - 1, { hero } = world;
       if (!more) Object.assign(world.player, world.place.start); // si può restare, e la partita aspetta il capitolo dopo
       save();
-      const songs = ['Un canto risvegliato', 'Due canti risvegliati'][closes! - 1];
-      show(more ? 'chapter' : 'pause', `Fine del capitolo ${'I'.repeat(closes!)}`, `${songs} su sette. ${clock(playing)} di gioco, livello ${hero.level}. Atzara conserva ${hero.memories.length === 1 ? 'un ricordo' : `${hero.memories.length} ricordi`}.`, more ? 'Continua' : 'Resta con Gorru', more ? 'Capitolo II: Le miniere dei giganti' : 'La partita è salvata: riprenderà da qui con il capitolo III.');
+      const songs = ['Un canto risvegliato', 'Due canti risvegliati', 'Tre canti risvegliati'][closes! - 1];
+      show(more ? 'chapter' : 'pause', `Fine del capitolo ${'I'.repeat(closes!)}`, `${songs} su sette. ${clock(playing)} di gioco, livello ${hero.level}. Atzara conserva ${hero.memories.length === 1 ? 'un ricordo' : `${hero.memories.length} ricordi`}.`, more ? 'Continua' : 'Resta nel santuario', more ? ['', 'Capitolo II: Le miniere dei giganti', 'Capitolo III: La città delle maschere'][closes!] : 'La partita è salvata: riprenderà da qui con il capitolo IV.');
     });
   },
 });
@@ -132,7 +132,7 @@ async function encounter(band: Band): Promise<void> {
   play('meet');
   field.hidden = true;
   curtain('', 700);
-  const { hero } = world, battle = new Battle(band.foes, { hp: world.hp, thread: world.thread, stats: hero.stats, bag: hero.bag, songs: hero.songs, haze: world.sober() }, Math.random, known, undefined, world.place.level);
+  const { hero } = world, foes = band.foes.includes('riflesso') ? [...band.foes].sort(() => Math.random() - 0.5) : band.foes, battle = new Battle(foes, { hp: world.hp, thread: world.thread, stats: hero.stats, bag: hero.bag, songs: hero.songs, friends: hero.friends, haze: world.sober() }, Math.random, known, undefined, world.place.level);
   const won = await view.fight(battle, hero.level);
   view.close();
   stage.leaveFight(won ? world.player : world.place.start);
@@ -160,7 +160,7 @@ function go(): void {
   panel.hidden = true;
   button.blur();
   input.clear();
-  fresh.hidden = chapter.hidden = true;
+  for (const b of [fresh, ...chapters]) b.hidden = true;
   if (mode === 'chapter') { mode = 'explore'; field.hidden = false; world.next(); return; }
   if (mode === 'start') {
     mode = 'explore';
@@ -179,10 +179,10 @@ function pause(): void {
 }
 
 button.addEventListener('click', go);
-for (const b of [chapter]) b.addEventListener('click', () => { // salta al capitolo II, con lo stesso avviso se c'è una partita
-  if (saved && !b.dataset.sure) { b.dataset.sure = 'yes'; b.textContent = 'Cancella la partita e vai al capitolo II'; return; }
+for (const [i, b] of chapters.entries()) b.addEventListener('click', () => { // salta a un capitolo, con lo stesso avviso se c'è una partita
+  if (saved && !b.dataset.sure) { b.dataset.sure = 'yes'; b.textContent = `Cancella la partita e vai al capitolo ${['II', 'III'][i]}`; return; }
   saved = null;
-  from = PLACES.findIndex((p) => p.id === 'campo');
+  from = PLACES.findIndex((p) => p.id === (['campo', 'piazza'] as const)[i]);
   go();
   from = 0;
 });

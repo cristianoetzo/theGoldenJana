@@ -9,8 +9,9 @@ import { Baker } from './bake';
 import type { Foe, Who } from './battle';
 import { buildBosco } from './bosco';
 import { buildCorte } from './corte';
+import { buildPiazza, buildSantuario, buildVicoli } from './maschere';
 import { buildCampo, buildGalleria, buildSala } from './miniera';
-import { argia, bat, boar, CANDLES, deep, eater, elder, giant, jana, master, miner, mother, ox, shade, shepherd, sorter, wanderer } from './figures';
+import { argia, bat, bells, boar, CANDLES, deep, eater, elder, freed, giant, governor, jana, masked, master, miner, mother, ox, piper, roper, shade, shepherd, sister, sorter, veiled, visage, wanderer } from './figures';
 import { billboard, pixelTexture, worldX, worldZ, type Scenery } from './kit';
 import { Puppet, PUPPET, type Clip } from './puppet';
 import { buildNuraghe } from './nuraghe';
@@ -23,15 +24,17 @@ import type { Band, World } from './world';
 const EXPLORE = { distance: 372, follow: 0.42 };
 const FIGHT = { distance: 268, pitch: 0.34, aim: 6 };
 /** Schieramento attorno al centro del campo: Atzara a sinistra, i nemici a destra. */
-const HERO_SPOT = { x: -50, z: 3 };
+const HERO_SPOT = { x: -50, z: 3 }, FRIEND_SPOT = { x: -78, z: -14 };
 const FOE_SPOTS: Record<number, [number, number][]> = { 1: [[44, 0]], 2: [[34, 8], [66, -10]], 3: [[30, 10], [56, -12], [80, 8]] };
+/** Sa Caratza e le sue illusioni sono larghe: stanno più distanti. */
+const MASK_SPOTS = [[22, 12], [58, -18], [94, 6]];
 
 export type Tint = 'shade' | 'crystal' | 'gold' | 'blood' | 'bone' | 'wind' | 'leaf' | 'fire';
 const TINTS: Record<Tint, string> = { shade: '#7a55b8', crystal: '#8fe4ff', gold: '#ffc94a', blood: '#ff3a26', bone: '#ece0c4', wind: '#a9e6e0', leaf: '#9fd45a', fire: '#ff7a2a' };
 
 type Kind = FoeKind | Extra;
 /** Come si modella ogni figura; step è il passo della camminata o il battito d'ali. */
-const MODELS: Record<Kind, (step: number) => THREE.Group> = { ombra: shade, sirbone: boar, mangiadora: eater, erchitu: ox, elene: elder, padre: shepherd, gavinu: wanderer, jana, madre: mother, pipistrello: bat, argia, mere: master, suta: deep, gorru: giant, efis: miner, luxia: sorter };
+const MODELS: Record<Kind, (step: number) => THREE.Group> = { ombra: shade, sirbone: boar, mangiadora: eater, erchitu: ox, elene: elder, padre: shepherd, gavinu: wanderer, jana, madre: mother, pipistrello: bat, argia, mere: master, suta: deep, gorru: giant, efis: miner, luxia: sorter, mamuthone: bells, issohadore: roper, guvernadore: governor, caratza: visage, riflesso: visage, bastianu: piper, mascherato: masked, mascherata: veiled, liberato: freed, grazia: sister };
 /** Formati delle figure: pixel per unità del modello e misura di un pixel nel mondo. */
 const CAST: Record<Kind, { size: { width: number; height: number }; foot: number; sink: number; detail: number; pixel: number; top: number }> = {
   ombra: { size: { width: 96, height: 128 }, foot: 18, sink: 14, detail: 1.95, pixel: 0.25, top: 27 },
@@ -50,6 +53,16 @@ const CAST: Record<Kind, { size: { width: number; height: number }; foot: number
   gorru: { size: { width: 380, height: 372 }, foot: 46, sink: 26, detail: 2.2, pixel: 0.36, top: 110 },
   efis: { size: { width: 116, height: 212 }, foot: 20, sink: 10, detail: 2.75, pixel: 0.25, top: 48 },
   luxia: { size: { width: 112, height: 196 }, foot: 18, sink: 9, detail: 2.7, pixel: 0.25, top: 45 },
+  mamuthone: { size: { width: 140, height: 212 }, foot: 24, sink: 12, detail: 2.7, pixel: 0.25, top: 48 },
+  issohadore: { size: { width: 128, height: 214 }, foot: 20, sink: 10, detail: 2.7, pixel: 0.25, top: 48 },
+  guvernadore: { size: { width: 150, height: 250 }, foot: 22, sink: 11, detail: 2.75, pixel: 0.26, top: 62 },
+  caratza: { size: { width: 216, height: 268 }, foot: 20, sink: 8, detail: 2.35, pixel: 0.26, top: 72 },
+  riflesso: { size: { width: 216, height: 268 }, foot: 20, sink: 8, detail: 2.35, pixel: 0.26, top: 72 },
+  bastianu: { size: { width: 112, height: 200 }, foot: 20, sink: 10, detail: 2.75, pixel: 0.25, top: 46 },
+  mascherato: { size: { width: 112, height: 204 }, foot: 20, sink: 10, detail: 2.75, pixel: 0.25, top: 48 },
+  mascherata: { size: { width: 112, height: 196 }, foot: 18, sink: 9, detail: 2.7, pixel: 0.25, top: 45 },
+  liberato: { size: { width: 112, height: 204 }, foot: 20, sink: 10, detail: 2.75, pixel: 0.25, top: 48 },
+  grazia: { size: { width: 112, height: 196 }, foot: 18, sink: 9, detail: 2.7, pixel: 0.25, top: 45 },
 };
 /** Luce di ogni ora: cielo, foschia, luce diffusa (alto e basso) e sole o luna. */
 interface Air { sky: string; fog: string; near: number; up: string; down: string; soft: number; sun: string; power: number; from: [number, number, number]; moon: string }
@@ -61,6 +74,9 @@ const AIRS: Record<Mood, Air> = {
   bosco: { sky: '#0c1a1c', fog: '#16302f', near: 330, up: '#86c4b8', down: '#2f3a2a', soft: 1.35, sun: '#bfeac8', power: 1.9, from: [-90, 240, 110], moon: '#fff6dc' },
   cava: { sky: '#d9a878', fog: '#cf9a72', near: 400, up: '#b8b4dc', down: '#7a5640', soft: 1.5, sun: '#ffcf94', power: 3.9, from: [-215, 170, 120], moon: '#fff6dc' },
   galleria: { sky: '#0e0b10', fog: '#1a1418', near: 330, up: '#8a7a92', down: '#5a3c2a', soft: 1.7, sun: '#ffd0a0', power: 1.7, from: [60, 260, 140], moon: '#fff6dc' },
+  festa: { sky: '#33204a', fog: '#4a2c50', near: 360, up: '#a898e0', down: '#6a4038', soft: 1.5, sun: '#ffb27a', power: 2.2, from: [-190, 170, 140], moon: '#ffe9c0' },
+  vicoli: { sky: '#141a38', fog: '#202a50', near: 320, up: '#8f98cc', down: '#4a4058', soft: 1.5, sun: '#ccd4f4', power: 1.9, from: [150, 230, 120], moon: '#fff6dc' },
+  santuario: { sky: '#160a10', fog: '#26121a', near: 340, up: '#b09098', down: '#5a2e2a', soft: 1.6, sun: '#ffd8b0', power: 1.8, from: [-70, 260, 140], moon: '#fff6dc' },
   abisso: { sky: '#080b18', fog: '#101a30', near: 350, up: '#8f9cc0', down: '#3a3044', soft: 1.4, sun: '#dde4f4', power: 1.9, from: [-80, 250, 130], moon: '#fff6dc' },
 };
 const mixAir = (a: Air, b: Air, k: number): Air => {
@@ -68,10 +84,10 @@ const mixAir = (a: Air, b: Air, k: number): Air => {
   return { sky: tint(a.sky, b.sky), fog: tint(a.fog, b.fog), near: n(a.near, b.near), up: tint(a.up, b.up), down: tint(a.down, b.down), soft: n(a.soft, b.soft), sun: tint(a.sun, b.sun), moon: tint(a.moon, b.moon), power: n(a.power, b.power), from: a.from.map((v, i) => n(v, b.from[i])) as Air['from'] };
 };
 /** Ritaglio del volto: larghezza e inizio dall'alto in parti dell'immagine, direzione e spostamento dal centro. */
-const FACES: Record<Kind, [wide: number, from: number, turn: number, aside?: number]> = { ombra: [0.7, 0.12, 0], sirbone: [0.56, 0.22, 0, -0.12], mangiadora: [0.4, 0.13, 0], erchitu: [0.42, 0.2, 0, -0.11], elene: [0.56, 0.06, 0], padre: [0.56, 0.03, 0], gavinu: [0.56, 0.03, 0], jana: [0.56, 0.05, 0], madre: [0.52, 0.05, 0], pipistrello: [0.42, 0.16, 0], argia: [0.52, 0.3, 0], mere: [0.44, 0.03, 0], suta: [0.42, 0.24, 0], gorru: [0.3, 0.04, 0], efis: [0.56, 0.05, 0], luxia: [0.56, 0.05, 0] };
+const FACES: Record<Kind, [wide: number, from: number, turn: number, aside?: number]> = { ombra: [0.7, 0.12, 0], sirbone: [0.56, 0.22, 0, -0.12], mangiadora: [0.4, 0.13, 0], erchitu: [0.42, 0.2, 0, -0.11], elene: [0.56, 0.06, 0], padre: [0.56, 0.03, 0], gavinu: [0.56, 0.03, 0], jana: [0.56, 0.05, 0], madre: [0.52, 0.05, 0], pipistrello: [0.42, 0.16, 0], argia: [0.52, 0.3, 0], mere: [0.44, 0.03, 0], suta: [0.42, 0.24, 0], gorru: [0.3, 0.04, 0], efis: [0.56, 0.05, 0], luxia: [0.56, 0.05, 0], mamuthone: [0.5, 0.07, 0], issohadore: [0.5, 0.05, 0], guvernadore: [0.5, 0.1, 0], caratza: [0.62, 0.2, 0], riflesso: [0.62, 0.2, 0], bastianu: [0.56, 0.03, 0], mascherato: [0.56, 0.03, 0], mascherata: [0.52, 0.05, 0], liberato: [0.56, 0.03, 0], grazia: [0.52, 0.05, 0] };
 const DIRECTIONS = 8, FLIGHT = 9;
 const HERO_PIXEL = 0.236;
-const FLIES = new Set<Kind>(['ombra', 'pipistrello']);
+const FLIES = new Set<Kind>(['ombra', 'pipistrello', 'caratza', 'riflesso']);
 
 const quadVertex = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 /** Sfoca ciò che è lontano dal piano a fuoco. Due passate, orizzontale e verticale. */
@@ -152,7 +168,7 @@ export class Stage {
   private soft = new THREE.HemisphereLight();
   private air = AIRS.tramonto;
   private change: { from: Air; to: Air; at: number; ms: number } | null = null;
-  private toBake: [FoeKind, string, number][] = [];
+  private toBake: [Kind, string, number][] = [];
   readonly puppet: Puppet;
   private hero: Board;
   private bands = new Map<Band, Board>();
@@ -165,6 +181,13 @@ export class Stage {
   private aura = 0;
   private charging = -1;
   private stone = false;
+  /** Bastianu, quando cammina con Atzara: segue i suoi passi, e in battaglia suona alle sue spalle. */
+  private friend: Board | null = null;
+  private friendAt = new THREE.Vector3();
+  private friendAim = -Math.PI / 2;
+  private friendPhase = 0;
+  private playing = 0;
+  private steps: Point[] = [];
   private rope: THREE.Vector3 | null = null;
   private trail: THREE.Vector3[] = [];
   /** Secondi dall'inizio della frustata e chi la riceve. */
@@ -206,7 +229,8 @@ export class Stage {
       for (const wing of ['0', '1']) this.toBake.push(['ombra', wing, d]);
       for (const step of ['0', '1', '2', '3', '4']) this.toBake.push(['argia', step, d]);
       for (const wing of ['0', '1']) this.toBake.push(['pipistrello', wing, d]);
-      for (const kind of ['mangiadora', 'mere', 'suta'] as const) this.toBake.push([kind, '0', d]);
+      for (const step of ['0', '1', '2', '3', '4']) this.toBake.push(['mamuthone', step, d], ['issohadore', step, d], ['bastianu', step, d]);
+      for (const kind of ['mangiadora', 'mere', 'suta', 'guvernadore'] as const) this.toBake.push([kind, '0', d]);
     }
 
     this.scene.background = new THREE.Color();
@@ -221,7 +245,7 @@ export class Stage {
     this.scene.add(sun, sun.target, this.soft, this.glow);
     this.breathe(this.air);
 
-    this.places = { villaggio: buildCorte(), vigna: buildVigna(), nuraghe: buildNuraghe(), bosco: buildBosco(), campo: buildCampo(), galleria: buildGalleria(), sala: buildSala() };
+    this.places = { villaggio: buildCorte(), vigna: buildVigna(), nuraghe: buildNuraghe(), bosco: buildBosco(), campo: buildCampo(), galleria: buildGalleria(), sala: buildSala(), piazza: buildPiazza(), vicoli: buildVicoli(), santuario: buildSantuario() };
     this.scenery = this.places.villaggio;
     for (const p of Object.values(this.places)) this.scene.add(p.group);
 
@@ -326,9 +350,10 @@ export class Stage {
     this.effects.push({ kind, at: kind === 'break' ? p.setY(18) : p, time: 0, span: kind === 'break' ? 0.6 : 0.9, power: 1 });
   }
   /** La frana si sbriciola. */
-  crumble(at: Point): void {
+  crumble(at: Point, song = false): void {
     const p = new THREE.Vector3(worldX(at.x), 14, worldZ(at.y) + 8);
-    this.sparkle(p, 'bone', 90); this.sparkle(p, 'gold', 40);
+    this.sparkle(p, song ? 'gold' : 'bone', 90); this.sparkle(p, song ? 'wind' : 'gold', 40);
+    if (song) { this.effects.push({ kind: 'luce', at: p.setY(0), time: 0, span: 0.9, power: 1 }); return; }
     this.effects.push({ kind: 'break', at: p, time: 0, span: 0.6, power: 1 });
     this.shake(7);
   }
@@ -513,7 +538,7 @@ export class Stage {
     this.charging = -1;
     for (const b of this.bands.values()) b.visible = false;
     this.fighters = foes.map((state, i) => {
-      const [x, z] = FOE_SPOTS[foes.length][i];
+      const [x, z] = foes.some((o) => o.fake) ? MASK_SPOTS[i] : FOE_SPOTS[foes.length][i];
       return { board: this.board(state.kind), kind: state.kind, home: new THREE.Vector3(cx + x, 0, cz + z), lunge: 0, shake: 0, flash: 0, fade: 1, state, phase: i * 1.7 };
     });
     this.cut(f);
@@ -537,6 +562,7 @@ export class Stage {
   private point(who: Who, where: 'foot' | 'chest' | 'top'): THREE.Vector3 {
     const k = { foot: 0, chest: 0.5, top: 1.08 }[where];
     if (who === 'hero') return this.heroAt.clone().setY(48 * k);
+    if (who === 'bastianu') return this.friendAt.clone().setY(46 * k);
     const f = this.fighters[who];
     return f.home.clone().setY(CAST[f.kind].top * k + (FLIES.has(f.kind) && where !== 'foot' ? FLIGHT * 0.6 : 0));
   }
@@ -564,6 +590,13 @@ export class Stage {
   /** Mirto: tutta la scena si sfoca e ondeggia. */
   setHaze(on: boolean): void { this.hazy = on; }
   setCharging(who: number): void { this.charging = who; }
+  /** Bastianu suona: le note volano verso un nemico o verso Atzara. */
+  friendPlay(to: Who): void {
+    this.playing = 0.9;
+    this.flight = { from: this.point('bastianu', 'chest'), to: this.point(to, 'chest'), at: 0, ms: 620, gold: true };
+  }
+  /** Un'illusione torna a farsi vedere. */
+  foeReturn(i: number): void { this.fighters[i].fade = 1; this.burst(i, 'shade', 40); }
   foeLunge(i: number): void { this.fighters[i].lunge = 1; }
   foeHurt(i: number, strong: boolean): void { const f = this.fighters[i]; f.shake = strong ? 0.45 : 0.28; f.flash = 0.1; }
   effect(kind: Effect['kind'], who: Who, power = 0): void {
@@ -670,6 +703,34 @@ export class Stage {
     }
   }
 
+  private drawFriend(world: World, dt: number): void {
+    const here = world.hero.friends.includes('bastianu') && !this.actors.has('bastianu') && this.heroShown && !this.reel && this.place === world.place;
+    if (!here) { if (this.friend) this.friend.visible = false; this.steps = []; return; }
+    const board = this.friend ??= this.board('bastianu'), before = this.friendAt.clone();
+    board.visible = true;
+    this.friendPhase += dt; this.playing -= dt;
+    if (this.fight) {
+      const f = this.place.field;
+      this.friendAt.set(worldX(f.x) + FRIEND_SPOT.x, 0, worldZ(f.y) + FRIEND_SPOT.z);
+      this.pose(board, 'bastianu', 0.5, this.friendPhase, false);
+    } else {
+      const p = world.player, last = this.steps.at(-1);
+      if (!last) this.steps = [{ x: p.x - 16, y: p.y + 6 }];
+      else if (Math.hypot(p.x - last.x, p.y - last.y) > 60) this.steps = [{ x: p.x - 16, y: p.y + 6 }]; // un salto: non si attraversa la stanza
+      else if (Math.hypot(p.x - last.x, p.y - last.y) > 2) this.steps.push({ x: p.x, y: p.y });
+      if (this.steps.length > 11) this.steps.shift();
+      const goal = new THREE.Vector3(worldX(this.steps[0].x - Math.max(0, 15 - Math.abs(p.x - this.steps[0].x))), 0, worldZ(this.steps[0].y)); // mai proprio davanti o dietro di lei
+      if (this.steps.length === 1) this.friendAt.copy(goal); else this.friendAt.lerp(goal, 1 - Math.exp(-dt * 7));
+      const d = this.friendAt.clone().sub(before), moving = d.length() > dt * 9 && this.steps.length > 1;
+      if (moving) this.friendAim = Math.atan2(d.z, d.x);
+      this.pose(board, 'bastianu', this.friendAim, this.friendPhase, moving);
+    }
+    const beat = this.playing > 0 ? Math.abs(Math.sin(this.playing * 14)) : 0;
+    board.position.copy(this.friendAt).setY(beat * 3);
+    board.scale.set(1, 1 + Math.sin(this.friendPhase * 2.4) * 0.008 - beat * 0.03, 1);
+    for (let i = 0; beat && i < 10; i++) { const k = (i / 10 + this.time * 1.3) % 1, a = i * 2.4 + this.time * 3; this.cube(this.friendAt.x + 5 + Math.cos(a) * 9, 28 + k * 26, this.friendAt.z + 4, 1.7 * (1 - k), i % 2 ? '#ffd86a' : '#7af0d0', 2.2); }
+  }
+
   private drawFighter(f: Fighter, i: number, dt: number): void {
     const { board, state } = f, fallen = state.hp <= 0 && f.fade < 1;
     f.phase += dt; f.shake -= dt; f.flash -= dt;
@@ -683,7 +744,7 @@ export class Stage {
     if (fallen) { board.scale.multiplyScalar(Math.max(0.01, f.fade)); f.fade -= dt * 2.4; }
     board.visible = f.fade > 0.02;
     board.material.emissive.set(f.flash > 0 ? '#ffffff' : this.charging === i ? '#7a2400' : '#000000');
-    if (f.kind === 'mangiadora' && !down && !fallen) this.stolen(board.position);
+    if ((f.kind === 'mangiadora' || f.kind === 'caratza' || f.kind === 'riflesso') && !down && !fallen) this.stolen(board.position);
     if (f.kind === 'erchitu' && !down && !fallen) this.candles(board, this.charging === i ? 2.2 : 1);
     if (f.flash <= 0 && this.charging === i) for (let n = 0; n < 40; n++) {
       const t = (n * 0.137 + this.time * 1.1) % 1, a = n * 2.4 - this.time * 3;
@@ -714,9 +775,10 @@ export class Stage {
       this.pose(board, kind, b.aim, b.phase, Math.hypot(b.vx, b.vy) > 4);
       board.position.set(worldX(b.x), FLIES.has(kind) ? FLIGHT + Math.sin(b.phase * 5) * 1.6 : 0, worldZ(b.y));
       if (kind === 'erchitu') this.candles(board, 1);
-      if (kind === 'mangiadora') this.stolen(board.position);
+      if (kind === 'mangiadora' || kind === 'caratza') this.stolen(board.position);
       if (b.chasing) for (const y of [0, 2.4, 3.4, 4.4]) this.cube(board.position.x, board.position.y + CAST[kind].top + 3 + y, board.position.z, 1.2, '#ff3a26', 2.2);
     }
+    this.drawFriend(world, dt);
     this.drawActors(dt);
     for (const [x, y, z, s] of this.scenery.fires) this.flame(x, y, z, s * 3.2, 26);
     this.fighters.forEach((f, i) => this.drawFighter(f, i, dt));
@@ -728,6 +790,12 @@ export class Stage {
     if (world.open && (!world.place.rubble || world.broken) && here) for (let i = 0; i < 34; i++) { // lucciole d'oro che indicano il varco
       const k = (i / 34 + this.time * 0.35) % 1, a = i * 2.4 + this.time * 0.8;
       this.cube(worldX(exit.x) + Math.cos(a) * 11, 1 + k * 26, worldZ(exit.y) + Math.sin(a) * 5, 1.5 * (1 - k), '#ffc94a', 2.4);
+    }
+    const { velo } = this.scenery.props;
+    if (velo && this.place === world.place) {
+      velo.visible = !world.broken;
+      const awake = world.hero.songs.includes('verita'), { canto, spenta } = this.scenery.props;
+      if (!this.reel) { canto.visible = awake; spenta.visible = !awake; }
     }
     const { frana, catena, rotta } = this.scenery.props, { echo, rubble } = this.place;
     if (frana && this.place === world.place) frana.visible = !world.broken;

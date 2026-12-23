@@ -2,7 +2,7 @@
 
 JRPG in pixel art per browser, ambientato in una Sardegna di leggenda. La storia è di Cristiano: una pastora di 17 anni che non crede alle leggende parte per risvegliare i Sette Canti della Terra.
 
-**Stato:** si giocano il prologo e i primi due capitoli, "Il bosco che dimentica" e "Le miniere dei giganti", in sette luoghi: Arcu de Luna, le vigne, il nuraghe sotto la luna rossa, il bosco dei lecci, il campo dei minatori, le gallerie abbandonate e la sala di Gorru. Si esplora in tempo reale e si combatte a turni. Lo stile è l'HD-2D: figure in pixel dentro una scena 3D, con ombre, sfocatura tilt-shift e Bloom.
+**Stato:** si giocano il prologo e i primi tre capitoli, "Il bosco che dimentica", "Le miniere dei giganti" e "La città delle maschere", in dieci luoghi: Arcu de Luna, le vigne, il nuraghe sotto la luna rossa, il bosco dei lecci, il campo dei minatori, le gallerie abbandonate, la sala di Gorru, la piazza delle maschere, i vicoli e il santuario sotto la città. Si esplora in tempo reale e si combatte a turni. Lo stile è l'HD-2D: figure in pixel dentro una scena 3D, con ombre, sfocatura tilt-shift e Bloom.
 
 ## La storia
 
@@ -13,6 +13,8 @@ Alla fine del primo capitolo Atzara sceglie se restituirle il ricordo di chi era
 Per collegare le scene il gioco aggiunge alla trama la traversata delle vigne, l'eco della madre nel bosco e l'incontro con Su Erchitu, il bue della tradizione che [muggisce tre volte](https://www.unionesarda.it/bella-sardegna/le-notti-maledette-de-su-erchitu-l67xc01g) e si libera [spegnendo d'un soffio le candele sulle corna](https://en.wikipedia.org/wiki/Erchitu).
 
 Nel secondo capitolo una comunità di minatori scava per un padrone misterioso, Su Mere, che vuole spezzare le catene del gigante Gorru. Atzara decide di chi fidarsi, poi scopre che cosa tengono chiuso davvero quelle catene. Qui il gioco aggiunge alla trama Luxia ed Efis, la vera natura di Su Mere, Sa Cosa de Suta e le creature delle gallerie: l'argia di cristallo nasce da [s'argia](https://www.unionesarda.it/bella-sardegna/sargia-il-morso-invisibile-che-danza-con-il-demonio-mim83ldn), il ragno della tradizione.
+
+Nel terzo capitolo Atzara arriva in una città dove nessuno mostra il volto. Il governatore toglie le emozioni agli abitanti con uno specchio, e ogni anno sceglie un custode che non torna più. Nei vicoli Atzara incontra Bastianu, ricercato per una canzone proibita, e insieme scendono nel santuario delle Janas su cui è costruita la città. Qui il gioco aggiunge alla trama Grazia, la sorella di Bastianu, Sa Caratza, la maschera che comanda il governatore, e una scelta sul dolore di Atzara per il padre. Le guardie riprendono le maschere di Mamoiada, [Mamuthones e Issohadores](https://www.sardegnacultura.it/en/articles/carnevale-di-mamoiada).
 
 ## Come si gioca
 
@@ -25,8 +27,9 @@ Tocca un nemico per affrontarlo. Ogni nemico ha uno scudo e due punti deboli nas
 - **Zirogna:** l'arma di Atzara è la frusta di nerbo di bue. Il colpo base non costa filo, e ogni punto Boost aggiunge una frustata.
 - **Mirto:** ridà filo, ma dà alla testa: lo schermo si sfoca per due turni di Atzara. Se lo beve dalla bisaccia, i due turni cominciano con lo scontro successivo.
 - **Memoria di Atzara:** i ricordi stanno nella bisaccia e ognuno la rafforza. Le scelte della storia ne aggiungono o ne tolgono.
-- **Canti:** ogni santuario ne risveglia uno. Il Canto della Memoria porta l'Eco del Passato, che mostra ciò che è avvenuto dove brilla una luce verde. Il Canto del Coraggio porta Cuore di Pietra: in battaglia Atzara subisce il 60% di danni in meno per tre giri, e fuori spezza le frane.
-- **Capitolo II:** si può cominciare direttamente da lì, dal pulsante nella schermata iniziale, con Atzara già cresciuta.
+- **Canti:** ogni santuario ne risveglia uno. Il Canto della Memoria porta l'Eco del Passato, che mostra ciò che è avvenuto dove brilla una luce verde. Il Canto del Coraggio porta Cuore di Pietra: in battaglia Atzara subisce il 60% di danni in meno per tre giri, e fuori spezza le frane. Il Canto della Verità porta Occhi della Verità: in battaglia svela i punti deboli e dissolve le illusioni, e fuori apre i passaggi nascosti.
+- **Bastianu:** dal terzo capitolo cammina con Atzara e in battaglia ha un turno suo a ogni giro. Suona dalle retrovie, quindi non viene colpito: può togliere uno scudo, ridare vita ad Atzara o darle un punto Boost.
+- **Capitoli II e III:** si può cominciare direttamente da lì, dai pulsanti nella schermata iniziale, con Atzara già cresciuta.
 - **Salvataggio:** la partita si salva da sola nel browser dopo scontri, forzieri, bisaccia e pause. Resta su quel browser e quel dispositivo.
 - **Ordine dei turni:** è in alto a sinistra, con il giro successivo dopo "poi".
 
@@ -67,5 +70,5 @@ I numeri che cambiano la sensazione del gioco (abilità, nemici, scudi, luoghi) 
 - `src/scene.ts`: il regista che le recita e permette di saltarle.
 - `src/puppet.ts`: Atzara. Le sue otto viste in `src/assets` si piegano a ogni fotogramma; in battaglia il braccio si stacca.
 - `src/stage.ts`: disegna tutto con three.js (luci, ombre, sfocatura, telecamera).
-- `src/corte.ts` (il villaggio), `src/vigna.ts`, `src/nuraghe.ts`, `src/bosco.ts`, `src/miniera.ts` (i tre luoghi del capitolo II) e `src/kit.ts`: i luoghi e i pezzi con cui sono costruiti.
+- `src/corte.ts` (il villaggio), `src/vigna.ts`, `src/nuraghe.ts`, `src/bosco.ts`, `src/miniera.ts` (i tre luoghi del capitolo II), `src/maschere.ts` (i tre del capitolo III) e `src/kit.ts`: i luoghi e i pezzi con cui sono costruiti.
 - `src/figures.ts` e `src/bake.ts`: nemici e personaggi, modellati in 3D e ridotti a pixel art.

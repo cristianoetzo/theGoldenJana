@@ -13,7 +13,8 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; justify-
 h1 { margin: 0; font-size: clamp(26px, 9cqw, 110px); line-height: .9; font-weight: 400; color: var(--gold); text-shadow: 0 .5cqw 0 #140f16; }
 #panel p { margin: 0; max-width: 34em; text-shadow: 0 2px 0 #140f16; font-size: max(17px, 2.7cqw); }
 #panel button { display: grid; place-items: center; min-height: max(44px, 5.6cqw); padding: 0 1.4em; border: 0; background: var(--red); color: #fff; font: 400 max(22px, 3.4cqw)/1.2 'Jersey 10', monospace; cursor: pointer; }
-#panel #panel-fresh, #panel #panel-chapter { min-height: 44px; border: max(1px, .16cqw) solid #6b4a2c; background: #1d1713d8; font-size: max(17px, 2.3cqw); }
+#panel-chapters { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+#panel #panel-fresh, #panel #panel-chapter, #panel #panel-chapter-3 { min-height: 44px; border: max(1px, .16cqw) solid #6b4a2c; background: #1d1713d8; font-size: max(17px, 2.3cqw); }
 #panel button:hover { background: #dc2c1e; }
 button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 #keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 28px; margin: 0; }
