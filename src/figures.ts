@@ -472,3 +472,131 @@ export function rosa(step: number): THREE.Group {
   all.add(limb([-11, 37, 5], [-11, 27, 8], 0.6, 0.6, '#8a6a3a'), surface((u, v) => { const a = u * Math.PI * 2, r = 4 + v * 2.4; return [-11 + Math.sin(a) * r, 19 + v * 7, 9 + Math.cos(a) * r]; }, (u, v) => (Math.sin(u * 50) * Math.sin(v * 16) > 0 ? '#c89a52' : '#96703a'), 30, 10), ball([-11, 26, 9], [6, 2.6, 6], (u) => (Math.sin(u * 40) > 0 ? '#f3ead8' : '#c8442a'), 24));
   return all;
 }
+
+// ---- capitolo V: l'isola senza vento ----
+
+/** Una pupia de filu: una bambola di lana grande come una persona, mossa da fili che salgono nel nulla. */
+export function pupia(step: number): THREE.Group {
+  const all = new THREE.Group(), sway = step ? 1 : -1;
+  const wool: Paint = (u, v, p) => { const w = Math.sin(v * 58 + u * 7); return Math.sin(p.x * 2.1 + p.y * 1.3) * Math.sin(p.y * 0.9 - p.z) > 0.8 ? '#a8323a' : w > 0.55 ? '#fff8e6' : w < -0.6 ? '#a8977c' : '#dccdae'; };
+  all.add(surface((u, v) => { const a = u * Math.PI * 2, r = 5.4 + v ** 0.8 * 8.4 + Math.sin(a * 9) * 0.8 * v; return [Math.sin(a) * r + sway * v * 2.4, 34 - v * (22 + Math.sin(a * 6 + sway) * 3 * v), Math.cos(a) * r * 0.85]; }, (u, v) => (v > 0.88 ? '#6a1f2c' : v > 0.6 && v < 0.68 ? '#ffd06a' : Math.sin(u * 76) > 0.35 ? '#c23a44' : '#982a38'), 80, 26)); // la gonnella rossa
+  all.add(ball([0, 39, 0], [6.6, 8.6, 5.6], wool, 40), limb([0, 33, 0], [0, 34.6, 0], 6.4, 6.4, '#ffd06a'), ball([sway, 54, 1], [8.2, 8.6, 7.4], wool, 46));
+  all.add(limb([-4, 38, 5], [3, 44, 4.6], 0.5, 0.5, '#6a1f2c'), limb([-3, 43, 5], [3, 37.6, 5], 0.5, 0.5, '#6a1f2c')); // la cucitura sul petto
+  const x0 = sway;
+  all.add(ball([x0 - 3.1, 55, 7.6], [2.1, 2.1, 1], (_u, _v, p) => (Math.hypot(p.x - x0 + 3.1, p.y - 55) < 0.7 ? '#fff2c0' : '#1c1420'), 18), ball([x0 + 3.1, 55, 7.6], [1.7, 1.7, 1], (_u, _v, p) => (Math.hypot(p.x - x0 - 3.1, p.y - 55) < 0.6 ? '#fff2c0' : '#2f4a6a'), 18)); // due bottoni diversi
+  for (let i = 0; i < 5; i++) all.add(limb([x0 - 3 + i * 1.5, 50.8 - Math.sin(i / 4 * Math.PI) * 0.9, 7.8], [x0 - 3 + i * 1.5, 49.2 - Math.sin(i / 4 * Math.PI) * 0.9, 7.6], 0.32, 0.32, '#6a1f2c')); // la bocca cucita
+  for (let i = 0; i < 16; i++) { const a = -2.5 + i / 15 * 5; all.add(limb([x0 + Math.sin(a) * 5, 60.6 + Math.cos(a), -1], [x0 + Math.sin(a) * 9.6, 49 + Math.cos(i * 2) * 3, -2 - Math.cos(a) * 3], 1.5, 0.7, i % 2 ? '#7a4a2a' : '#96602f')); } // capelli di lana
+  for (const s of [-1, 1]) {
+    const up = s * sway > 0 ? 7 : 0, hand: V3 = [s * 17, 41 + up, 7];
+    all.add(limb([s * 6, 45, 0], [s * 12.6, 38 + up * 0.5, 3], 3, 2.6, wool), limb([s * 12.6, 38 + up * 0.5, 3], hand, 2.6, 2.1, wool), ball(hand, [2.7, 2.7, 2.7], '#fff8e6', 16));
+    for (let i = -1; i <= 1; i++) all.add(limb(hand, [s * (20 + i), 33 + up + Math.abs(i) * 2, 9 + i * 2], 0.7, 0.3, '#dccdae'));
+    all.add(limb([s * 4 + sway, 15, 0], [s * 4.6 + sway * 2.6, 3, 1 + s * sway], 2.2, 1.7, wool), ball([s * 4.8 + sway * 2.8, 2.4, 2.4 + s * sway], [2.3, 1.7, 3.2], '#3a2430', 14));
+    all.add(limb(hand, [s * 13, 88, -2], 0.36, 0.36, '#fff2c0', true));
+  }
+  all.add(limb([x0, 62, 0], [0, 88, -2], 0.42, 0.42, '#fff2c0', true));
+  return all;
+}
+
+/** Càvuru de relitu: un granchio che ha preso per guscio la chiglia di una barca, con il filo annodato addosso. */
+export function crab(step: number): THREE.Group {
+  const all = new THREE.Group(), swing = stride(step);
+  const shell: Paint = (_u, _v, p) => (Math.sin(p.x * 1.9 + p.y) * Math.sin(p.z * 1.7 + p.y * 2.1) > 0.72 ? '#ffb27a' : p.y < 13 ? '#a8472e' : Math.sin(p.x * 0.8) > 0.8 ? '#e87a46' : '#c85a36');
+  const plank: Paint = (u, v, p) => (Math.sin(p.y * 1.55) > 0.86 ? '#2c2a30' : p.y > 33 && p.y < 37 ? '#e8dcc0' : Math.sin(u * 40 + p.x) * Math.sin(v * 31) > 0.72 ? '#6f8f7a' : Math.sin(p.x * 0.5 + p.y) > 0.5 ? '#3f7a94' : '#2f6480');
+  all.add(ball([0, 16, 2], [20, 8.4, 14], shell, 44));
+  all.add(surface((u, v) => { const a = u * Math.PI * 2, b = v * Math.PI * 0.52, sharp = 1 + Math.abs(Math.sin(a)) ** 6 * 0.22; return [Math.sin(a) * Math.sin(b) * 25 * sharp, 17 + Math.cos(b) * 27, Math.cos(a) * Math.sin(b) * 15 - 3]; }, plank, 80, 44)); // la barca rovesciata
+  all.add(limb([-30, 18, -3], [30, 18, -3], 1.7, 1.7, '#8a5a34'), limb([-20, 40, -3], [20, 40, -3], 1.4, 1.4, '#8a5a34'), limb([8, 40, -4], [15, 63, -8], 1.6, 1.1, '#7a5236')); // un moncone d'albero
+  all.add(surface((u, v) => [15 - u * 15 + v * 2, 61 - u * 8 - v * (12 + Math.sin(u * 9) * 3), -8 + Math.sin(u * 8 + v * 4) * 1.6], (u) => (Math.sin(u * 20) > 0 ? '#e8dcc0' : '#c25040'), 24, 16)); // uno straccio di vela
+  for (const s of [-1, 1]) {
+    all.add(limb([s * 5, 20, 14], [s * 6, 27.5, 18], 1.1, 0.9, '#e87a46'), ball([s * 6, 28.6, 18.4], [2.5, 2.5, 2.5], (_u, _v, p) => (Math.hypot(p.x - s * 6, p.y - 28.4) < 1.1 && p.z > 18.4 ? '#1a1016' : '#fff0b0'), 20));
+    for (let i = 0; i < 3; i++) { const z = 7 - i * 8, k = swing * (i % 2 ? 1 : -1) * s * 2.6; all.add(limb([s * 17, 15, z], [s * 30, 21 + k, z + k], 2.6, 2.1, shell), limb([s * 30, 21 + k, z + k], [s * 36.5, 1, z + 2 + k * 1.5], 2.1, 0.6, '#a8472e')); }
+    const big = s > 0 ? 1.32 : 1, y = 21 + swing * s * 2;
+    all.add(limb([s * 16, 17, 10], [s * 27, y, 18], 3.4, 3, shell), ball([s * 29, y + 3, 22], [6 * big, 7.6 * big, 4.8 * big], shell, 30));
+    all.add(limb([s * 31, y + 7 * big, 22], [s * 26, y + 18 * big, 24], 3.2 * big, 0.6, '#e87a46'), limb([s * 25.6, y + 5 * big, 23], [s * 21.4, y + 15 * big, 25], 2.4 * big, 0.5, '#ffd0a0'));
+  }
+  for (let i = 0; i < 9; i++) { const a = i * 0.7; all.add(limb([Math.sin(a) * 24, 23 + (i % 4) * 4, 11 * Math.abs(Math.cos(a)) - 1], [Math.sin(a + 2.1) * 21, 30 - (i % 3) * 5, 13 * Math.abs(Math.cos(a + 2.1)) + 1], 0.42, 0.42, '#fff2c0', true)); }
+  return all;
+}
+
+/** Sa Filonzana: la vecchia di Ottana, gobba e vestita di nero, con la maschera di legno, il fuso e le forbici. */
+export function spinner(): THREE.Group {
+  const all = new THREE.Group(), top = new THREE.Group(), thread = '#fff2c0';
+  const cloth: Paint = (u, v) => (v > 0.95 ? '#c9a24a' : v > 0.89 ? '#5a1f34' : Math.sin(u * 96) > 0.35 ? '#352c42' : '#1c1726');
+  all.add(robe(44, 10.5, 23, 17, cloth), surface((u, v) => { const a = (u - 0.5) * 0.9; return [Math.sin(a) * (9 + v * 8), 42 - v * 33, Math.cos(a) * (9.4 + v * 8.6)]; }, (u, v) => (v > 0.9 ? '#c9a24a' : Math.sin(u * 22) * Math.sin(v * 20) > 0.55 ? '#8f2f45' : '#43324f'), 26, 24)); // il grembiule
+  top.add(ball([0, 12, 0], [13.4, 15, 11], '#211b2c'), ball([0, 21, -8], [12.6, 12, 11], '#262032')); // la gobba
+  top.add(surface((u, v) => { const a = u * Math.PI * 2, r = 6 + v * 14; return [Math.sin(a) * r, 28 - v * (22 + Math.cos(a * 11) * 1.6), Math.cos(a) * r * 0.92 - 1]; }, (u, v) => (v > 0.94 ? '#ffd06a' : v > 0.7 && Math.sin(u * 70) * Math.sin(v * 50) > 0.45 ? '#c2404a' : Math.sin(u * 62) > 0.5 ? '#3d3350' : '#282035'), 80, 26)); // lo scialle
+  top.add(ball([0, 33, 6], [7.4, 9.6, 6], (_u, _v, p) => { // la maschera di pero selvatico
+    const x = Math.abs(p.x), h = p.y - 33;
+    if (Math.hypot((x - 3) / 2, (h - 1.8 + x * 0.14) / 1.05) < 1) return Math.hypot(x - 3, h - 1.5) < 0.75 ? '#fff6c8' : '#0c080e';
+    if (Math.abs(h + 5.4 + x * 0.22) < 0.6 && x < 3.6) return '#120a0e';
+    return Math.sin(h * 2.3 + Math.sin(x * 0.9) * 1.6) > 0.74 ? '#2f1c16' : h > 4.6 ? '#5a3828' : '#7a4c34';
+  }, 56), limb([0, 35, 11], [0, 28.6, 17.4], 1.5, 2, '#5a3828'), limb([0, 26, 10], [0, 22.6, 13.4], 2.6, 1.5, '#6a4230'), ball([3.4, 29.6, 11], [1, 1, 1], '#3a2218', 10));
+  for (const s of [-1, 1]) top.add(limb([s * 1.4, 37.4, 11.4], [s * 5.4, 37.8, 9.4], 1, 0.6, '#d8d4d0'));
+  top.add(hood(34.6, 9.6, 16, (_u, v) => (v > 0.93 ? '#ffd06a' : '#17131f')));
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) top.add(limb([s * (5 + i * 0.7), 40 - i, 8 - i], [s * (8 + i), 20 - i * 3, 9 - i], 0.9, 0.3, i % 2 ? '#a8a4b0' : '#e4e0e6'));
+  top.position.y = 42; top.rotation.x = 0.26;
+  all.add(top);
+  // braccio sinistro: la conocchia con la lana; braccio destro: le forbici
+  all.add(limb([-12, 61, 8], [-22, 51, 15], 5, 4.2, '#282035'), limb([-22, 51, 15], [-21, 56, 24], 3.8, 2.6, '#282035'), ball([-21, 57, 25], [2.8, 2.8, 2.8], '#c4a08a', 16));
+  all.add(limb([-19, 28, 24], [-25, 90, 21], 1.1, 0.9, '#8a5a34'), ball([-25, 84, 21], [6.6, 11, 6.6], (u, v) => (Math.sin(v * 44 + u * 12) > 0.3 ? '#ffffff' : '#d8d0c4'), 36), limb([-24.6, 77, 21], [-24.8, 78.6, 21], 5.6, 5.6, '#c2404a'));
+  all.add(limb([12, 61, 8], [23, 53, 15], 5, 4.2, '#282035'), limb([23, 53, 15], [27, 45, 24], 3.8, 2.6, '#282035'), ball([27, 44, 25], [2.8, 2.8, 2.8], '#c4a08a', 16));
+  for (const s of [-1, 1]) {
+    const ring = (i: number): V3 => { const a = i / 10 * Math.PI * 2; return [27 + s * 3.6 + Math.cos(a) * 3, 39 + Math.sin(a) * 3.6, 27]; };
+    for (let i = 0; i < 10; i++) all.add(limb(ring(i), ring(i + 1), 0.8, 0.8, '#8a94a8', true));
+    all.add(limb([27 + s * 1.6, 42.6, 27], [27 - s * 1, 49, 28], 1.4, 1.7, '#8a94a8', true), limb([27 - s * 1, 49, 28], [27 + s * 8, 76, 30], 2.4, 0.3, '#e6ecf6', true));
+  }
+  // il filo che va dalla conocchia al fuso, e quelli di tutti gli altri
+  all.add(limb([-24, 74, 25], [-6, 45, 27], 0.45, 0.45, thread, true), limb([-6, 45, 27], [-6, 22, 27], 0.4, 0.4, thread, true), limb([-6, 25, 27], [-6, 12, 27], 0.9, 0.9, '#8a5a34'), ball([-6, 19, 27], [3.2, 4.4, 3.2], '#fff8e6', 20), limb([-6, 14, 27], [-6, 13, 27], 4, 4, '#8a5a34'));
+  for (let i = 0; i < 13; i++) { const a = -1.25 + i / 12 * 2.5; all.add(limb([Math.sin(a) * 9, 66 + Math.cos(a) * 6, -10], [Math.sin(a) * 46, 68 + Math.cos(a) * 44, -15], 0.36, 0.28, i % 4 === 1 ? '#ff8a8a' : i % 4 === 3 ? '#9fe8f0' : thread, true)); }
+  return all;
+}
+
+/** Su Telargiu: il telaio che ha imparato a decidere da solo. Nel panno teso si apre un volto. */
+export function loom(): THREE.Group {
+  const all = new THREE.Group();
+  const wood: Paint = (u, v, p) => (Math.sin(p.y * 0.7 + p.x * 0.9 + Math.sin(p.y * 0.2) * 3) > 0.82 ? '#3a2218' : Math.sin(u * 19 + v * 8) > 0.7 ? '#a86a3c' : '#7a4a2a');
+  const beam = (a: V3, b: V3, r: number) => all.add(limb(a, b, r, r, wood));
+  for (const s of [-1, 1]) {
+    beam([s * 31, 2, 0], [s * 28, 100, -2], 4.6); beam([s * 31, 4, -14], [s * 31, 4, 14], 4);
+    all.add(ball([s * 28, 102, -2], [6, 6, 6], (_u, _v, p) => (Math.hypot(p.x - s * 28, p.y - 102) < 2 ? '#fff2c0' : '#8a5230'), 26));
+    const horn: V3[] = [[s * 28, 104, -2], [s * 39, 113, -1], [s * 42, 126, 2]];
+    horn.slice(1).forEach((p, i) => all.add(limb(horn[i], p, 3.4 - i, 2.4 - i * 1.6, i ? '#e8dcc0' : '#8a5230')));
+  }
+  beam([-37, 95, -1], [37, 95, -1], 5); beam([-36, 17, 1], [36, 17, 1], 5); beam([-32, 84, 3], [32, 84, 3], 2);
+  // il panno: rosso e nero come i tappeti sardi, con un volto tessuto
+  all.add(surface((u, v) => [(u - 0.5) * 52, 91 - v * 71, 2 + Math.sin(u * Math.PI) * Math.sin(v * Math.PI) * 11], (_u, _v, p) => {
+    const x = Math.abs(p.x), h = p.y - 58;
+    if (Math.hypot((x - 10.5) / 6.6, (h - 5 + (x - 10.5) * 0.24) / 4.4) < 1) return Math.hypot((x - 10.5) / 2.4, (h - 5) / 3) < 1 ? '#fff6c8' : '#100a14';
+    if (x < 14 && Math.abs(h + 14 + Math.cos(x * 0.16) * 3) < 3.4) return Math.sin(p.x * 1.7) > 0.1 ? '#fff2c0' : '#100a14';
+    if (x < 2.2 && h < 3 && h > -7) return '#ffd06a';
+    if (h > 25 || h < -29 || x > 23.4) return Math.sin(p.x * 1.2) * Math.sin(p.y * 1.2) > 0 ? '#ffd06a' : '#1c1420';
+    const lozenge = (Math.abs(((p.x + 60) % 9) - 4.5) + Math.abs(((p.y + 60) % 9) - 4.5));
+    return lozenge < 1.7 ? '#ffd06a' : lozenge < 3.2 ? '#1f3a4a' : Math.sin(p.y * 2.4) > 0.3 ? '#a8283a' : '#8a1f30';
+  }, 130, 150));
+  for (let i = 0; i < 25; i++) { const x = -26 + i * 2.17; all.add(limb([x, 95, 1], [x, 88, 3], 0.4, 0.4, '#fff2c0', true), limb([x, 20, 3], [x + Math.sin(i * 2.3) * 2.4, 1 + (i * 5) % 8, 7 + (i % 3)], 0.6, 0.3, i % 3 ? '#fff2c0' : '#ff8a8a', true)); } // l'ordito e le frange
+  for (const s of [-1, 1]) { // le braccia: matasse che reggono spola e pettine
+    const arm: V3[] = [[s * 29, 74, 4], [s * 44, 70, 8], [s * 50, 54, 16]];
+    for (let k = 0; k < 3; k++) arm.slice(1).forEach((p, i) => all.add(limb([arm[i][0], arm[i][1] + Math.sin(k * 2) * 1.6, arm[i][2] + Math.cos(k * 2) * 1.6], [p[0], p[1] + Math.sin(k * 2 + 1) * 1.6, p[2] + Math.cos(k * 2 + 1) * 1.6], 2, 1.8, (u, v) => (Math.sin(v * 40 + u * 10) > 0 ? '#fff2c0' : '#c2404a'))));
+    if (s < 0) all.add(limb([-50, 68, 18], [-50, 54, 18], 0.6, 4.4, '#a86a3c'), limb([-50, 54, 18], [-50, 38, 18], 4.4, 0.4, '#c8894f'), ball([-50, 54, 21.6], [2, 4.6, 1.4], '#ff8a8a', 16)); // la spola
+    else { all.add(limb([40, 53, 18], [60, 53, 18], 2.6, 2.6, wood)); for (let i = 0; i < 8; i++) all.add(limb([41 + i * 2.6, 52, 18], [41 + i * 2.6, 36, 19], 0.9, 0.3, '#e6ecf6', true)); } // il pettine
+  }
+  for (let i = 0; i < 12; i++) { const a = -1.2 + i / 11 * 2.4; all.add(limb([Math.sin(a) * 25, 96, -4], [Math.sin(a) * 54, 104 + Math.cos(a) * 26, -9], 0.4, 0.3, i % 3 ? '#fff2c0' : '#9fe8f0', true)); }
+  return all;
+}
+
+/** Mariedda, otto anni, con le trecce e il vestito giallo. */
+const child = lady('#d9982e', '#fff6e0', '#3f7a94', '#4a2c1c', '#ff8a8a', '#dca27c');
+export function girl(step: number): THREE.Group {
+  const all = child(step);
+  for (const s of [-1, 1]) { for (let i = 0; i < 5; i++) all.add(ball([s * (5.8 + i * 0.5), 53 - i * 3, 5 - i * 0.2], [1.8, 1.8, 1.8], i === 4 ? '#c2404a' : '#5a3826', 12)); all.add(ball([s * 2, 57.4, 5.6], [1.15, 1.35, 0.7], '#2a1a14', 12), ball([s * 1.7, 57.9, 6.2], [0.4, 0.4, 0.3], '#ffffff', 8)); }
+  return all;
+}
+
+/** Tziu Barore: maglia a righe, cappello di paglia, barba bianca e una rete in spalla. */
+export function fisher(step: number): THREE.Group {
+  const all = man(step), straw: Paint = (u, v) => (v > 0.36 && v < 0.5 ? '#3f6a8a' : Math.sin(u * 90) * Math.sin(v * 40) > 0.1 ? '#e8c878' : '#c89f4e');
+  all.add(ball([0, 41.4, 0], [9.5, 11, 7.2], (_u, _v, p) => (Math.sin(p.y * 1.5) > 0.1 ? '#f3ead8' : '#2f5a7a'), 40), ball([0, 51, 3], [5.6, 5.4, 4.6], '#e4e0d8'), limb([-1.6, 52.8, 7], [1.6, 52.8, 7], 0.6, 0.6, '#9a5a4a'), ball([0, 63.6, -2], [9.4, 7, 9.4], '#c89f4e', 24));
+  all.add(surface((u, v) => { const a = u * Math.PI * 2, r = v < 0.5 ? Math.sin(v * Math.PI) * 7.6 : 7.6 + (v - 0.5) * 13; return [Math.sin(a) * r, 67.4 - (v < 0.5 ? (1 - Math.cos(v * Math.PI)) * 7 : 7 + (v - 0.5) * 2.2), Math.cos(a) * r - 0.6]; }, straw, 50, 26));
+  for (let i = 0; i < 12; i++) all.add(limb([-12 + (i % 4) * 1.6, 49 - (i % 3), 4 - i * 0.8], [-13 + (i % 5) * 1.4, 24 + (i * 5) % 9, 6 - i], 0.6, 0.5, i % 3 ? '#8aa088' : '#c8b88a')); // la rete
+  for (let i = 0; i < 4; i++) all.add(ball([-13 + i * 2, 25 + (i * 5) % 8, 6.4 - i * 2], [1.6, 1.6, 1.6], '#d8703a', 12));
+  return all;
+}

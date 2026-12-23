@@ -145,7 +145,7 @@ export class World {
     b.vx = d > 1 ? (goal.x - b.x) / d * speed : 0;
     b.vy = d > 1 ? (goal.y - b.y) / d * speed : 0;
     if (d > 1) b.aim = Math.atan2(b.vy, b.vx);
-    move(b, dt, b.foes[0] === 'ombra' || b.foes[0] === 'pipistrello' ? [] : this.solids, ROOM);
+    move(b, dt, (['ombra', 'pipistrello', 'pupia'] as string[]).includes(b.foes[0]) ? [] : this.solids, ROOM);
   }
 
   /** Dopo una vittoria: il gruppo sparisce, Atzara riprende fiato e, se era l'ultimo, si apre il varco. */

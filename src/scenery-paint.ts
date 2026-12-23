@@ -512,3 +512,32 @@ export function soul(seed: number): HTMLCanvasElement {
   p.ellipse('#7fd0d8', 13, 9, 6, 7.4).ellipse('#e6fafa', 13, 9, 5, 6.4).rect('#2f6a80', 10, 8, 2, 2).rect('#2f6a80', 15, 8, 2, 2).rect('#2f6a80', 12, 12, 3, seed % 2 ? 2 : 1);
   return p.toCanvas();
 }
+
+// ---- capitolo V ----
+
+/** Il mare fermo visto da lontano: strisce di luce e nessuna onda. */
+export function stillSea(w: number, h: number, seed: number, tones: string[], glint: string[]): HTMLCanvasElement {
+  const p = new Painter(w, h), r = random(seed);
+  for (let y = 0; y < h; y++) { const k = y / h; for (let x = 0; x < w; x++) p.px(tones[Math.max(0, Math.min(tones.length - 1, Math.floor((k + Math.sin(x / 70 + y / 9 + seed) * 0.07 + r.between(-0.05, 0.05)) * tones.length)))], [x, y]); }
+  for (let i = 0; i < w * h / 260; i++) { const y = r.between(0, h), x = r.between(0, w), n = r.between(3, 16); p.line(r.pick(glint), [x, y], [x + n, y]); }
+  return p.toCanvas();
+}
+
+/** Sabbia chiara; wet è la distanza dall'acqua, negativa dentro. */
+export function sand(seed: number, wet: (x: number, y: number) => number, track: (x: number, y: number) => number = () => 99): HTMLCanvasElement {
+  const { w: W, h: H } = GROUND, p = new Painter(W, H), r = random(seed);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const a = x / 2 - MARGIN.x, b = y / 2 - MARGIN.y, d = wet(a, b) + r.between(-1, 1), ripple = Math.sin(b * 0.9 + Math.sin(a / 15 + seed) * 3 + Math.sin(a / 47) * 5);
+    p.px(d < 0 ? r.pick(['#8fb8b4', '#9cc4bc', '#84aeac']) : d < 3 ? r.pick(['#f4eee0', '#fffaf0']) : d < 13 ? r.pick(['#b09674', '#a68c6c', '#ba9f7c']) : track(a, b) + r.between(-2, 2) < 0 ? r.pick(['#c8ae86', '#bfa47c', '#d0b68e']) : ripple > 0.82 ? r.pick(['#c9b08a', '#d2ba94']) : r.pick(['#e2cda6', '#dcc69e', '#e8d5b0', '#d8c098']), [x, y]);
+  }
+  for (let i = 0; i < 420; i++) { const x = r.between(0, W), y = r.between(0, H); p.px(r.pick(['#fff8ea', '#c88a74', '#a89274', '#8a9a9a']), [x, y], [x + 1, y]); } // conchiglie e sassolini
+  return p.toCanvas();
+}
+
+/** Tela da vela a bande, con i rattoppi. */
+export function sailCloth(seed: number, band: string): HTMLCanvasElement {
+  const p = new Painter(64, 64), r = random(seed), plain = ['#efe6d2', '#e6dcc6', '#f6eedc'];
+  for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) p.px(x % 16 === 0 ? '#c4b698' : Math.floor(x / 16) % 2 ? r.pick([band, band, r.pick(plain)]) : r.pick(plain), [x, y]);
+  for (let i = 0; i < 3; i++) { const x = r.between(6, 48), y = r.between(10, 46); p.rect('#d2b98e', x, y, 9, 8).line('#8a7452', [x, y], [x + 8, y]).line('#8a7452', [x, y + 7], [x + 8, y + 7]); }
+  return p.toCanvas();
+}
