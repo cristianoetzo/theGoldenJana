@@ -1,3 +1,29 @@
 # The Golden Jana
 
-GDR arcade in pixel art per browser, ambientato in Sardegna. Una jana, la fata del folklore sardo, ha una sola notte per riprendersi il suo filo d'oro.
+GDR arcade in pixel art per browser, ambientato in Sardegna. Atzara, una jana del folklore sardo, ha una sola notte per riprendersi il suo filo d'oro.
+
+**Stato:** stanza di prova del combattimento, con cinque ondate di mosche e diavoletti.
+
+## Comandi
+
+| Azione | Tastiera | Gamepad |
+| --- | --- | --- |
+| Muoversi | WASD o frecce | Levetta sinistra o croce |
+| Frustata: colpisce e ricarica il filo | J | X |
+| Lancio: lega un nemico o aggancia una pietra | K | A |
+| Schivata | L | B |
+| Pausa | Esc | Start |
+| Audio | M | |
+
+## Sviluppo
+
+Serve Node.js 22 o successivo.
+
+```sh
+npm install
+npm run dev     # gioco in locale, si aggiorna a ogni modifica
+npm test        # test delle regole di combattimento
+npm run build   # crea dist/index.html, un solo file che contiene tutto
+```
+
+I numeri che cambiano la sensazione del gioco (velocità, portata, tempi, ondate) sono tutti in `src/tuning.ts`.
