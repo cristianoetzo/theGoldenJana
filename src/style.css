@@ -1,0 +1,22 @@
+@import '@fontsource/jersey-10/latin-400.css';
+
+:root { color-scheme: dark; --night: #1d1713; --ink: #f6f4ee; --gold: #ffc94a; --red: #c9261a; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--night); color: var(--ink); font: 20px/1.3 'Jersey 10', monospace; }
+main { display: grid; gap: 16px; justify-items: center; align-content: center; min-height: 100vh; padding: 16px; }
+#stage { position: relative; width: min(100%, 1280px, calc((100vh - 120px) * 16 / 9)); aspect-ratio: 16 / 9; container-type: inline-size; background: #0c100b; }
+#game, #game canvas { width: 100%; height: 100%; display: block; }
+#hud { position: absolute; top: 1.6cqw; left: 1.6cqw; width: 18cqw; image-rendering: pixelated; }
+#wave { position: absolute; top: 1.2cqw; right: 2cqw; margin: 0; font-size: max(15px, 2.8cqw); text-shadow: 0 2px 0 #140f16; }
+#panel { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 1.6cqw; padding: 4cqw; text-align: center; background: rgb(20 14 12 / .62); }
+#panel[hidden] { display: none; }
+h1 { margin: 0; font-size: clamp(26px, 9cqw, 110px); line-height: .9; font-weight: 400; color: var(--gold); text-shadow: 0 .5cqw 0 #140f16; }
+#panel p { margin: 0; max-width: 34em; text-shadow: 0 2px 0 #140f16; font-size: max(17px, 2.7cqw); }
+button { min-height: 44px; padding: .4em 1.4em; border: 0; background: var(--red); color: #fff; font: 400 max(22px, 3.4cqw)/1.2 'Jersey 10', monospace; cursor: pointer; }
+button:hover { background: #dc2c1e; }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+#keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 28px; margin: 0; }
+#keys div { display: flex; gap: 8px; }
+dt { color: var(--gold); }
+dd { margin: 0; }
+#portrait { width: auto; height: 19cqw; image-rendering: pixelated; }

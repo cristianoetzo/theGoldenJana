@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>The Golden Jana</title>
+<meta name="claude:search" content="Stanza di prova del combattimento di The Golden Jana, un GDR arcade in pixel art ambientato in Sardegna. Si guida Atzara, una jana in abito tradizionale, che frusta, lega e schiva mosche e diavoletti con un filo d'oro. Gioco d'azione in stile HD-2D: figure in pixel in una scena 3D al tramonto, da tastiera o gamepad.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+<main>
+  <div id="stage">
+    <div id="game"></div>
+    <canvas id="hud" width="114" height="32" aria-hidden="true"></canvas>
+    <p id="wave" aria-live="polite"></p>
+    <section id="panel">
+      <canvas id="portrait" width="48" height="62" role="img" aria-label="Atzara, la jana, con il copricapo bianco e la gonna nera bordata di verde"></canvas>
+      <h1 id="panel-title">The Golden Jana</h1>
+      <p id="panel-text">Atzara contro cinque ondate, con tre cuori e un filo d'oro.</p>
+      <button id="panel-button" type="button">Gioca</button>
+      <p id="panel-hint">Servono una tastiera o un gamepad.</p>
+    </section>
+  </div>
+  <dl id="keys">
+    <div><dt>WASD o frecce</dt><dd>Muoversi</dd></div>
+    <div><dt>J</dt><dd>Frustata, ricarica il filo</dd></div>
+    <div><dt>K</dt><dd>Lancio: lega o aggancia le pietre</dd></div>
+    <div><dt>L</dt><dd>Schivata</dd></div>
+    <div><dt>V</dt><dd>Inquadratura</dd></div>
+    <div><dt>Esc</dt><dd>Pausa</dd></div>
+    <div><dt>M</dt><dd>Audio</dd></div>
+  </dl>
+</main>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
