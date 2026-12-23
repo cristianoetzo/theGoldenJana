@@ -246,7 +246,10 @@ export class Stage {
 
   /** Icona quadrata per l'ordine dei turni. */
   face(who: 'hero' | FoeKind): HTMLCanvasElement {
-    if (who === 'hero') return this.puppet.snapshot(60, 12, 54, 54);
+    if (who === 'hero') { // di profilo, anche se un attimo prima dava le spalle
+      for (let i = 0; i < 10; i++) this.puppet.update(0.05, 'right', false);
+      return this.puppet.snapshot(60, 12, 54, 54);
+    }
     const { size } = CAST[who], c = document.createElement('canvas'), image = this.frame(who, '0', who === 'fly' ? 7 : 0).image as HTMLCanvasElement;
     const side = Math.round(size.width * (who === 'fly' ? 0.86 : 0.62)), top = who === 'fly' ? 0 : size.height * 0.3;
     c.width = c.height = side;
@@ -480,6 +483,12 @@ export class Stage {
     if (world.open && exit && !this.fight) for (let i = 0; i < 34; i++) { // lucciole d'oro che indicano il varco
       const k = (i / 34 + this.time * 0.35) % 1, a = i * 2.4 + this.time * 0.8;
       this.cube(worldX(exit.x) + Math.cos(a) * 11, 1 + k * 26, worldZ(exit.y) + Math.sin(a) * 5, 1.5 * (1 - k), '#ffc94a', 2.4);
+    }
+    const { lid } = this.scenery, { chest } = world.place;
+    if (lid) lid.rotation.x += ((world.opened ? -1.75 : 0) - lid.rotation.x) * (1 - Math.exp(-dt * 7));
+    if (!world.opened && world.started && !this.fight) for (let i = 0; i < 9; i++) { // luccichio del forziere chiuso
+      const k = (i / 9 + this.time * 0.4) % 1, a = i * 2.4;
+      this.cube(worldX(chest.x) + Math.cos(a) * 8, 10 + k * 12, worldZ(chest.y) + Math.sin(a) * 4, 1.1 * Math.sin(k * Math.PI), '#ffd86a', 2.4);
     }
     this.sparks = this.sparks.filter((s) => (s.life -= dt) > 0);
     for (const s of this.sparks) {

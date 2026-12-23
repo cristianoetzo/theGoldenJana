@@ -1,17 +1,18 @@
 import './style.css';
 import { Battle } from './battle';
 import { BattleView } from './battle-view';
+import { HeroView } from './hero-view';
 import { Input } from './input';
 import { play, toggleMute, unlockAudio } from './sfx';
 import { Stage } from './stage';
-import { HERO, PLACES, type Element, type FoeKind } from './tuning';
+import { PLACES, type Element, type FoeKind } from './tuning';
 import { World, type Band } from './world';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const panel = $('panel'), title = $('panel-title'), text = $('panel-text'), hint = $('panel-hint');
 const button = $<HTMLButtonElement>('panel-button'), goal = $('goal'), life = $('life'), field = $('field');
 
-let mode: 'start' | 'explore' | 'battle' | 'pause' = 'start';
+let mode: 'start' | 'explore' | 'battle' | 'pause' | 'sheet' = 'start';
 const input = new Input($('game'));
 const stage = openStage();
 /** I punti deboli scoperti restano noti per tutta la partita. */
@@ -22,8 +23,10 @@ const world = new World({
   arrive: (place) => { stage?.arrive(place); curtain(place.name); },
   open: () => play('win'),
   meet: (band) => { void encounter(band); },
+  chest: (loot) => { void sheet(() => sheets.spoils('Nel forziere', world.hero, loot)); },
   finish: () => show('start', 'La vigna è salva', `Atzara ha liberato la corte e la vigna in ${clock(playing)}.`, 'Gioca ancora', 'Il filo d\'oro la chiama verso il nuraghe.'),
 });
+const sheets = new HeroView($('sheet'), input);
 const view = stage && new BattleView($('battle'), $('deck'), stage, input);
 
 function openStage(): Stage | null {
@@ -54,8 +57,22 @@ function curtain(name: string, duration = 1100): void {
 function refreshField(): void {
   const left = world.bands.length;
   goal.textContent = world.open ? 'Il cancello è aperto: passa dall\'arco' : `${world.place.name} · ${left === 1 ? 'resta 1 gruppo' : `restano ${left} gruppi`} di nemici`;
-  life.textContent = `Vita ${world.hp}/${HERO.hp} · Filo ${world.thread}/${HERO.thread}`;
+  const { hero } = world, { hp, thread } = hero.stats;
+  life.textContent = `Liv. ${hero.level} · Vita ${world.hp}/${hp} · Filo ${world.thread}/${thread}`;
 }
+
+/** Ferma l'esplorazione finché il foglio resta aperto. */
+async function sheet(open: () => Promise<void>): Promise<void> {
+  mode = 'sheet';
+  field.hidden = true;
+  input.clear();
+  await open();
+  input.clear();
+  $('stage').focus();
+  field.hidden = false;
+  mode = 'explore';
+}
+const openBag = () => { if (mode === 'explore') { play('pick'); void sheet(() => sheets.bag(world)); } };
 
 async function encounter(band: Band): Promise<void> {
   if (!stage || !view) return;
@@ -63,18 +80,24 @@ async function encounter(band: Band): Promise<void> {
   play('meet');
   field.hidden = true;
   curtain('', 700);
-  const battle = new Battle(band.foes, { hp: world.hp, thread: world.thread }, Math.random, known);
-  const won = await view.fight(battle);
+  const { hero } = world, battle = new Battle(band.foes, { hp: world.hp, thread: world.thread, stats: hero.stats, bag: hero.bag }, Math.random, known, undefined, world.place.level);
+  const won = await view.fight(battle, hero.level);
   view.close();
   stage.leaveFight(won ? world.player : world.place.start);
   field.hidden = false;
   curtain('', 700);
   input.clear();
   mode = 'explore';
-  if (won) world.won(band, battle.hp, battle.thread);
-  else {
+  if (won) {
+    const loot = hero.spoils(band.foes), before = { level: hero.level, xp: hero.xp, goal: hero.goal, gained: loot.xp };
+    hero.gain(loot.xp);
+    hero.take(loot);
+    await sheet(() => sheets.spoils('Vittoria', hero, loot, before));
+    const now = hero.stats; // la vita guadagnata salendo di livello è già piena
+    world.won(band, battle.hp + Math.max(0, now.hp - battle.stats.hp), battle.thread + Math.max(0, now.thread - battle.stats.thread));
+  } else {
     world.lost();
-    show('pause', 'Atzara è caduta', 'Si rialza all\'ingresso con le forze intere. I nemici già battuti non tornano.', 'Riprova', 'Un nemico a scudo rotto perde il turno e subisce il doppio.');
+    show('pause', 'Atzara è caduta', 'Si rialza all\'ingresso con le forze intere. Esperienza e bottino restano, i nemici battuti non tornano.', 'Riprova', 'Un nemico a scudo rotto perde il turno e subisce il doppio.');
   }
 }
 
@@ -92,6 +115,7 @@ function pause(): void {
 }
 
 button.addEventListener('click', go);
+$('bag-open').addEventListener('click', openBag);
 addEventListener('blur', pause);
 
 let last = performance.now();
@@ -100,7 +124,10 @@ function frame(now: number): void {
   last = now;
   input.poll();
   if (input.take('mute')) toggleMute();
-  if (input.take('pause')) { if (mode === 'explore') pause(); else if (mode === 'pause') go(); }
+  if (input.take('pause')) { if (mode === 'explore') pause(); else if (mode === 'pause') go(); else if (mode === 'sheet' && !world.hero.pending) sheets.close(); }
+  if (input.take('bag')) { if (mode === 'explore') openBag(); else if (mode === 'sheet' && !world.hero.pending) sheets.close(); }
+  if (mode === 'sheet') sheets.update();
+  if (mode !== 'explore' && mode !== 'battle' && input.take('confirm') && document.activeElement instanceof HTMLButtonElement) document.activeElement.click();
   if (mode === 'explore') { world.update(dt, input.move(stage!.project('hero', 'foot'))); refreshField(); } else world.moving = false;
   if (mode === 'explore' || mode === 'battle') playing += Math.min(dt, 100) / 1000;
   stage!.render(world, dt);

@@ -10,6 +10,8 @@ Tocca un nemico per affrontarlo. Ogni nemico ha uno scudo e due punti deboli nas
 
 - **Break:** un colpo su un punto debole toglie uno scudo. A zero il nemico perde il turno e subisce il doppio.
 - **Boost:** si guadagna un punto a ogni giro, se nel precedente non ne hai spesi. Se ne usano fino a tre per colpire più volte o più forte.
+- **Livelli:** ogni scontro vinto dà esperienza. A ogni livello Atzara cresce da sola e sceglie un dono: vita, filo o danni.
+- **Bottino:** nemici e forzieri lasciano provviste (pane carasau, mirto) e pezzi unici da indossare. Si gestiscono dalla bisaccia; in battaglia una provvista costa il turno.
 - **Ordine dei turni:** è in alto a sinistra, con il giro successivo dopo "poi".
 
 | Azione | Tastiera | Gamepad | Mouse o dito |
@@ -18,6 +20,7 @@ Tocca un nemico per affrontarlo. Ogni nemico ha uno scudo e due punti deboli nas
 | Scegliere mossa e bersaglio | Su e giù, sinistra e destra | Levetta o croce | Tocca |
 | Confermare | Invio, Spazio o J | A | Agisci |
 | Boost | Q, E | LB, RB | − e + |
+| Bisaccia | B | Y | Pulsante in alto a destra |
 | Pausa | Esc | Start | |
 | Audio | M | | |
 
@@ -37,6 +40,8 @@ I numeri che cambiano la sensazione del gioco (abilità, nemici, scudi, luoghi) 
 ## Com'è fatto
 
 - `src/battle.ts`: le regole dello scontro a turni, senza grafica. Producono una lista di eventi.
+- `src/hero.ts`: livelli, doni, bottino ed equipaggiamento, senza grafica.
+- `src/hero-view.ts`: i premi dopo uno scontro e la bisaccia.
 - `src/battle-view.ts`: la schermata di battaglia, che racconta quegli eventi.
 - `src/world.ts`: l'esplorazione, con i gruppi di nemici e il passaggio tra i luoghi.
 - `src/puppet.ts`: Atzara. Le sue otto viste in `src/assets` si piegano a ogni fotogramma; in battaglia il braccio si stacca.

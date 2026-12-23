@@ -1,0 +1,75 @@
+import { FOES, GEAR, GIFTS, HERO, ITEMS, SLOTS, type FoeKind, type GearId, type GiftId, type ItemId, type Slot } from './tuning';
+
+/** Quanto vale Atzara adesso: livello, doni ed equipaggiamento insieme. */
+export interface Stats { hp: number; thread: number; power: number; sword: number; armor: number; bp: number }
+export type Bag = Record<ItemId, number>;
+export interface Loot { items: ItemId[]; gear: GearId[] }
+
+/** Atzara tra uno scontro e l'altro: cresce, raccoglie e indossa. */
+export class Hero {
+  level = 1;
+  /** Esperienza verso il prossimo livello. */
+  xp = 0;
+  /** Doni ancora da scegliere, uno per ogni livello salito. */
+  pending = 0;
+  readonly gifts: Record<GiftId, number> = { vita: 0, filo: 0, forza: 0 };
+  readonly bag: Bag = { pane: 1, mirto: 0 };
+  readonly owned: GearId[] = [];
+  readonly worn: Partial<Record<Slot, GearId>> = {};
+
+  /** Esperienza che serve per passare al livello successivo. */
+  get goal(): number { return (this.level + 1) * HERO.xpStep; }
+
+  get stats(): Stats {
+    const up = this.level - 1, s: Stats = {
+      hp: HERO.hp + up * HERO.growth.hp + this.gifts.vita * GIFTS.vita.amount,
+      thread: HERO.thread + up * HERO.growth.thread + this.gifts.filo * GIFTS.filo.amount,
+      power: 1 + up * HERO.growth.power + this.gifts.forza * GIFTS.forza.amount, sword: 1, armor: 0, bp: 0,
+    };
+    for (const slot of SLOTS) {
+      const worn = this.worn[slot];
+      if (worn) for (const [k, v] of Object.entries(GEAR[worn].gives) as [keyof Stats, number][]) s[k] += v;
+    }
+    return s;
+  }
+
+  /** Aggiunge esperienza e dice quanti livelli ha fatto salire. */
+  gain(xp: number): number {
+    const before = this.level;
+    for (this.xp += xp; this.xp >= this.goal;) { this.xp -= this.goal; this.level++; this.pending++; }
+    return this.level - before;
+  }
+
+  choose(gift: GiftId): void { if (this.pending > 0) { this.pending--; this.gifts[gift]++; } }
+
+  /** Mette via il bottino; ciò che va in un posto ancora vuoto si indossa subito. */
+  take(loot: Loot): void {
+    for (const id of loot.items) this.bag[id]++;
+    for (const id of loot.gear) {
+      if (this.owned.includes(id)) continue;
+      this.owned.push(id);
+      this.worn[GEAR[id].slot] ??= id;
+    }
+  }
+
+  /** Indossa un pezzo, o lo toglie se è già addosso. */
+  wear(id: GearId): void {
+    const { slot } = GEAR[id];
+    if (this.worn[slot] === id) delete this.worn[slot];
+    else if (this.owned.includes(id)) this.worn[slot] = id;
+  }
+
+  /** Cosa lascia un gruppo battuto. I pezzi unici non si ripetono: finiti quelli, restano le provviste. */
+  spoils(foes: readonly FoeKind[], random: () => number = Math.random): Loot & { xp: number } {
+    const loot = { xp: 0, items: [] as ItemId[], gear: [] as GearId[] };
+    for (const kind of foes) {
+      const f = FOES[kind];
+      loot.xp += f.xp;
+      for (const id of Object.keys(ITEMS) as ItemId[]) if (random() < f.drops[id]) loot.items.push(id);
+      if (random() >= f.drops.gear) continue;
+      const left = (Object.keys(GEAR) as GearId[]).filter((g) => !GEAR[g].chest && !this.owned.includes(g) && !loot.gear.includes(g));
+      if (left.length) loot.gear.push(left[Math.floor(random() * left.length)]); else loot.items.push('pane');
+    }
+    return loot;
+  }
+}

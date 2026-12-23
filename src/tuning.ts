@@ -4,14 +4,16 @@ export interface Point { x: number; y: number }
 /** Ogni luogo è un piano delle stesse misure: x va verso destra, y verso chi guarda. */
 export const ROOM = { width: 288, depth: 176 };
 
-export const WALK = { speed: 74, touch: 13, exit: 18 };
+export const WALK = { speed: 74, touch: 13, exit: 18, chest: 18 };
 /** I nemici girano attorno a casa e inseguono chi si avvicina. */
 export const ROAM = { speed: 20, chase: 44, sight: 52, leash: 74 };
 
 // ---- combattimento a turni ----
 
 export type Element = 'spada' | 'filo' | 'luce' | 'vento';
-export type SkillId = Element | 'erbe' | 'difesa';
+/** Le provviste nella bisaccia: in battaglia usarne una vale il turno. */
+export type ItemId = 'pane' | 'mirto';
+export type SkillId = Element | 'erbe' | 'difesa' | ItemId;
 export interface Skill {
   name: string; text: string; cost: number;
   /** Danno di un colpo, o cura. */
@@ -29,19 +31,53 @@ export const SKILLS: Record<SkillId, Skill> = {
   vento: { name: 'Maestrale', text: 'Vento su tutti i nemici. Il Boost lo rafforza.', cost: 6, power: 9, hits: 1, all: true, element: 'vento', boost: 'power' },
   erbe: { name: 'Erbe di rosmarino', text: 'Atzara recupera vita. Il Boost aumenta la cura.', cost: 5, power: 28, hits: 0, boost: 'power' },
   difesa: { name: 'Difesa', text: 'Dimezza i danni e agisce per prima nel prossimo turno.', cost: 0, power: 0, hits: 0, boost: 'none' },
+  pane: { name: 'Pane carasau', text: 'Ridà 35 di vita. Consuma una provvista.', cost: 0, power: 35, hits: 0, boost: 'none' },
+  mirto: { name: 'Mirto', text: 'Ridà 16 di filo. Consuma una provvista.', cost: 0, power: 16, hits: 0, boost: 'none' },
 };
 
-export const HERO = { name: 'Atzara', hp: 80, thread: 30, speed: 10, restHp: 36, restThread: 16 };
+export const HERO = { name: 'Atzara', hp: 80, thread: 30, speed: 10, restHp: 36, restThread: 16,
+  /** Per salire dal livello n servono (n + 1) × xpStep punti. */
+  xpStep: 10,
+  /** Quanto cresce da sola a ogni livello, oltre al dono scelto. */
+  growth: { hp: 5, thread: 2, power: 0.04 } };
+
+/** A ogni livello se ne sceglie uno. */
+export type GiftId = 'vita' | 'filo' | 'forza';
+export const GIFTS: Record<GiftId, { name: string; text: string; amount: number }> = {
+  vita: { name: 'Tempra di granito', text: '+10 vita', amount: 10 },
+  filo: { name: 'Trama fitta', text: '+5 filo', amount: 5 },
+  forza: { name: 'Mano sicura', text: '+7% danni', amount: 0.07 },
+};
+
+export const ITEMS: Record<ItemId, { heals: 'hp' | 'thread' }> = { pane: { heals: 'hp' }, mirto: { heals: 'thread' } };
+
+// ---- equipaggiamento ----
+
+export type Slot = 'lama' | 'gioiello' | 'veste';
+export const SLOTS: Slot[] = ['lama', 'gioiello', 'veste'];
+export type GearId = 'pattada' | 'ossidiana' | 'filigrana' | 'coccu' | 'fede' | 'scialle' | 'mastruca';
+/** chest: si trova solo in un forziere. */
+export const GEAR: Record<GearId, { name: string; slot: Slot; text: string; chest?: boolean; gives: Partial<{ hp: number; thread: number; power: number; sword: number; armor: number; bp: number }> }> = {
+  pattada: { name: 'Lama di Pattada', slot: 'lama', text: 'Colpo di spada +35%', gives: { sword: 0.35 } },
+  ossidiana: { name: 'Scheggia di ossidiana', slot: 'lama', text: 'Tutti i danni +12%', gives: { power: 0.12 } },
+  filigrana: { name: 'Bottone in filigrana', slot: 'gioiello', text: '+10 filo', chest: true, gives: { thread: 10 } },
+  coccu: { name: 'Su coccu', slot: 'gioiello', text: 'Un Boost in più a inizio scontro', gives: { bp: 1 } },
+  fede: { name: 'Fede sarda', slot: 'gioiello', text: '+14 vita', gives: { hp: 14 } },
+  scialle: { name: 'Scialle di Oliena', slot: 'veste', text: '+8 vita, +4 filo', gives: { hp: 8, thread: 4 } },
+  mastruca: { name: 'Mastruca', slot: 'veste', text: 'Danni subiti -18%', chest: true, gives: { armor: 0.18 } },
+};
 export const BOOST = { max: 5, spend: 3, power: 0.75 };
 /** Il danno cresce su un punto debole e raddoppia a scudo rotto. */
 export const DAMAGE = { weak: 1.3, broken: 2, spread: 0.08, guard: 0.5 };
 
 export type FoeKind = 'fly' | 'devil' | 'boss';
-export interface FoeStats { name: string; hp: number; shield: number; weak: Element[]; attack: number; speed: number; heavy?: number }
+export interface FoeStats { name: string; hp: number; shield: number; weak: Element[]; attack: number; speed: number; heavy?: number; xp: number; /** Probabilità di lasciare ogni cosa. */ drops: Record<ItemId | 'gear', number> }
+/** Ogni livello oltre il primo rende i nemici più duri. */
+export const FOE_GROWTH = { hp: 0.12, attack: 0.09 };
 export const FOES: Record<FoeKind, FoeStats> = {
-  fly: { name: 'Musca macedda', hp: 24, shield: 2, weak: ['vento', 'spada'], attack: 4, speed: 13 },
-  devil: { name: 'Diavoletto', hp: 48, shield: 3, weak: ['filo', 'luce'], attack: 8, speed: 8 },
-  boss: { name: 'Capo dei diavoletti', hp: 140, shield: 4, weak: ['spada', 'luce'], attack: 10, speed: 9, heavy: 24 },
+  fly: { name: 'Musca macedda', hp: 24, shield: 2, weak: ['vento', 'spada'], attack: 4, speed: 13, xp: 10, drops: { pane: 0.3, mirto: 0.2, gear: 0.05 } },
+  devil: { name: 'Diavoletto', hp: 48, shield: 3, weak: ['filo', 'luce'], attack: 8, speed: 8, xp: 23, drops: { pane: 0.3, mirto: 0.3, gear: 0.4 } },
+  boss: { name: 'Capo dei diavoletti', hp: 140, shield: 4, weak: ['spada', 'luce'], attack: 10, speed: 9, heavy: 24, xp: 80, drops: { pane: 1, mirto: 1, gear: 1 } },
 };
 
 // ---- luoghi ----
@@ -56,6 +92,9 @@ export interface Place {
   encounters: Encounter[];
   /** Dove ci si schiera per la battaglia: il centro tra Atzara e i nemici. */
   field: Point;
+  /** Livello dei nemici che ci vivono. */
+  level: number;
+  chest: Point & { gear: GearId; items: ItemId[] };
   /** Il varco che si apre quando il luogo è libero; chi non ce l'ha è l'ultimo. */
   exit?: Point;
 }
@@ -73,11 +112,15 @@ export const PLACES: Place[] = [
     id: 'corte', name: 'La corte', start: { x: 144, y: 152 }, field: { x: 144, y: 146 },
     solids: [FOUNTAIN, WELL, CART, ...TABLES],
     encounters: [{ x: 60, y: 62, foes: ['fly', 'fly'] }, { x: 222, y: 58, foes: ['devil', 'fly'] }],
+    level: 1,
+    chest: { x: 50, y: 14, gear: 'filigrana', items: ['pane'] },
     exit: { x: 178, y: 6 },
   },
   {
     id: 'vigna', name: 'La vigna', start: { x: 144, y: 156 }, field: { x: 144, y: 90 },
     solids: [...VINES, VINE_CART],
     encounters: [{ x: 56, y: 88, foes: ['devil', 'fly', 'fly'] }, { x: 228, y: 120, foes: ['devil', 'devil'] }, { x: 144, y: 24, foes: ['boss', 'fly'] }],
+    level: 3,
+    chest: { x: 262, y: 26, gear: 'mastruca', items: ['pane', 'mirto'] },
   },
 ];
