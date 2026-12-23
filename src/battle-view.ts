@@ -266,6 +266,18 @@ export class BattleView {
         this.tags[e.who].box.classList.remove('gone');
         play('swarm');
         await this.wait(300);
+      } else if (e.type === 'purify') {
+        stage.effect('luce', e.who); stage.burst(e.who, 'gold', 14);
+        if (e.calmed) stage.setCharging(-1);
+        this.tags[e.who].shieldNow = e.shield;
+        this.refreshTag(e.who);
+        if (e.freed || e.calmed) this.float(e.who, e.freed ? 'In pace' : 'Placato', 'cure');
+        play('light');
+        await this.wait(380);
+      } else if (e.type === 'feed') {
+        this.tags[e.who].bar.style.width = `${e.hp / battle.foes[e.who].maxHp * 100}%`;
+        this.float(e.who, `+${e.amount}`, 'cure');
+        await this.wait(350);
       } else if (e.type === 'gift') {
         this.bp = e.bp;
         stage.friendPlay('hero');
@@ -322,7 +334,7 @@ export class BattleView {
         play('warn');
         await this.wait(1100);
       } else if (e.type === 'heal') {
-        if (skill === 'ballu') { stage.friendPlay('hero'); play('ballu'); await this.wait(500); } else await this.wait(stage.heroPlay('heal'));
+        if (skill === 'ballu') { stage.friendPlay('hero'); play('ballu'); await this.wait(500); } else await this.wait(stage.heroPlay(skill === 'gentile' ? 'cast' : 'heal'));
         stage.effect('erbe', 'hero'); stage.burst('hero', 'leaf', 20);
         play('heal');
         this.float('hero', `+${e.amount}`, 'cure');

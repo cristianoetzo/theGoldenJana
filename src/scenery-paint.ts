@@ -261,13 +261,13 @@ export function waterTile(): HTMLCanvasElement {
 const VINE = ['#2c3d1a', '#3f5a22', '#567a2b', '#71993a', '#97b94c', '#c9d66c'];
 
 /** Una vite: ceppo contorto, pampini e grappoli; ogni tanto una foglia d'autunno. */
-export function vine(seed: number, autumn: boolean): HTMLCanvasElement {
+export function vine(seed: number, autumn: boolean, leaves = VINE): HTMLCanvasElement {
   const p = new Painter(60, 62), r = random(seed);
   p.poly('#4a3525', [[27, 61], [29, 44], [25, 34], [31, 28], [34, 40], [32, 50], [34, 61]]).line('#7a5c40', [28, 60], [30, 42]).line('#7a5c40', [30, 42], [28, 34]);
-  foliage(p, r, 30, 27, 25, 17, VINE, 760, 3);
-  foliage(p, r, 18, 20, 15, 12, VINE, 330, 3);
-  foliage(p, r, 42, 20, 15, 12, VINE, 330, 3);
-  foliage(p, r, 30, 12, 13, 8, VINE, 210, 3);
+  foliage(p, r, 30, 27, 25, 17, leaves, 760, 3);
+  foliage(p, r, 18, 20, 15, 12, leaves, 330, 3);
+  foliage(p, r, 42, 20, 15, 12, leaves, 330, 3);
+  foliage(p, r, 30, 12, 13, 8, leaves, 210, 3);
   for (let i = 0; i < 12; i++) { const x = r.between(6, 52), y = r.between(8, 40), c = r.pick(autumn ? ['#c4572a', '#d98a35', '#a8391f'] : ['#dbe388', '#a9c653']); p.px(c, [x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1], [x + 2, y + 1]); }
   for (let i = 0; i < 4; i++) { // grappoli
     const x = r.between(9, 48), y = r.between(28, 38);
@@ -462,5 +462,53 @@ export function wantedBill(): HTMLCanvasElement {
   p.rect('#d8c69c', 0, 0, 18, 24).rect('#efe0bc', 1, 1, 16, 22).rect('#3a2418', 3, 3, 12, 2);
   for (const [x, y] of [[6, 9], [9, 8], [12, 9], [5, 12], [13, 12]]) p.ellipse('#2a1a14', x, y, 2.2, 2.2);
   p.ellipse('#c98f68', 9, 12, 3, 3.6).px('#2a1a14', [8, 12], [10, 12]).line('#8a5a2a', [4, 18], [14, 16]).line('#8a5a2a', [4, 19], [14, 18]).line('#c9261a', [3, 21], [14, 21]);
+  return p.toCanvas();
+}
+
+// ---- capitolo IV ----
+
+/** Vigna abbandonata: foglie rosse e oro. */
+export const oldVine = (seed: number) => vine(seed, true, seed % 2 ? ['#3a1a12', '#6a2a1a', '#96401f', '#bf6326', '#dc9038', '#f2c45e'] : ['#33260f', '#5f4a1a', '#8a6e24', '#b8912f', '#dab64a', '#f2dc84']);
+
+/** Prato d'autunno con la terra dei filari e i sentieri; soil, path e bank sono distanze, negative dentro. */
+export function fieldGround(seed: number, soil: (x: number, y: number) => number, path: (x: number, y: number) => number, bank: (x: number, y: number) => number = () => 99): HTMLCanvasElement {
+  const { w: W, h: H } = GROUND, p = new Painter(W, H), r = random(seed), DRY = ['#8a8a42', '#9c974a', '#76803c', '#b0a254', '#66703a', '#a88a48'];
+  p.rect('#838440', 0, 0, W, H);
+  speckle(p, r, DRY, W * H / 5, 0, 0, W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const a = x / 2 - MARGIN.x, b = y / 2 - MARGIN.y, edge = bank(a, b) + r.between(-1.4, 1.4), way = path(a, b) + r.between(-2, 2);
+    if (edge < 9) p.px(r.pick(edge < 4 ? ['#5a4a38', '#66543f', '#4c3f32'] : ['#7a6a48', '#8a7a4e', '#6f7a40', '#5f7038']), [x, y]);
+    else if (way < 0) p.px(r.pick(way < -5 ? ['#c4a67c', '#d0b48a', '#b89a70'] : ['#ac8e64', '#9c8058', '#b89a70']), [x, y]);
+    else if (soil(a, b) + r.between(-2.5, 2.5) < 0) p.px(r.pick(['#84603e', '#926c46', '#765436', '#a07a50']), [x, y]);
+  }
+  for (let i = 0; i < 900; i++) { const x = r.between(0, W), y = r.between(0, H); p.px(r.pick(['#c4572a', '#d98a35', '#a8391f', '#e6b84a']), [x, y], [x + 1, y], [x, y + 1]); } // foglie cadute
+  return p.toCanvas();
+}
+
+/** Uno specchio d'acqua che tiene dentro il cielo di notte. */
+export function starWater(w: number, h: number, seed: number): HTMLCanvasElement {
+  const p = new Painter(w, h), r = random(seed), cx = w / 2, cy = h / 2;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const d = Math.hypot((x - cx) / cx, (y - cy) / cy) + Math.sin(Math.atan2(y - cy, x - cx) * 5 + seed) * 0.03;
+    if (d > 0.97) continue;
+    const milky = Math.exp(-((((y - cy) - (x - cx) * 0.24 + Math.sin(x / 13) * 4) / (h * 0.13)) ** 2)) + r.between(-0.2, 0.2);
+    p.px(d > 0.91 ? r.pick(['#5fa0b0', '#4a8aa0']) : milky > 0.75 ? r.pick(['#4a5aa0', '#5a68b0', '#3f4f92']) : milky > 0.35 ? '#26356c' : d > 0.7 ? '#1c3a5e' : '#141f48', [x, y]);
+  }
+  for (let i = 0; i < w * h / 110; i++) { const a = r.between(0, 6.283), d = Math.sqrt(r.next()) * 0.88, x = cx + Math.cos(a) * d * cx, y = cy + Math.sin(a) * d * cy; p.px(r.pick(['#ffffff', '#cfe4ff', '#ffe9b0']), [x, y]); if (r.next() > 0.86) p.px('#9ab0e8', [x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]); }
+  return p.toCanvas();
+}
+
+/** Scala di un pozzo sacro vista dall'alto: gradini che si stringono scendendo. */
+export function wellStair(): HTMLCanvasElement {
+  const p = new Painter(44, 56);
+  for (let i = 0; i < 9; i++) { const half = 21 - i * 1.7, y = 54 - i * 6; p.rect(['#d8d0bc', '#c0b8a6', '#a8a294', '#8e8c86', '#747a80', '#5a6e7c', '#3f6a80', '#3a8a98', '#7af0d0'][i], 22 - half, y - 6, half * 2, 6).rect('#1c2a38', 22 - half, y - 1, half * 2, 1); }
+  return p.toCanvas();
+}
+
+/** Un'anima trattenuta: poco più di un velo con un viso. */
+export function soul(seed: number): HTMLCanvasElement {
+  const p = new Painter(26, 58), r = random(seed * 311);
+  for (let y = 12; y < 57; y++) { const half = 4.5 + (y - 12) * 0.13 + Math.sin(y / 5 + seed) * 1.2; for (let x = Math.round(13 - half); x <= 13 + half; x++) if (y < 40 || r.next() > (y - 40) / 18) p.px(Math.abs(x - 13) > half - 1.6 ? '#7fd0d8' : r.pick(['#c8eef0', '#b4e2e6', '#dcf6f6']), [x, y]); }
+  p.ellipse('#7fd0d8', 13, 9, 6, 7.4).ellipse('#e6fafa', 13, 9, 5, 6.4).rect('#2f6a80', 10, 8, 2, 2).rect('#2f6a80', 15, 8, 2, 2).rect('#2f6a80', 12, 12, 3, seed % 2 ? 2 : 1);
   return p.toCanvas();
 }

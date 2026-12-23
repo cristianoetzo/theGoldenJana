@@ -2,7 +2,7 @@ import type { SoundName } from './sfx';
 import { DOMUS, FOUNTAIN, PLACES, STELE, type Element, type FoeKind, type FriendId, type MemoryId, type Mood, type Place, type Point, type SongId } from './tuning';
 
 /** Chi compare nelle scene oltre ad Atzara: persone della storia e i nemici che parlano. */
-export type Extra = 'elene' | 'padre' | 'gavinu' | 'jana' | 'madre' | 'efis' | 'luxia' | 'gorru' | 'bastianu' | 'mascherato' | 'mascherata' | 'liberato' | 'grazia' | Extract<FoeKind, 'erchitu' | 'mangiadora' | 'mere' | 'suta' | 'mamuthone' | 'issohadore' | 'guvernadore' | 'caratza'>;
+export type Extra = 'elene' | 'padre' | 'gavinu' | 'jana' | 'madre' | 'efis' | 'luxia' | 'gorru' | 'bastianu' | 'mascherato' | 'mascherata' | 'liberato' | 'grazia' | 'rosa' | 'antoni' | Extract<FoeKind, 'erchitu' | 'mangiadora' | 'mere' | 'suta' | 'mamuthone' | 'issohadore' | 'guvernadore' | 'caratza' | 'maimone' | 'abba' | 'pana'>;
 export type Actor = Extra | 'atzara';
 /** Una voce senza volto. */
 export const FACELESS = 'voce';
@@ -46,7 +46,7 @@ export type Step =
   | { join: FriendId }
   | { sound: SoundName }
   | { shake: number }
-  | { music: 'notte' | 'casa' | 'canto' | 'miniera' | 'gorru' | 'festa' | 'canzone' | null };
+  | { music: 'notte' | 'casa' | 'canto' | 'miniera' | 'gorru' | 'festa' | 'canzone' | 'laghetto' | null };
 
 export type Scene = Step[];
 export type Moment = 'arrive' | 'echo' | 'rise' | 'rise2' | 'clear' | 'end';
@@ -54,11 +54,12 @@ export type Moment = 'arrive' | 'echo' | 'rise' | 'rise2' | 'clear' | 'end';
 export const VOICES: Record<Voice, string> = {
   atzara: 'Atzara', elene: 'Nonna Elene', padre: 'Il padre', gavinu: 'Tziu Gavinu', jana: 'La Jana dei ricordi', madre: 'Una voce di donna', erchitu: 'Su Erchitu', mangiadora: 'Sa Mangiadora de Memorias', voce: 'Una voce di bambina',
   efis: 'Efis', luxia: 'Luxia', gorru: 'Gorru', mere: 'Su Mere', suta: 'Sa Cosa de Suta',
+  rosa: 'Tzia Rosa', antoni: 'Antoni', maimone: 'Su Maimone', abba: 'S\'Abba Muda', pana: 'Una lavandaia',
   bastianu: 'Bastianu', grazia: 'Grazia', mascherato: 'Un uomo mascherato', mascherata: 'Una donna mascherata', liberato: 'Un uomo senza maschera', mamuthone: 'Un Mamuthone', issohadore: 'Un Issohadore', guvernadore: 'Su Guvernadore', caratza: 'Sa Caratza',
 };
 
 const shot = (x: number, y: number, high: number, far: number, pitch: number, ms?: number): Step => ({ shot: { at: { x, y }, high, far, pitch }, ms });
-const [villaggio, vigna, nuraghe, bosco, campo, galleria, sala, piazza, vicoli, santuario] = PLACES;
+const [villaggio, vigna, nuraghe, bosco, campo, galleria, sala, piazza, vicoli, santuario, filari, laghetto, pozzo] = PLACES;
 const hearth = { x: 206, y: 118 }, ring = nuraghe.encounters.at(-1)!, den = bosco.encounters.at(-1)!;
 const STRANGER = 'Un viandante';
 
@@ -712,11 +713,220 @@ const FEAST_END: Scene = [
   { say: 'grazia', text: 'Vai con lei. Qui c\'è da insegnare a piangere a una città intera, e tu sei un pessimo maestro: ridi sempre dopo.' },
   { say: 'bastianu', text: 'Dove si va?' },
   { sound: 'song' }, { look: 'atzara', at: { x: 104, y: 0 } }, { wait: 900 },
-  { say: 'grazia', text: 'Là sotto ne parlavano, le voci. Un lago oltre i monti, fermo come vetro. Di giorno, nell\'acqua, si vedono le stelle.' },
+  { say: 'grazia', text: 'Là sotto ne parlavano, le voci. Un laghetto tra le vigne, oltre i monti, fermo come vetro. Di giorno, nell\'acqua, si vedono le stelle.' },
   { say: 'atzara', text: 'E di notte?' },
   { say: 'grazia', text: 'Di notte si vede chi ti manca.' },
   { look: 'bastianu', at: { x: 104, y: 124 } }, shot(144, -20, 80, 440, 0.12, 6000), { sound: 'win' },
-  { title: 'Fine del capitolo III', sub: 'La strada continua verso il lago delle anime' },
+  { title: 'Fine del capitolo III', sub: 'La strada continua verso il laghetto tra le vigne' },
+  { fade: 'nero', ms: 1200 }, { music: null },
+];
+
+// ---- capitolo IV: il laghetto tra le vigne ----
+
+const MOTHER = 'La madre';
+const ROWS_ARRIVE: Scene = [
+  { fade: 'nero', ms: 0 }, { foes: false }, { music: null },
+  { enter: 'atzara', at: { x: 144, y: 192 } }, { enter: 'bastianu', at: { x: 122, y: 198 } }, { enter: 'rosa', at: { x: 170, y: 88 }, look: { x: 144, y: 0 } },
+  shot(144, -60, 60, 430, 0.12, 0), { fade: 'scena', ms: 1500 }, { music: 'laghetto' }, shot(144, 40, 34, 340, 0.24, 7000), { wait: 1600 },
+  { title: 'Il laghetto tra le vigne', sub: 'Capitolo IV · Il Canto della Compassione' },
+  { narr: 'Oltre i monti c\'era una valle che nessuna strada nominava più. Le viti erano cariche. Nessuno le aveva vendemmiate, quell\'anno, e forse nemmeno il precedente.' },
+  { walk: 'atzara', to: { x: 146, y: 122 }, ms: 2000, along: true }, { walk: 'bastianu', to: { x: 122, y: 128 }, ms: 2100 }, shot(146, 104, 20, 235, 0.3, 1700),
+  { say: 'bastianu', text: 'Uva matura e nessun cane che abbaia. Non mi piace.' },
+  { say: 'atzara', text: 'Un cane no. Una persona sì.' },
+  { look: 'atzara', at: { x: 170, y: 88 } }, { look: 'rosa', at: { x: 146, y: 122 } }, { wait: 500 },
+  { say: 'rosa', as: 'Una donna in nero', text: 'Fate piano. Si raffredda la minestra, e lui la vuole calda.' },
+  { say: 'atzara', text: 'Lui chi?' },
+  { say: 'rosa', text: 'Antoni, mio marito. Sta al laghetto. Io sono Rosa, e ogni sera gli porto la cena.' },
+  { say: 'bastianu', text: 'Lavora fino a tardi, suo marito.' },
+  { say: 'rosa', text: 'È morto da undici anni, figlio mio. Ma ha sempre fame.' }, { sound: 'wind' }, { wait: 1000 },
+  { say: 'atzara', text: 'Tzia Rosa. Chi altro c\'è, al laghetto?' },
+  { say: 'rosa', text: 'Tutti. Prima qui si vendemmiava cantando. Poi uno ha visto suo figlio nell\'acqua, e non è tornato a casa. Poi un altro. Adesso ognuno ha il suo posto sulla riva.' },
+  { walk: 'rosa', to: { x: 146, y: 30 }, ms: 2600 }, { leave: 'rosa' }, { look: 'bastianu', at: { x: 50, y: 88 } }, { sound: 'swarm' }, shot(110, 96, 22, 250, 0.3, 1500),
+  { say: 'bastianu', text: 'Atzara. Tra i filari c\'è una donna che lava dei panni. Non c\'è acqua, tra i filari.' },
+  { say: 'atzara', text: 'È una pana. Nonna diceva che sono madri morte nel dare la vita. Lavano le cose del bambino e non si devono interrompere.' },
+  { say: 'bastianu', text: 'E se le interrompiamo?' },
+  { say: 'atzara', text: 'Chiediamo scusa. Dopo.' },
+  { foes: true }, { walk: 'atzara', to: filari.start, ms: 900, along: true }, { walk: 'bastianu', to: { x: filari.start.x - 16, y: filari.start.y + 6 }, ms: 900 }, { look: 'atzara', at: { x: 144, y: 0 } },
+];
+
+const ROWS_CLEAR: Scene = [
+  { fade: 'nero', ms: 350 },
+  { enter: 'atzara', at: { x: 132, y: 100 }, look: { x: 176, y: 94 } }, { enter: 'bastianu', at: { x: 110, y: 106 }, look: { x: 176, y: 94 } }, { enter: 'pana', at: { x: 176, y: 92 }, look: { x: 230, y: 110 } },
+  shot(146, 84, 20, 225, 0.3, 0), { music: null }, { fade: 'scena', ms: 500 }, { wait: 500 },
+  { say: 'pana', text: 'Mi hai fatto perdere il conto. Devo ricominciare da capo.' },
+  { say: 'atzara', text: 'Il conto di che cosa?' },
+  { say: 'pana', text: 'Dei giorni. Se arrivo in fondo, posso andare. Ma l\'acqua me li confonde. Mi fa vedere il bambino, e io riparto da uno.' }, { sound: 'heart' }, { wait: 800 },
+  { say: 'bastianu', text: 'Non è cattiva.' },
+  { say: 'atzara', text: 'No. Qualcuno la tiene qui.' },
+  { swarm: { x: 176, y: 90 }, to: { x: 144, y: -50 }, ms: 2000, gold: true }, { leave: 'pana' }, { look: 'atzara', at: { x: 144, y: 0 } }, { look: 'bastianu', at: { x: 144, y: 0 } }, shot(144, -20, 56, 380, 0.16, 3200), { wait: 1600 },
+  { say: 'atzara', text: 'Là in fondo. È giorno pieno, e si vedono le stelle.' },
+];
+
+const POOL_ARRIVE: Scene = [
+  { fade: 'nero', ms: 0 }, { prop: 'notte', on: true }, { prop: 'specchio', on: false }, { foes: false }, { music: null },
+  { enter: 'atzara', at: { x: 144, y: 192 } }, { enter: 'bastianu', at: { x: 122, y: 198 } }, { enter: 'rosa', at: { x: 218, y: 104 }, look: { x: 170, y: 80 } },
+  shot(144, 62, 4, 200, 0.62, 0), { fade: 'scena', ms: 1600 }, { music: 'laghetto' }, { wait: 1500 },
+  { narr: 'Era un laghetto da niente, di quelli che i vignaioli scavano per l\'estate. Fermo come vetro. Sopra c\'era il sole. Dentro, la notte.' },
+  shot(150, 84, 20, 290, 0.32, 3000), { walk: 'atzara', to: { x: 118, y: 114 }, ms: 2300, along: true }, { walk: 'bastianu', to: { x: 92, y: 118 }, ms: 2400 }, { look: 'atzara', at: { x: 164, y: 70 } },
+  { say: 'bastianu', text: 'Io vedo solo me. Spettinato.' },
+  { say: 'rosa', text: 'Beato te. Vuol dire che chi ami è vivo.' }, { wait: 500 },
+  shot(146, 84, 14, 200, 0.34, 2000), { sound: 'song' }, { glow: { x: 164, y: 70 } }, { enter: 'madre', at: { x: 164, y: 66 }, look: { x: 118, y: 114 }, as: { ghost: true } }, { wait: 1500 },
+  { say: 'madre', text: 'Atzara.' }, { sound: 'heart' }, { wait: 900 },
+  { when: 'ninna', then: [{ say: 'atzara', text: 'Conosco questa voce. Mi cantava tre note, poi il buio.' }], otherwise: [{ say: 'atzara', text: 'Non ricordo la tua canzone. Però so chi sei. Lo so nelle mani.' }] },
+  { say: 'madre', as: MOTHER, text: 'Come sei diventata alta. Vieni. Ti racconto tutto: perché sono andata via, e chi ero.' },
+  { say: 'atzara', text: 'Dimmelo da lì.' },
+  { say: 'madre', as: MOTHER, text: 'Da qui non si sente. Bisogna scendere, piccola mia. È solo acqua.' },
+  { walk: 'atzara', to: { x: 130, y: 104 }, ms: 1700 }, { say: 'bastianu', text: 'Atzara. L\'acqua non si muove. Le stai camminando incontro, e non si muove.' },
+  { sound: 'swarm' }, { shake: 3 }, { leave: 'madre' }, { glow: null }, shot(146, 96, 20, 250, 0.3, 1200), { wait: 600 },
+  { say: 'rosa', text: 'Ecco, li avete svegliati. Quelli che sono scesi non vogliono che si torni indietro.' },
+  { leave: 'rosa' }, { foes: true }, { sound: 'warn' }, { walk: 'atzara', to: laghetto.start, ms: 1000, along: true }, { walk: 'bastianu', to: { x: laghetto.start.x - 16, y: laghetto.start.y + 6 }, ms: 1000 }, { look: 'atzara', at: { x: 144, y: 0 } },
+];
+
+const POOL_ECHO: Scene = [
+  { fade: 'nero', ms: 350 }, { foes: false },
+  { enter: 'atzara', at: { x: 210, y: 66 }, look: { x: 250, y: 40 } }, { enter: 'bastianu', at: { x: 188, y: 100 }, look: { x: 250, y: 40 } },
+  shot(236, 40, 22, 235, 0.3, 0), { music: null }, { fade: 'scena', ms: 500 },
+  { sound: 'song' }, { swarm: { x: 210, y: 64 }, to: laghetto.echo!, ms: 1500, gold: true }, { wait: 1200 },
+  { glow: { x: 246, y: 32 } }, { enter: 'madre', at: { x: 234, y: 34 }, look: { x: 272, y: 26 }, as: { ghost: true } }, { enter: 'maimone', at: { x: 276, y: 16 }, look: { x: 236, y: 60 }, as: { ghost: true } }, { wait: 900 },
+  { narr: 'Eco del Passato. Quattordici anni prima, una notte d\'inverno, sulla stessa riva.' },
+  { say: 'madre', as: MOTHER, text: 'Un giorno verrà qui una ragazza con questo pendente. Mia figlia. Mi cercherà nell\'acqua.' },
+  { say: 'maimone', as: 'Una voce di bronzo', text: 'Tutti cercano qualcuno nell\'acqua. Io non chiudo la porta a nessuno.' },
+  { say: 'madre', as: MOTHER, text: 'Non chiederla. Rimandamela indietro.' },
+  { say: 'maimone', as: 'Una voce di bronzo', text: 'E se non volesse tornare?' },
+  { say: 'madre', as: MOTHER, text: 'Allora avrò sbagliato tutto. Ma tu non conosci mia figlia.' }, { wait: 700 },
+  { say: 'maimone', as: 'Una voce di bronzo', text: 'Tu non sei come gli altri che vengono qui. L\'acqua ti conosce. Che cosa hai lasciato, per avere quella bambina?' },
+  { sound: 'wind' }, { swarm: { x: 234, y: 32 }, to: { x: 210, y: 64 }, ms: 1800, gold: true }, { leave: 'madre' }, { leave: 'maimone' }, { glow: null }, { wait: 1500 },
+  { say: 'atzara', text: 'Non ha risposto.' },
+  { say: 'bastianu', text: 'Però lo sapeva, che saresti venuta.' },
+];
+
+const POOL_CLEAR: Scene = [
+  { fade: 'nero', ms: 350 },
+  { enter: 'atzara', at: { x: 126, y: 120 }, look: { x: 144, y: 60 } }, { enter: 'bastianu', at: { x: 102, y: 126 }, look: { x: 144, y: 60 } }, { enter: 'rosa', at: { x: 190, y: 114 }, look: { x: 180, y: 60 } },
+  shot(148, 88, 18, 240, 0.34, 0), { music: null }, { fade: 'scena', ms: 500 }, { wait: 500 },
+  { sound: 'song' }, { enter: 'antoni', at: { x: 158, y: 74 }, look: { x: 190, y: 114 }, as: { ghost: true } }, { wait: 1300 },
+  { say: 'rosa', text: 'Eccolo. Antoni, stasera ceci e finocchietto.' },
+  { say: 'antoni', text: 'Rosa. Vieni giù, che ti aspetto.' },
+  { say: 'rosa', text: 'Dice sempre così. Io gli rispondo domani.' }, { wait: 600 },
+  { say: 'atzara', text: 'Da undici anni non gli hai mai chiesto perché ha sempre freddo?' }, { wait: 700 },
+  { look: 'rosa', at: { x: 126, y: 120 } }, { say: 'rosa', text: 'Perché se glielo chiedo, me lo dice.' }, { sound: 'heart' }, { wait: 900 },
+  { leave: 'antoni' }, { sound: 'crash' }, { shake: 3 }, shot(144, 94, 10, 190, 0.5, 1800), { look: 'atzara', at: { x: 144, y: 90 } }, { look: 'bastianu', at: { x: 144, y: 90 } }, { wait: 1200 },
+  { narr: 'Sotto il pelo dell\'acqua affiorarono dei gradini. Pietre tagliate così bene che fra l\'una e l\'altra non passava un capello.' },
+  { say: 'bastianu', text: 'Una scala. Nel laghetto.' },
+  { say: 'atzara', text: 'Un pozzo sacro. Ci hanno piantato le vigne intorno e se ne sono dimenticati. Scendiamo.' },
+  { say: 'rosa', text: 'Se lo vedi, là sotto, digli che la minestra...' }, { wait: 500 }, { say: 'rosa', text: 'No. Niente. Digli solo ciao.' },
+];
+
+const DEEP_ARRIVE: Scene = [
+  { fade: 'nero', ms: 0 }, { music: null }, { foes: false },
+  { enter: 'atzara', at: { x: 144, y: 192 } }, { enter: 'bastianu', at: { x: 122, y: 198 } },
+  shot(144, -40, 70, 380, 0.1, 0), { fade: 'scena', ms: 1400 }, { music: 'laghetto' }, shot(144, 40, 36, 340, 0.24, 6500), { wait: 2400 },
+  { narr: 'L\'acqua era rimasta sopra, come un soffitto. Sotto c\'era una sala rotonda, e sul pavimento due dita di cielo.' },
+  { walk: 'atzara', to: { x: 146, y: 136 }, ms: 1700, along: true }, { walk: 'bastianu', to: { x: 120, y: 142 }, ms: 1800 }, shot(134, 110, 20, 240, 0.3, 1600),
+  { say: 'bastianu', text: 'Queste sono radici. Le viti bevono da qui.' },
+  { say: 'atzara', text: 'Per questo l\'uva era così dolce, e nessuno la voleva.' },
+  { look: 'atzara', at: { x: 30, y: 30 } }, { look: 'bastianu', at: { x: 30, y: 30 } }, shot(56, 44, 26, 260, 0.26, 2000), { sound: 'swarm' }, { wait: 800 },
+  { say: 'voce', as: 'Molte voci', text: 'Resta. Ti sta cercando. Resta ancora un poco.' },
+  { say: 'atzara', text: 'Non sono i morti che non vogliono andare. Sono loro che non possono, finché qualcuno li chiama.' },
+  { foes: true }, shot(140, 110, 22, 260, 0.3, 1400), { walk: 'atzara', to: pozzo.start, ms: 800, along: true }, { walk: 'bastianu', to: { x: pozzo.start.x - 16, y: pozzo.start.y + 6 }, ms: 800 }, { look: 'atzara', at: { x: 144, y: 0 } },
+];
+
+const DEEP_RISE: Scene = [
+  { fade: 'nero', ms: 350 }, { foes: false },
+  { enter: 'atzara', at: { x: 118, y: 102 }, look: { x: 170, y: 60 } }, { enter: 'bastianu', at: { x: 94, y: 110 }, look: { x: 170, y: 60 } },
+  shot(144, 50, 30, 320, 0.24, 0), { music: null }, { fade: 'scena', ms: 600 }, { wait: 500 },
+  { sound: 'bells' }, { shake: 4 }, { wait: 700 }, { fx: 'luce', at: { x: 168, y: 60 } }, { sound: 'bellow' }, { enter: 'maimone', at: { x: 168, y: 60 }, look: { x: 118, y: 102 } }, { wait: 1200 },
+  { title: 'Su Maimone', sub: 'Il guardiano dell\'acqua' }, { music: 'gorru' },
+  { say: 'bastianu', text: 'Quattro occhi. Quattro braccia. E io che mi lamentavo delle maschere.' },
+  shot(150, 74, 30, 270, 0.26, 1600), { say: 'maimone', text: 'Porti il pendente. Sei in ritardo di quattordici anni, o in anticipo di una vita.' },
+  { say: 'atzara', text: 'Lascia andare quelle anime.' },
+  { say: 'maimone', text: 'Io le custodisco. A tenerle sono i vivi, che ogni sera vengono a chiamarle. Anche tu, stamattina, hai messo un piede nell\'acqua.' }, { sound: 'heart' }, { wait: 700 },
+  { say: 'maimone', text: 'A chi trema non si dà una porta da aprire. Mostrami se le tue mani sanno stare aperte.' },
+  { sound: 'warn' }, { shake: 5 }, { wait: 400 },
+];
+
+const setFree: Scene = [
+  { say: 'atzara', text: 'Mi ha chiamata per nome. Mi basta. Loro aspettano da più tempo di me.' }, { wait: 500 },
+  { say: 'madre', as: MOTHER, text: 'Non vuoi sapere?' },
+  { say: 'atzara', text: 'Voglio saperlo da te. E tu non sei qui.' }, { wait: 500 },
+  { remember: 'madre' }, { glow: { x: 122, y: 98 } }, { sound: 'light' }, { fx: 'boost', at: { x: 122, y: 100 } }, { wait: 1000 },
+];
+const goToHer: Scene = [
+  { say: 'atzara', text: 'Bastianu, reggimi la bisaccia. Torno subito.' },
+  { say: 'bastianu', text: 'Non lo dice mai nessuno che poi torna subito.' },
+  { walk: 'atzara', to: { x: 140, y: 62 }, ms: 2200 }, { sound: 'swarm' }, shot(144, 58, 16, 185, 0.34, 1600), { say: 'madre', as: MOTHER, text: 'Ecco. Così. Adesso non c\'è più niente da cercare.' },
+  { when: 'ninna', then: [{ swarm: { x: 140, y: 60 }, to: { x: 144, y: 30 }, ms: 2000, gold: true }, { forget: 'ninna' }, { wait: 1200 }, { say: 'atzara', text: 'Cantamela. La ninna nanna. Com\'era?' }], otherwise: [{ wait: 600 }, { say: 'atzara', text: 'Cantami quella canzone. Quella che ho perso.' }] },
+  { say: 'madre', as: MOTHER, text: 'Quale canzone, piccola mia?' }, { sound: 'heart' }, { wait: 900 },
+  { say: 'bastianu', text: 'Atzara! Sono io quello stonato! Torna verso quello stonato!' }, { sound: 'ballu' }, { wait: 900 },
+  { say: 'atzara', text: 'Lei la saprebbe. Tu hai solo la sua faccia.' },
+  { walk: 'atzara', to: { x: 118, y: 98 }, ms: 1500 }, { glow: { x: 122, y: 98 } },
+  { say: 'atzara', text: 'Lasciali andare. Tutti. Anche lei.' },
+];
+
+const DEEP_RISE2: Scene = [
+  { fade: 'nero', ms: 350 }, { foes: false },
+  { enter: 'atzara', at: { x: 118, y: 98 }, look: { x: 180, y: 70 } }, { enter: 'bastianu', at: { x: 94, y: 108 }, look: { x: 180, y: 70 } }, { enter: 'maimone', at: { x: 192, y: 62 }, look: { x: 118, y: 98 } },
+  shot(152, 72, 28, 265, 0.26, 0), { music: null }, { fade: 'scena', ms: 500 }, { wait: 500 },
+  { say: 'maimone', text: 'Basta. Hai colpito il bronzo e hai risparmiato le mani che lo reggono. Puoi scegliere.' },
+  { say: 'atzara', text: 'Scegliere che cosa?' },
+  { music: 'laghetto' }, { sound: 'song' }, { glow: { x: 146, y: 46 } }, { enter: 'madre', at: { x: 146, y: 42 }, look: { x: 118, y: 98 }, as: { ghost: true } }, shot(140, 66, 20, 225, 0.28, 2200), { wait: 1300 },
+  { say: 'maimone', text: 'L\'acqua ha una porta sola. Puoi passarla tu, e ritrovare tua madre. O possono passarla loro, e tu resti di qua.' },
+  { say: 'madre', as: MOTHER, text: 'Atzara. Ti dirò chi ero. Ti dirò tutto.' }, { sound: 'heart' }, { wait: 900 },
+  { choose: 'Per chi si apre la porta dell\'acqua?', options: [
+    { label: 'Per le anime trattenute', note: 'Loro vanno. Atzara non saprà, non oggi.', then: setFree },
+    { label: 'Per ritrovare sua madre', note: 'Un passo nell\'acqua. L\'acqua però chiede sempre un ricordo.', then: goToHer },
+  ] },
+  { glow: null }, shot(144, 40, 40, 320, 0.2, 1800), { sound: 'crash' }, { shake: 8 }, { music: null }, { look: 'atzara', at: { x: 144, y: 20 } }, { look: 'bastianu', at: { x: 144, y: 20 } },
+  { leave: 'madre' }, { fx: 'ombra', at: { x: 146, y: 42 } }, { sound: 'bellow' }, { enter: 'abba', at: { x: 146, y: 42 }, look: { x: 118, y: 98 } }, { wait: 1200 },
+  { title: 'S\'Abba Muda', sub: 'L\'acqua che non restituisce nessuno' }, { music: 'gorru' },
+  { say: 'maimone', text: 'Quattordici, cento, mille anni di chiamate. L\'acqua ha imparato a rispondere con le vostre voci. La sua non l\'ha mai avuta.' },
+  { say: 'bastianu', text: 'Ha una faccia per ognuno. E non ha la bocca.' },
+  shot(130, 74, 22, 235, 0.28, 1500), { say: 'atzara', text: 'Non è cattiva nemmeno lei. Ha solo le mani chiuse.' },
+  { prop: 'spenta', on: false }, { prop: 'canto', on: true }, { sound: 'song' }, { glow: { x: 118, y: 94 } }, { swarm: { x: 92, y: 24 }, to: { x: 118, y: 94 }, ms: 2400, gold: true }, { fx: 'luce', at: { x: 118, y: 98 } }, { wait: 1800 },
+  { learn: 'compassione' }, { title: 'Il Canto della Compassione', sub: 'Nuova abilità · Luce Gentile' },
+  { say: 'atzara', text: 'Questa luce non colpisce. Tiene, e poi lascia.' }, { glow: null }, { leave: 'maimone' }, { sound: 'warn' }, { shake: 6 }, { wait: 400 },
+];
+
+const DEEP_CLEAR: Scene = [
+  { fade: 'nero', ms: 350 }, { foes: false },
+  { enter: 'atzara', at: { x: 122, y: 92 }, look: { x: 146, y: 46 } }, { enter: 'bastianu', at: { x: 96, y: 104 }, look: { x: 146, y: 46 } }, { enter: 'abba', at: { x: 162, y: 46 }, look: { x: 122, y: 92 } },
+  shot(140, 60, 28, 280, 0.24, 0), { music: null }, { fade: 'scena', ms: 600 }, { wait: 600 },
+  { narr: 'L\'acqua aprì le mani. Non sembrava sconfitta. Sembrava stanca, come chi posa una cosa portata troppo a lungo.' },
+  { sound: 'light' }, { fx: 'luce', at: { x: 162, y: 46 } }, { leave: 'abba' }, { swarm: { x: 146, y: 40 }, to: { x: 146, y: -60 }, ms: 2400, gold: true }, { wait: 1500 },
+  { music: 'casa' }, { glow: { x: 146, y: 50 } }, { enter: 'madre', at: { x: 146, y: 48 }, look: { x: 122, y: 92 }, as: { ghost: true } }, shot(136, 68, 18, 200, 0.28, 2400), { wait: 1500 },
+  { narr: 'Rimase una luce sola. Aveva lo stesso viso di prima, ma questa volta non le chiese di avvicinarsi.' },
+  { say: 'atzara', text: 'Sei tu? Sei tu davvero?' }, { wait: 900 },
+  { say: 'madre', as: MOTHER, text: 'Non cercarmi dove finisce la vita. Cercami dove comincia.' }, { sound: 'heart' }, { wait: 1100 },
+  { swarm: { x: 146, y: 44 }, to: { x: 144, y: -50 }, ms: 2600, gold: true }, { leave: 'madre' }, { glow: null }, { wait: 2000 },
+  { say: 'bastianu', text: 'Dove comincia la vita. Che posto è?' },
+  { say: 'atzara', text: 'Non lo so. Ma non è un posto dove si resta fermi.' },
+  { look: 'atzara', at: { x: 30, y: 30 } }, { look: 'bastianu', at: { x: 30, y: 30 } }, shot(56, 44, 26, 260, 0.26, 1900), { sound: 'swarm' }, { wait: 700 },
+  { say: 'bastianu', text: 'Quelli là non hanno sentito. Tengono ancora chiusa l\'uscita.' },
+  { say: 'atzara', text: 'Non bisogna spingerli. Bisogna salutarli.' },
+];
+
+const POOL_END: Scene = [
+  { fade: 'nero', ms: 500 }, { set: 'laghetto', mood: 'tramonto' }, { foes: false }, { prop: 'notte', on: false }, { prop: 'specchio', on: true },
+  { enter: 'atzara', at: { x: 122, y: 122 }, look: { x: 180, y: 110 } }, { enter: 'bastianu', at: { x: 98, y: 128 }, look: { x: 180, y: 110 } }, { enter: 'rosa', at: { x: 184, y: 112 }, look: { x: 178, y: 60 } },
+  shot(144, -20, 60, 400, 0.14, 0), shot(150, 90, 18, 245, 0.32, 5600), { music: 'casa' }, { fade: 'scena', ms: 1300 }, { wait: 3300 },
+  { narr: 'Quando risalirono era sera. Nel laghetto c\'era il tramonto, com\'è giusto che sia.' },
+  { say: 'rosa', text: 'L\'ho visto uscire dall\'acqua, come una lucciola. Si è fermato un momento qui, sulla sedia.' }, { sound: 'song' },
+  { glow: { x: 210, y: 104 } }, { enter: 'antoni', at: { x: 212, y: 100 }, look: { x: 184, y: 112 }, as: { ghost: true } }, { look: 'rosa', at: { x: 212, y: 100 } }, shot(186, 94, 17, 190, 0.3, 1900), { wait: 1200 },
+  { say: 'antoni', text: 'Era buona, la minestra. Era sempre buona.' },
+  { say: 'rosa', text: 'Ti ho tenuto al freddo undici anni, vecchio mio.' },
+  { say: 'antoni', text: 'Mi hai tenuto compagnia. Ma adesso mangiala tu, Rosa. Calda.' }, { wait: 700 },
+  { say: 'rosa', text: 'Vai. Vai, che si fa tardi.' }, { sound: 'light' },
+  { swarm: { x: 212, y: 98 }, to: { x: 230, y: -60 }, ms: 2600, gold: true }, { leave: 'antoni' }, { glow: null }, { wait: 2200 },
+  shot(142, 100, 18, 225, 0.32, 1700), { look: 'rosa', at: { x: 122, y: 122 } },
+  { say: 'rosa', text: 'Domani si vendemmia. È tardi, l\'uva sarà un miele. E tu, l\'hai trovata tua madre?' },
+  { when: 'madre', then: [{ say: 'atzara', text: 'Mi ha chiamata per nome. La sua voce adesso la so.' }], otherwise: [{ say: 'atzara', text: 'Ho trovato dove non è. Mi è costato una canzone, o quello che ne restava.' }, { say: 'bastianu', text: 'Le canzoni si riscrivono. È il mio mestiere.' }] },
+  { say: 'bastianu', text: 'Senti che silenzio. Non si muove una foglia.' },
+  { look: 'rosa', at: { x: 40, y: 60 } }, { say: 'rosa', text: 'È da ieri. Mio nipote sta sulla costa, dice che al largo c\'è un\'isola dove il vento è morto del tutto. Le barche ci arrivano, e non ripartono.' },
+  { sound: 'song' }, { look: 'atzara', at: { x: 144, y: 0 } }, { look: 'bastianu', at: { x: 144, y: 0 } }, { wait: 900 },
+  { say: 'atzara', text: 'Dove comincia la vita. Nonna diceva che è cominciata dal mare.' },
+  { say: 'bastianu', text: 'Io soffro il mare. Lo dico adesso, così dopo non è una sorpresa.' },
+  shot(144, -30, 76, 430, 0.12, 6000), { sound: 'win' },
+  { title: 'Fine del capitolo IV', sub: 'La strada continua verso l\'isola senza vento' },
   { fade: 'nero', ms: 1200 }, { music: null },
 ];
 
@@ -731,4 +941,7 @@ export const STORY: Record<Place['id'], Partial<Record<Moment, Scene>>> = {
   piazza: { arrive: FEAST_ARRIVE, clear: FEAST_CLEAR },
   vicoli: { arrive: ALLEY_ARRIVE, echo: ALLEY_ECHO, clear: ALLEY_CLEAR },
   santuario: { arrive: DOMUS_ARRIVE, rise: DOMUS_RISE, rise2: DOMUS_RISE2, clear: DOMUS_CLEAR, end: FEAST_END },
+  filari: { arrive: ROWS_ARRIVE, clear: ROWS_CLEAR },
+  laghetto: { arrive: POOL_ARRIVE, echo: POOL_ECHO, clear: POOL_CLEAR },
+  pozzo: { arrive: DEEP_ARRIVE, rise: DEEP_RISE, rise2: DEEP_RISE2, clear: DEEP_CLEAR, end: POOL_END },
 };

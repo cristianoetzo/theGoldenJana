@@ -11,8 +11,9 @@ import { buildBosco } from './bosco';
 import { buildCorte } from './corte';
 import { buildPiazza, buildSantuario, buildVicoli } from './maschere';
 import { buildCampo, buildGalleria, buildSala } from './miniera';
-import { argia, bat, bells, boar, CANDLES, deep, eater, elder, freed, giant, governor, jana, masked, master, miner, mother, ox, piper, roper, shade, shepherd, sister, sorter, veiled, visage, wanderer } from './figures';
+import { argia, bat, bells, boar, bronze, CANDLES, deep, eater, elder, freed, giant, governor, jana, masked, master, miner, mother, ox, piper, reeds, roper, rosa, shade, shepherd, sister, sorter, veiled, visage, wanderer, washer, water } from './figures';
 import { billboard, pixelTexture, worldX, worldZ, type Scenery } from './kit';
+import { buildFilari, buildLaghetto, buildPozzo } from './laghetto';
 import { Puppet, PUPPET, type Clip } from './puppet';
 import { buildNuraghe } from './nuraghe';
 import type { Actor, Extra, Shot, Step } from './story';
@@ -34,9 +35,15 @@ const TINTS: Record<Tint, string> = { shade: '#7a55b8', crystal: '#8fe4ff', gold
 
 type Kind = FoeKind | Extra;
 /** Come si modella ogni figura; step è il passo della camminata o il battito d'ali. */
-const MODELS: Record<Kind, (step: number) => THREE.Group> = { ombra: shade, sirbone: boar, mangiadora: eater, erchitu: ox, elene: elder, padre: shepherd, gavinu: wanderer, jana, madre: mother, pipistrello: bat, argia, mere: master, suta: deep, gorru: giant, efis: miner, luxia: sorter, mamuthone: bells, issohadore: roper, guvernadore: governor, caratza: visage, riflesso: visage, bastianu: piper, mascherato: masked, mascherata: veiled, liberato: freed, grazia: sister };
+const MODELS: Record<Kind, (step: number) => THREE.Group> = { pana: washer, annegau: reeds, maimone: bronze, abba: water, rosa, antoni: freed, ombra: shade, sirbone: boar, mangiadora: eater, erchitu: ox, elene: elder, padre: shepherd, gavinu: wanderer, jana, madre: mother, pipistrello: bat, argia, mere: master, suta: deep, gorru: giant, efis: miner, luxia: sorter, mamuthone: bells, issohadore: roper, guvernadore: governor, caratza: visage, riflesso: visage, bastianu: piper, mascherato: masked, mascherata: veiled, liberato: freed, grazia: sister };
 /** Formati delle figure: pixel per unità del modello e misura di un pixel nel mondo. */
 const CAST: Record<Kind, { size: { width: number; height: number }; foot: number; sink: number; detail: number; pixel: number; top: number }> = {
+  pana: { size: { width: 112, height: 196 }, foot: 18, sink: 9, detail: 2.7, pixel: 0.25, top: 46 },
+  annegau: { size: { width: 132, height: 232 }, foot: 22, sink: 11, detail: 2.55, pixel: 0.25, top: 52 },
+  maimone: { size: { width: 210, height: 316 }, foot: 24, sink: 12, detail: 2.45, pixel: 0.228, top: 69 },
+  abba: { size: { width: 236, height: 316 }, foot: 34, sink: 18, detail: 2.5, pixel: 0.235, top: 67 },
+  rosa: { size: { width: 112, height: 196 }, foot: 18, sink: 9, detail: 2.7, pixel: 0.25, top: 45 },
+  antoni: { size: { width: 112, height: 204 }, foot: 20, sink: 10, detail: 2.75, pixel: 0.25, top: 48 },
   ombra: { size: { width: 96, height: 128 }, foot: 18, sink: 14, detail: 1.95, pixel: 0.25, top: 27 },
   sirbone: { size: { width: 158, height: 126 }, foot: 28, sink: 20, detail: 2, pixel: 0.25, top: 27 },
   mangiadora: { size: { width: 190, height: 262 }, foot: 26, sink: 14, detail: 2.4, pixel: 0.25, top: 58 },
@@ -67,6 +74,9 @@ const CAST: Record<Kind, { size: { width: number; height: number }; foot: number
 /** Luce di ogni ora: cielo, foschia, luce diffusa (alto e basso) e sole o luna. */
 interface Air { sky: string; fog: string; near: number; up: string; down: string; soft: number; sun: string; power: number; from: [number, number, number]; moon: string }
 const AIRS: Record<Mood, Air> = {
+  filari: { sky: '#e8bf82', fog: '#dfb27e', near: 400, up: '#b4b8e6', down: '#7a5838', soft: 1.5, sun: '#ffd08a', power: 4, from: [-200, 150, 140], moon: '#fff6dc' },
+  laghetto: { sky: '#a9c8cc', fog: '#a6c2c4', near: 370, up: '#c4dcf0', down: '#6a6044', soft: 1.6, sun: '#fff0cc', power: 2.6, from: [180, 210, 130], moon: '#fff6dc' },
+  pozzo: { sky: '#050d18', fog: '#0c2030', near: 340, up: '#7fb4cc', down: '#24404a', soft: 1.5, sun: '#c8f0ee', power: 1.9, from: [-50, 260, 130], moon: '#fff6dc' },
   tramonto: { sky: '#e2a06a', fog: '#dc9c6c', near: 420, up: '#aeb2ee', down: '#7a5a44', soft: 1.45, sun: '#ffc27c', power: 4.3, from: [-215, 158, 150], moon: '#fff6dc' },
   notte: { sky: '#1b2450', fog: '#2a3668', near: 340, up: '#7f8fff', down: '#383458', soft: 1.35, sun: '#a9c0ff', power: 2.1, from: [170, 190, 130], moon: '#fff6dc' },
   alba: { sky: '#f3b9a0', fog: '#e9b09c', near: 420, up: '#cdc6f4', down: '#8a6a58', soft: 1.9, sun: '#ffdcb4', power: 3.2, from: [215, 120, 150], moon: '#fff6dc' },
@@ -84,7 +94,7 @@ const mixAir = (a: Air, b: Air, k: number): Air => {
   return { sky: tint(a.sky, b.sky), fog: tint(a.fog, b.fog), near: n(a.near, b.near), up: tint(a.up, b.up), down: tint(a.down, b.down), soft: n(a.soft, b.soft), sun: tint(a.sun, b.sun), moon: tint(a.moon, b.moon), power: n(a.power, b.power), from: a.from.map((v, i) => n(v, b.from[i])) as Air['from'] };
 };
 /** Ritaglio del volto: larghezza e inizio dall'alto in parti dell'immagine, direzione e spostamento dal centro. */
-const FACES: Record<Kind, [wide: number, from: number, turn: number, aside?: number]> = { ombra: [0.7, 0.12, 0], sirbone: [0.56, 0.22, 0, -0.12], mangiadora: [0.4, 0.13, 0], erchitu: [0.42, 0.2, 0, -0.11], elene: [0.56, 0.06, 0], padre: [0.56, 0.03, 0], gavinu: [0.56, 0.03, 0], jana: [0.56, 0.05, 0], madre: [0.52, 0.05, 0], pipistrello: [0.42, 0.16, 0], argia: [0.52, 0.3, 0], mere: [0.44, 0.03, 0], suta: [0.42, 0.24, 0], gorru: [0.3, 0.04, 0], efis: [0.56, 0.05, 0], luxia: [0.56, 0.05, 0], mamuthone: [0.5, 0.07, 0], issohadore: [0.5, 0.05, 0], guvernadore: [0.5, 0.1, 0], caratza: [0.62, 0.2, 0], riflesso: [0.62, 0.2, 0], bastianu: [0.56, 0.03, 0], mascherato: [0.56, 0.03, 0], mascherata: [0.52, 0.05, 0], liberato: [0.56, 0.03, 0], grazia: [0.52, 0.05, 0] };
+const FACES: Record<Kind, [wide: number, from: number, turn: number, aside?: number]> = { pana: [0.52, 0.05, 0], annegau: [0.44, 0.21, 0], maimone: [0.32, 0.31, 0], abba: [0.36, 0.13, 0], rosa: [0.52, 0.05, 0], antoni: [0.56, 0.03, 0], ombra: [0.7, 0.12, 0], sirbone: [0.56, 0.22, 0, -0.12], mangiadora: [0.4, 0.13, 0], erchitu: [0.42, 0.2, 0, -0.11], elene: [0.56, 0.06, 0], padre: [0.56, 0.03, 0], gavinu: [0.56, 0.03, 0], jana: [0.56, 0.05, 0], madre: [0.52, 0.05, 0], pipistrello: [0.42, 0.16, 0], argia: [0.52, 0.3, 0], mere: [0.44, 0.03, 0], suta: [0.42, 0.24, 0], gorru: [0.3, 0.04, 0], efis: [0.56, 0.05, 0], luxia: [0.56, 0.05, 0], mamuthone: [0.5, 0.07, 0], issohadore: [0.5, 0.05, 0], guvernadore: [0.5, 0.1, 0], caratza: [0.62, 0.2, 0], riflesso: [0.62, 0.2, 0], bastianu: [0.56, 0.03, 0], mascherato: [0.56, 0.03, 0], mascherata: [0.52, 0.05, 0], liberato: [0.56, 0.03, 0], grazia: [0.52, 0.05, 0] };
 const DIRECTIONS = 8, FLIGHT = 9;
 const HERO_PIXEL = 0.236;
 const FLIES = new Set<Kind>(['ombra', 'pipistrello', 'caratza', 'riflesso']);
@@ -229,8 +239,8 @@ export class Stage {
       for (const wing of ['0', '1']) this.toBake.push(['ombra', wing, d]);
       for (const step of ['0', '1', '2', '3', '4']) this.toBake.push(['argia', step, d]);
       for (const wing of ['0', '1']) this.toBake.push(['pipistrello', wing, d]);
-      for (const step of ['0', '1', '2', '3', '4']) this.toBake.push(['mamuthone', step, d], ['issohadore', step, d], ['bastianu', step, d]);
-      for (const kind of ['mangiadora', 'mere', 'suta', 'guvernadore'] as const) this.toBake.push([kind, '0', d]);
+      for (const step of ['0', '1', '2', '3', '4']) this.toBake.push(['mamuthone', step, d], ['issohadore', step, d], ['pana', step, d], ['annegau', step, d], ['bastianu', step, d]);
+      for (const kind of ['mangiadora', 'mere', 'suta', 'guvernadore', 'maimone', 'abba'] as const) this.toBake.push([kind, '0', d]);
     }
 
     this.scene.background = new THREE.Color();
@@ -245,7 +255,7 @@ export class Stage {
     this.scene.add(sun, sun.target, this.soft, this.glow);
     this.breathe(this.air);
 
-    this.places = { villaggio: buildCorte(), vigna: buildVigna(), nuraghe: buildNuraghe(), bosco: buildBosco(), campo: buildCampo(), galleria: buildGalleria(), sala: buildSala(), piazza: buildPiazza(), vicoli: buildVicoli(), santuario: buildSantuario() };
+    this.places = { villaggio: buildCorte(), vigna: buildVigna(), nuraghe: buildNuraghe(), bosco: buildBosco(), campo: buildCampo(), galleria: buildGalleria(), sala: buildSala(), piazza: buildPiazza(), vicoli: buildVicoli(), santuario: buildSantuario(), filari: buildFilari(), laghetto: buildLaghetto(), pozzo: buildPozzo() };
     this.scenery = this.places.villaggio;
     for (const p of Object.values(this.places)) this.scene.add(p.group);
 
@@ -794,7 +804,7 @@ export class Stage {
     const { velo } = this.scenery.props;
     if (velo && this.place === world.place) {
       velo.visible = !world.broken;
-      const awake = world.hero.songs.includes('verita'), { canto, spenta } = this.scenery.props;
+      const awake = world.hero.songs.includes(world.place.rubble!.needs), { canto, spenta } = this.scenery.props;
       if (!this.reel) { canto.visible = awake; spenta.visible = !awake; }
     }
     const { frana, catena, rotta } = this.scenery.props, { echo, rubble } = this.place;
