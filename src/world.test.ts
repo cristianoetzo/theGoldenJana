@@ -48,7 +48,7 @@ describe('World', () => {
     expect(world.use('mirto')).toBe(true);
     expect([world.sober(), world.sober()]).toEqual([2, 0]);
   });
-  it('i luoghi si aprono in ordine, i nemici più forti compaiono per ultimi e la frana cede solo al Canto del Coraggio', () => {
+  it('i luoghi si aprono in ordine, i nemici più forti compaiono per ultimi e ciò che li chiude cede solo al suo canto', () => {
     const { world, log } = setup(), full = world.hero.stats.hp;
     world.won(world.bands[0], 10, 0);
     expect(world.hp).toBe(Math.min(full, 10 + HERO.restHp));
@@ -58,11 +58,11 @@ describe('World', () => {
       if (place.id === 'bosco') world.hero.learn('memoria');
       const go = (p: { x: number; y: number }) => { Object.assign(world.player, { x: p.x, y: p.y }); world.update(16, { x: 0, y: 0 }); };
       if (place.echo) go(place.echo);
-      if (place.rubble) { go(place.exit); world.hero.learn('coraggio'); go({ x: place.rubble.x, y: place.rubble.y + place.rubble.half + 7 }); }
+      if (place.rubble) { go(place.exit); world.hero.learn(place.rubble.needs); go({ x: place.rubble.x, y: place.rubble.y + place.rubble.half + 7 }); }
       go(place.exit);
-      if (place.closes) expect(world.next()).toBe(place.closes < 2);
+      if (place.closes) expect(world.next()).toBe(place.closes < 3);
     }
-    expect(log).toEqual(['villaggio', 'varco', 'vigna', 'varco', 'nuraghe', 'capo0', 'varco', 'bosco', 'capo0', 'varco', 'fine', 'campo', 'varco', 'galleria', 'varco', 'eco', 'sala', 'capo0', 'capo1', 'varco', 'frana', 'fine']);
+    expect(log).toEqual(['villaggio', 'varco', 'vigna', 'varco', 'nuraghe', 'capo0', 'varco', 'bosco', 'capo0', 'varco', 'fine', 'campo', 'varco', 'galleria', 'varco', 'eco', 'sala', 'capo0', 'capo1', 'varco', 'frana', 'fine', 'piazza', 'varco', 'vicoli', 'varco', 'eco', 'santuario', 'capo0', 'capo1', 'varco', 'frana', 'fine']);
   });
 });
 

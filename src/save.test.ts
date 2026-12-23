@@ -24,7 +24,7 @@ it('un salvataggio rovinato o di un\'altra versione si ignora', () => {
   w.begin();
   expect(parse(text(w))).not.toBeNull();
   const hero = JSON.parse(text(w)).hero;
-  for (const bad of [null, '', '{', '[]', text(w, { version: 1 }), text(w, { place: 9 }), text(w, { hp: 0 }), text(w, { bands: [7] }), text(w, { hero: { ...hero, owned: ['toString'] } }), text(w, { hero: { ...hero, worn: { lama: 'fede' } } }), text(w, { hero: { ...hero, memories: ['drago'] } }), text(w, { known: [['drago', []]] })]) expect(parse(bad)).toBeNull();
+  for (const bad of [null, '', '{', '[]', text(w, { version: 1 }), text(w, { place: 99 }), text(w, { hp: 0 }), text(w, { bands: [7] }), text(w, { hero: { ...hero, owned: ['toString'] } }), text(w, { hero: { ...hero, worn: { lama: 'fede' } } }), text(w, { hero: { ...hero, memories: ['drago'] } }), text(w, { known: [['drago', []]] })]) expect(parse(bad)).toBeNull();
 });
 
 it('una partita di quando c\'era la spada conosce la zirogna', () => {

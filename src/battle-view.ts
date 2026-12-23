@@ -4,7 +4,7 @@ import { icon } from './icons';
 import type { Input } from './input';
 import { play } from './sfx';
 import type { Stage } from './stage';
-import { BOOST, FOES, HERO, ITEMS, SKILLS, type ItemId, type SkillId } from './tuning';
+import { BOOST, FOES, FRIENDS, HERO, ITEMS, SKILLS, type FriendId, type ItemId, type SkillId } from './tuning';
 
 const IDS = Object.keys(SKILLS) as SkillId[];
 
@@ -38,6 +38,9 @@ export class BattleView {
   private readonly floats = make('div', 'floats');
   private rows: HTMLButtonElement[] = [];
   private stone = false;
+  /** Di chi era l'ultimo turno, e la mossa che Atzara aveva scelto: la ritrova al turno dopo. */
+  private last: 'hero' | FriendId = 'hero';
+  private heroSkill = 0;
   private haze = 0;
   private level = 1;
 
@@ -69,11 +72,11 @@ export class BattleView {
   async fight(battle: Battle, level: number): Promise<boolean> {
     this.battle = battle;
     this.level = level;
-    this.skill = this.boost = 0;
+    this.skill = this.boost = this.heroSkill = 0;
+    this.last = 'hero';
     this.target = 0;
     this.stone = false;
     this.haze = 0;
-    this.rows.forEach((r, i) => { r.hidden = !battle.knows(IDS[i]); });
     this.stage.enterFight(battle.foes);
     for (const t of this.tags) t.box.remove();
     this.tags = battle.foes.map((f, i) => {
@@ -154,6 +157,7 @@ export class BattleView {
   }
 
   private refresh(): void {
+    this.rows.forEach((r, i) => { r.hidden = !this.battle.knows(IDS[i]); });
     const id = IDS[this.skill], s = SKILLS[id];
     this.rows.forEach((r, i) => { r.classList.toggle('on', i === this.skill); r.classList.toggle('poor', !this.battle.canUse(IDS[i])); r.setAttribute('aria-pressed', String(i === this.skill)); if (IDS[i] in ITEMS) r.querySelector('.cost')!.textContent = `×${this.battle.bag[IDS[i] as ItemId]}`; });
     this.text.textContent = s.text;
@@ -187,14 +191,14 @@ export class BattleView {
 
   private setOrder(now: Who[], next: Who[]): void {
     const chip = (who: Who, first: boolean) => {
-      const kind = who === 'hero' ? 'hero' : this.battle.foes[who].kind;
+      const kind = typeof who === 'number' ? this.battle.foes[who].kind : who;
       let face = this.faces.get(kind);
       if (!face) this.faces.set(kind, face = this.stage.face(kind));
-      const c = document.createElement('canvas'), li = make('li', `${who === 'hero' ? 'ours' : ''} ${first ? 'now' : ''}`);
+      const c = document.createElement('canvas'), li = make('li', `${typeof who === 'number' ? '' : 'ours'} ${first ? 'now' : ''}`);
       c.width = face.width; c.height = face.height;
       c.getContext('2d')!.drawImage(face, 0, 0);
       li.append(c);
-      li.setAttribute('aria-label', who === 'hero' ? HERO.name : this.battle.foes[who].name);
+      li.setAttribute('aria-label', who === 'hero' ? HERO.name : typeof who === 'number' ? this.battle.foes[who].name : FRIENDS[who].name);
       return li;
     };
     this.order.replaceChildren(...now.map((w, i) => chip(w, i === 0)), make('li', 'gap', 'poi'), ...next.map((w) => chip(w, false)));
@@ -224,7 +228,11 @@ export class BattleView {
       else if (e.type === 'turn') {
         stage.heroHome(); stage.heroThread(null);
         this.setOrder(e.order, e.next);
-        if (e.who !== 'hero') { await this.wait(260); continue; }
+        if (typeof e.who === 'number') { await this.wait(260); continue; }
+        this.heroSkill = this.last === 'hero' ? this.skill : this.heroSkill;
+        if (e.who !== this.last) this.skill = e.who === 'hero' ? this.heroSkill : IDS.findIndex((id) => SKILLS[id].by === e.who);
+        this.last = e.who;
+        if (e.who !== 'hero') this.say(`Tocca a ${FRIENDS[e.who].name}`);
         this.boost = 0;
         if (!(battle.foes[this.target]?.hp > 0)) this.target = battle.alive[0];
         this.choosing = true;
@@ -239,6 +247,34 @@ export class BattleView {
         this.say(SKILLS[skill].name + (boost ? ` · Boost ${boost}` : ''));
         if (boost) { stage.effect('boost', 'hero'); stage.setAura(boost); play('boost'); await this.wait(260); }
         landed = -1;
+      } else if (e.type === 'miss') {
+        if (landed !== e.hit) { landed = e.hit; await this.swing(skill, e.who, boost); }
+        stage.burst(e.who, 'shade', 16);
+        play('wind');
+        this.float(e.who, 'Illusione', 'plain');
+        await this.wait(260);
+      } else if (e.type === 'reveal') {
+        await this.wait(stage.heroPlay('cast'));
+        play('song');
+        battle.foes.forEach((f, i) => { if (!this.tags[i].box.classList.contains('gone')) { stage.effect('luce', i); this.refreshTag(i); if (f.fake) this.float(i, 'Svelata', 'weak'); } });
+        await this.wait(700);
+      } else if (e.type === 'illusion') {
+        stage.foeReturn(e.who);
+        const t = this.tags[e.who];
+        t.bar.style.width = `${e.hp / battle.foes[e.who].maxHp * 100}%`; t.shieldNow = e.shield; t.brokenNow = false;
+        this.refreshTag(e.who);
+        this.tags[e.who].box.classList.remove('gone');
+        play('swarm');
+        await this.wait(300);
+      } else if (e.type === 'gift') {
+        this.bp = e.bp;
+        stage.friendPlay('hero');
+        play('nota');
+        await this.wait(560);
+        stage.effect('boost', 'hero');
+        this.float('hero', '+1 Boost', 'cure');
+        this.refresh();
+        await this.wait(350);
       } else if (e.type === 'hit' && e.who === 'hero') {
         stage.heroHurt();
         stage.shake(e.amount > 18 ? 5 : 2.6);
@@ -286,7 +322,7 @@ export class BattleView {
         play('warn');
         await this.wait(1100);
       } else if (e.type === 'heal') {
-        await this.wait(stage.heroPlay('heal'));
+        if (skill === 'ballu') { stage.friendPlay('hero'); play('ballu'); await this.wait(500); } else await this.wait(stage.heroPlay('heal'));
         stage.effect('erbe', 'hero'); stage.burst('hero', 'leaf', 20);
         play('heal');
         this.float('hero', `+${e.amount}`, 'cure');
@@ -320,8 +356,9 @@ export class BattleView {
         if (e.left && !before) { this.say('Il mirto dà alla testa'); await this.wait(700); }
       } else if (e.type === 'guard') { stage.effect('break', 'hero'); play('parry'); await this.wait(420); }
       else if (e.type === 'fall') {
-        if (e.who === 'hero') { stage.heroFall(); await this.wait(900); } else { stage.foeFall(e.who); this.tags[e.who].box.classList.add('gone'); await this.wait(240); }
+        if (typeof e.who !== 'number') { stage.heroFall(); await this.wait(900); } else { stage.foeFall(e.who); this.tags[e.who].box.classList.add('gone'); await this.wait(240); }
       } else {
+        for (const [i, f] of battle.foes.entries()) if (f.fake && !this.tags[i].box.classList.contains('gone')) { stage.foeFall(i); this.tags[i].box.classList.add('gone'); }
         stage.heroThread(null); stage.heroHome(); stage.setAura(0);
         play(e.won ? 'win' : 'hurt');
         this.say(e.won ? 'Vittoria!' : 'Atzara è caduta');
@@ -335,6 +372,7 @@ export class BattleView {
     const { stage } = this;
     stage.heroThread(null);
     if (skill === 'zirogna') { const t = stage.heroPlay('slash', i); await this.wait(t * 0.6); play('whip'); await this.wait(t * 0.4); stage.burst(i, 'bone', 8); }
+    else if (skill === 'nota') { stage.friendPlay(i); play('nota'); await this.wait(600); }
     else if (skill === 'filo') { const t = stage.heroPlay('thread'); await this.wait(t * 0.85); play('throw'); stage.heroThread(i); await this.wait(t * 0.15); }
     else if (skill === 'luce' || skill === 'vento') { await this.wait(stage.heroPlay('cast')); play(skill === 'luce' ? 'light' : 'wind'); stage.effect(skill, i, boost); if (SKILLS[skill].all) for (const o of this.battle.foes.keys()) if (o !== i && !this.tags[o].box.classList.contains('gone')) stage.effect(skill, o, boost); await this.wait(280); }
   }

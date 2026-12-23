@@ -1,8 +1,8 @@
 import type { SoundName } from './sfx';
-import { DOMUS, FOUNTAIN, PLACES, STELE, type Element, type FoeKind, type MemoryId, type Mood, type Place, type Point, type SongId } from './tuning';
+import { DOMUS, FOUNTAIN, PLACES, STELE, type Element, type FoeKind, type FriendId, type MemoryId, type Mood, type Place, type Point, type SongId } from './tuning';
 
 /** Chi compare nelle scene oltre ad Atzara: persone della storia e i nemici che parlano. */
-export type Extra = 'elene' | 'padre' | 'gavinu' | 'jana' | 'madre' | 'efis' | 'luxia' | 'gorru' | Extract<FoeKind, 'erchitu' | 'mangiadora' | 'mere' | 'suta'>;
+export type Extra = 'elene' | 'padre' | 'gavinu' | 'jana' | 'madre' | 'efis' | 'luxia' | 'gorru' | 'bastianu' | 'mascherato' | 'mascherata' | 'liberato' | 'grazia' | Extract<FoeKind, 'erchitu' | 'mangiadora' | 'mere' | 'suta' | 'mamuthone' | 'issohadore' | 'guvernadore' | 'caratza'>;
 export type Actor = Extra | 'atzara';
 /** Una voce senza volto. */
 export const FACELESS = 'voce';
@@ -42,9 +42,11 @@ export type Step =
   | { remember: MemoryId }
   | { forget: MemoryId }
   | { learn: SongId }
+  /** Qualcuno si unisce al viaggio. */
+  | { join: FriendId }
   | { sound: SoundName }
   | { shake: number }
-  | { music: 'notte' | 'casa' | 'canto' | 'miniera' | 'gorru' | null };
+  | { music: 'notte' | 'casa' | 'canto' | 'miniera' | 'gorru' | 'festa' | 'canzone' | null };
 
 export type Scene = Step[];
 export type Moment = 'arrive' | 'echo' | 'rise' | 'rise2' | 'clear' | 'end';
@@ -52,10 +54,11 @@ export type Moment = 'arrive' | 'echo' | 'rise' | 'rise2' | 'clear' | 'end';
 export const VOICES: Record<Voice, string> = {
   atzara: 'Atzara', elene: 'Nonna Elene', padre: 'Il padre', gavinu: 'Tziu Gavinu', jana: 'La Jana dei ricordi', madre: 'Una voce di donna', erchitu: 'Su Erchitu', mangiadora: 'Sa Mangiadora de Memorias', voce: 'Una voce di bambina',
   efis: 'Efis', luxia: 'Luxia', gorru: 'Gorru', mere: 'Su Mere', suta: 'Sa Cosa de Suta',
+  bastianu: 'Bastianu', grazia: 'Grazia', mascherato: 'Un uomo mascherato', mascherata: 'Una donna mascherata', liberato: 'Un uomo senza maschera', mamuthone: 'Un Mamuthone', issohadore: 'Un Issohadore', guvernadore: 'Su Guvernadore', caratza: 'Sa Caratza',
 };
 
 const shot = (x: number, y: number, high: number, far: number, pitch: number, ms?: number): Step => ({ shot: { at: { x, y }, high, far, pitch }, ms });
-const [villaggio, vigna, nuraghe, bosco, campo, galleria, sala] = PLACES;
+const [villaggio, vigna, nuraghe, bosco, campo, galleria, sala, piazza, vicoli, santuario] = PLACES;
 const hearth = { x: 206, y: 118 }, ring = nuraghe.encounters.at(-1)!, den = bosco.encounters.at(-1)!;
 const STRANGER = 'Un viandante';
 
@@ -495,6 +498,228 @@ const CAMP_END: Scene = [
   { fade: 'nero', ms: 1200 }, { music: null },
 ];
 
+// ---- capitolo III: la città delle maschere ----
+
+const FEAST_ARRIVE: Scene = [
+  { fade: 'nero', ms: 0 }, { foes: false }, { music: null },
+  { enter: 'atzara', at: { x: 144, y: 190 } }, { enter: 'mascherato', at: { x: 190, y: 116 }, look: { x: 144, y: 84 } }, { enter: 'mascherata', at: { x: 112, y: 116 }, look: { x: 144, y: 84 } }, { enter: 'mamuthone', at: { x: 196, y: 58 }, look: { x: 144, y: 84 } }, { enter: 'issohadore', at: { x: 94, y: 56 }, look: { x: 144, y: 84 } },
+  shot(144, -30, 78, 430, 0.12, 0), { fade: 'scena', ms: 1500 }, { music: 'festa' }, shot(144, 60, 34, 330, 0.26, 7000), { wait: 1600 },
+  { title: 'La città delle maschere', sub: 'Capitolo III · Il Canto della Verità' },
+  { narr: 'Oltre il passo c\'era una città in festa. I tamburi battevano, il fuoco saliva fino ai tetti. Nessuno rideva.' },
+  { walk: 'atzara', to: { x: 152, y: 134 }, ms: 1900 }, { look: 'atzara', at: { x: 112, y: 128 } }, shot(146, 110, 20, 225, 0.32, 1800),
+  { look: 'mascherata', at: { x: 146, y: 136 } }, { wait: 500 }, { look: 'mascherato', at: { x: 146, y: 136 } }, { wait: 500 },
+  { say: 'mascherata', text: 'Copriti. Per carità, copriti il viso.' },
+  { say: 'atzara', text: 'Perché? Non mi sono fatta niente.' },
+  { look: 'atzara', at: { x: 196, y: 128 } }, { say: 'mascherato', text: 'Un volto nudo è un insulto. Prima legge della città.' },
+  { say: 'atzara', text: 'E la seconda?' },
+  { say: 'mascherato', text: 'Non fare domande.' }, { wait: 500 },
+  { look: 'atzara', at: { x: 112, y: 128 } }, { say: 'mascherata', text: 'Stanotte Su Guvernadore sceglie il nuovo custode. È un onore. Chi viene scelto non torna più.' },
+  { say: 'atzara', text: 'Lo dici come se parlassi della pioggia.' },
+  { say: 'mascherata', text: 'L\'anno scorso hanno scelto mio marito. Quella sera ho cenato.' },
+  { sound: 'bells' }, { music: null }, { shake: 2 }, { look: 'mamuthone', at: { x: 146, y: 136 } }, { look: 'issohadore', at: { x: 146, y: 136 } }, shot(146, 84, 26, 270, 0.3, 1400), { wait: 900 },
+  { say: 'issohadore', as: 'Una guardia', text: 'Volto. Nudo.' },
+  { walk: 'mamuthone', to: { x: 176, y: 84 }, ms: 1300, along: true }, { sound: 'bells' }, { walk: 'issohadore', to: { x: 116, y: 80 }, ms: 1300 },
+  { say: 'atzara', text: 'Dietro quella maschera c\'è qualcuno. Lo sento respirare.' },
+  { walk: 'mascherata', to: { x: 60, y: 150 }, ms: 1200, along: true }, { walk: 'mascherato', to: { x: 236, y: 150 }, ms: 1200 },
+  { leave: 'mascherata' }, { leave: 'mascherato' }, { leave: 'mamuthone' }, { leave: 'issohadore' }, { foes: true }, { sound: 'warn' }, { music: 'festa' }, { walk: 'atzara', to: piazza.start, ms: 900 }, { look: 'atzara', at: { x: 144, y: 0 } },
+];
+
+const FEAST_CLEAR: Scene = [
+  { fade: 'nero', ms: 350 },
+  { enter: 'atzara', at: { x: 122, y: 126 }, look: { x: 164, y: 124 } }, { enter: 'mamuthone', at: { x: 164, y: 122 }, look: { x: 122, y: 126 } },
+  shot(143, 108, 18, 215, 0.32, 0), { music: null }, { fade: 'scena', ms: 500 },
+  { sound: 'bells' }, { wait: 700 }, { sound: 'break' }, { fx: 'break', at: { x: 164, y: 122 } }, { enter: 'liberato', at: { x: 164, y: 122 }, look: { x: 122, y: 126 } }, { leave: 'mamuthone' }, { swarm: { x: 164, y: 118 }, to: { x: 200, y: -40 }, ms: 1700 }, { wait: 1300 },
+  { say: 'liberato', text: 'Ho... freddo. Ho le mani che tremano. Che cosa mi hai fatto?' },
+  { say: 'atzara', text: 'Niente. Si chiama paura.' },
+  { say: 'liberato', text: 'Sono tre anni che porto i campanacci. Mia figlia è cresciuta davanti a me, e io la contavo come si contano le pecore.' }, { wait: 500 },
+  { say: 'atzara', text: 'Chi ve l\'ha tolta, la paura?' },
+  { say: 'liberato', text: 'Su Guvernadore ha uno specchio. Ci guardi dentro, e quello che provi resta lì. All\'inizio è un sollievo.' },
+  { sound: 'song' }, { look: 'liberato', at: { x: 90, y: 0 } }, { look: 'atzara', at: { x: 90, y: 0 } }, shot(118, 74, 26, 270, 0.26, 1900), { music: 'canzone' }, { wait: 1700 },
+  { say: 'atzara', text: 'La musica. È quella che sentivo dalle miniere.' },
+  { say: 'liberato', text: 'La canzone proibita. Il ragazzo che l\'ha scritta si nasconde nei vicoli. Se lo trovano loro prima di te, stanotte il custode è lui.' },
+  { leave: 'liberato' },
+];
+
+const ALLEY_ARRIVE: Scene = [
+  { fade: 'nero', ms: 0 }, { foes: false },
+  { enter: 'atzara', at: { x: 144, y: 188 } }, { enter: 'bastianu', at: { x: 122, y: 78 }, look: { x: 200, y: 60 } },
+  shot(122, 40, 40, 330, 0.24, 0), { music: 'canzone' }, { fade: 'scena', ms: 1200 }, shot(126, 70, 20, 230, 0.32, 3800), { wait: 1500 },
+  { narr: 'La canzone era storta, piena di pause, come se chi la suonava aspettasse che qualcuno rispondesse.' },
+  { walk: 'atzara', to: { x: 162, y: 92 }, ms: 2200 }, { look: 'atzara', at: { x: 122, y: 84 } }, { sound: 'nota' }, { look: 'bastianu', at: { x: 158, y: 96 } }, { music: null }, shot(140, 80, 17, 195, 0.32, 1300), { wait: 500 },
+  { say: 'bastianu', as: 'Un musicista', text: 'Non un altro passo! Ho tre canne e nessuna paura di stonare!' },
+  { say: 'atzara', text: 'Ti si sente fin dalle miniere.' },
+  { say: 'bastianu', as: 'Un musicista', text: 'Davvero? E... com\'era?' },
+  { say: 'atzara', text: 'Triste. Però camminavo più in fretta.' }, { wait: 500 },
+  { say: 'bastianu', text: 'Bastianu. Musicista, ricercato, e tu hai la faccia scoperta. Finalmente una faccia.' },
+  { say: 'atzara', text: 'Atzara. Perché proibire una canzone?' },
+  { say: 'bastianu', text: 'Ascolta le parole. Non sono parole, sono nomi. Tutti quelli scelti alla festa, uno per ogni anno. Nessuno se li ricordava più, così li ho messi in musica.' },
+  { say: 'bastianu', text: 'L\'ultimo è Grazia. Mia sorella. L\'anno scorso l\'ho vista salire su quel balcone, e ho applaudito.' }, { sound: 'heart' }, { wait: 900 },
+  { say: 'bastianu', text: 'Portavo la maschera anch\'io. Poi si è crepata. Di tutta la città, a me è toccato piangere per primo.' },
+  { when: 'padre', then: [{ say: 'atzara', text: 'Mio padre dorme e non si sveglia. So com\'è, aspettare qualcuno che forse non torna.' }], otherwise: [{ say: 'atzara', text: 'Anch\'io cerco qualcuno. Credo. Certe cose le ho lasciate per strada.' }] },
+  { say: 'atzara', text: 'Vieni con me. La troviamo.' },
+  { say: 'bastianu', text: 'Io non so combattere.' },
+  { say: 'atzara', text: 'Suona. Al resto penso io.' },
+  { join: 'bastianu' }, { sound: 'ballu' }, { fx: 'boost', at: { x: 122, y: 78 } }, { wait: 700 },
+  { title: 'Bastianu', sub: 'Si unisce al viaggio' },
+  { sound: 'bells' }, { shake: 2 }, { look: 'bastianu', at: { x: 200, y: 50 } }, { look: 'atzara', at: { x: 200, y: 50 } }, { wait: 700 },
+  { say: 'bastianu', text: 'Campanacci. Ci hanno sentiti. Colpa mia, il finale era forte.' },
+  { foes: true }, { walk: 'atzara', to: vicoli.start, ms: 1100, along: true }, { walk: 'bastianu', to: { x: vicoli.start.x - 16, y: vicoli.start.y + 6 }, ms: 1200 }, { look: 'atzara', at: { x: 144, y: 0 } },
+];
+
+const well = vicoli.echo!;
+const ALLEY_ECHO: Scene = [
+  { fade: 'nero', ms: 350 }, { foes: false },
+  { enter: 'atzara', at: { x: 162, y: 74 }, look: { x: 230, y: 60 } }, { enter: 'bastianu', at: { x: 138, y: 80 }, look: { x: 230, y: 66 } },
+  shot(196, 50, 20, 225, 0.3, 0), { music: null }, { fade: 'scena', ms: 500 },
+  { sound: 'song' }, { swarm: { x: 162, y: 72 }, to: well, ms: 1500, gold: true }, { wait: 1200 },
+  { glow: { x: 236, y: 42 } }, { enter: 'grazia', at: { x: 246, y: 44 }, look: { x: 190, y: 48 }, as: { ghost: true } }, { enter: 'guvernadore', at: { x: 192, y: 38 }, look: { x: 246, y: 42 }, as: { ghost: true } }, { wait: 800 },
+  { narr: 'Eco del Passato. Una notte d\'un anno prima, accanto al pozzo.' },
+  { say: 'bastianu', text: 'Grazia!' },
+  { say: 'atzara', text: 'Non può sentirti. È già successo.' },
+  { say: 'grazia', text: 'Il custode sta sul balcone, nel sole. Perché mi porti sotto terra?' },
+  { say: 'guvernadore', text: 'Perché non custodirai la città. Custodirai ciò che la città non vuole più sentire.' },
+  { say: 'grazia', text: 'Mio fratello se ne accorgerà. È lento, ma se ne accorgerà.' },
+  { say: 'guvernadore', text: 'Tuo fratello ha applaudito.' }, { sound: 'heart' }, { wait: 800 },
+  { swarm: { x: 240, y: 40 }, to: { x: 214, y: 58 }, ms: 1800, gold: true }, { leave: 'grazia' }, { leave: 'guvernadore' }, { glow: null }, { wait: 1500 },
+  { say: 'bastianu', text: 'Lento. Mi ha chiamato lento.' }, { wait: 500 },
+  { say: 'bastianu', text: 'È viva. È là sotto, ed è viva.' },
+];
+
+const ALLEY_CLEAR: Scene = [
+  { fade: 'nero', ms: 350 },
+  { enter: 'atzara', at: { x: 178, y: 86 }, look: { x: 214, y: 60 } }, { enter: 'bastianu', at: { x: 156, y: 92 }, look: { x: 214, y: 60 } },
+  shot(182, 66, 22, 240, 0.3, 0), { music: null }, { fade: 'scena', ms: 500 },
+  { sound: 'crash' }, { shake: 2 }, { wait: 700 },
+  { say: 'voce', as: 'Una voce dal balcone', text: 'Cittadini. Il nuovo custode è stato scelto.' }, { sound: 'bells' }, { wait: 500 },
+  { say: 'voce', as: 'Una voce dal balcone', text: 'Bastianu, il suonatore. Applaudite.' }, { wait: 900 },
+  { narr: 'La città applaudì. Era un applauso perfetto, tutto nello stesso istante.' },
+  { say: 'bastianu', text: 'Be\'. Un pubblico così non l\'ho mai avuto.' },
+  { say: 'atzara', text: 'Hai paura?' },
+  { say: 'bastianu', text: 'Tantissima. È bellissimo. Tu non sai quanto ci ho messo per averla indietro.' },
+  { look: 'atzara', at: { x: 214, y: 56 } }, shot(212, 52, 18, 200, 0.36, 1500), { sound: 'song' }, { wait: 900 },
+  { say: 'atzara', text: 'La luce nel pozzo è come quella del bosco. Sotto la città c\'è una casa delle Janas.' },
+  { say: 'bastianu', text: 'Allora andiamo noi da lui, prima che venga lui da me.' },
+];
+
+const DOMUS_ARRIVE: Scene = [
+  { fade: 'nero', ms: 0 }, { music: null },
+  { enter: 'atzara', at: { x: 144, y: 190 } }, { enter: 'bastianu', at: { x: 124, y: 196 } },
+  shot(144, -30, 74, 390, 0.12, 0), { fade: 'scena', ms: 1300 }, { music: 'canto' }, shot(144, 40, 40, 350, 0.24, 6500), { wait: 2300 },
+  { narr: 'Avevano costruito la città sopra un santuario, come si mette un tappeto sopra una macchia.' },
+  { walk: 'atzara', to: { x: 150, y: 140 }, ms: 1600, along: true }, { walk: 'bastianu', to: { x: 124, y: 146 }, ms: 1700 }, shot(138, 118, 20, 235, 0.3, 1600),
+  { say: 'bastianu', text: 'Quante maschere. Credevo che le bruciassero.' },
+  { say: 'atzara', text: 'Ascolta. Non sono vuote.' },
+  { sound: 'swarm' }, { wait: 900 }, { narr: 'Dietro ogni maschera qualcosa piangeva pianissimo, rideva pianissimo, aveva pianissimo nostalgia.' },
+  { say: 'bastianu', text: 'Una di queste è la mia.' },
+  { say: 'atzara', text: 'E una è di Grazia. Stammi dietro, e tieni il tempo.' },
+  { walk: 'atzara', to: santuario.start, ms: 700, along: true }, { walk: 'bastianu', to: { x: santuario.start.x - 16, y: santuario.start.y + 6 }, ms: 700 }, { look: 'atzara', at: { x: 144, y: 0 } },
+];
+
+const keepSorrow: Scene = [
+  { say: 'atzara', text: 'Mi pesa ogni mattina. Ma se me lo togli, chi lo va a svegliare?' },
+  { say: 'guvernadore', text: 'Nessuno. E non ne soffrirà nessuno.' },
+  { say: 'atzara', text: 'Appunto.' }, { wait: 400 },
+  { remember: 'volti' }, { glow: { x: 122, y: 92 } }, { sound: 'light' }, { fx: 'boost', at: { x: 122, y: 94 } }, { wait: 900 }, { glow: null },
+  { say: 'bastianu', text: 'Senti, Eccellenza? Si è incrinato lo specchio. Ha un bel suono.' },
+];
+const giveSorrow: Scene = [
+  { say: 'atzara', text: 'Solo per un momento. Solo per riposare un po\'.' },
+  { glow: { x: 122, y: 92 } }, { swarm: { x: 122, y: 90 }, to: { x: 178, y: 80 }, ms: 2000, gold: true }, { sound: 'song' }, { wait: 1900 }, { glow: null }, { forget: 'padre' },
+  { say: 'atzara', text: 'Oh. È... leggero. Perché stavamo litigando?' }, { wait: 600 },
+  { say: 'bastianu', text: 'No. No, no, no. Atzara! Hai un padre, dorme, e tu hai attraversato mezza isola per lui! Me l\'hai detto tu!' },
+  { sound: 'nota' }, { shake: 3 }, { wait: 700 },
+  { say: 'atzara', text: 'Un padre. Non lo vedo in faccia. Però... se tu te lo ricordi al posto mio, mi basta.' },
+  { say: 'guvernadore', text: 'Stonate. Tutti e due.' },
+];
+
+const DOMUS_RISE: Scene = [
+  { fade: 'nero', ms: 350 }, { foes: false },
+  { enter: 'atzara', at: { x: 122, y: 96 }, look: { x: 180, y: 84 } }, { enter: 'bastianu', at: { x: 98, y: 104 }, look: { x: 180, y: 84 } }, { enter: 'guvernadore', at: { x: 150, y: 36 }, look: { x: 144, y: 0 } },
+  shot(144, 48, 32, 310, 0.24, 0), { music: null }, { fade: 'scena', ms: 600 }, { wait: 600 },
+  { say: 'guvernadore', as: 'Un uomo dalla maschera d\'oro', text: 'Il custode è venuto da solo. Quest\'anno la città è fortunata.' },
+  { look: 'guvernadore', at: { x: 122, y: 100 } }, { walk: 'guvernadore', to: { x: 184, y: 76 }, ms: 2400 }, { look: 'guvernadore', at: { x: 122, y: 98 } }, shot(148, 78, 22, 235, 0.28, 1500), { music: 'miniera' },
+  { say: 'bastianu', text: 'Dov\'è mia sorella?' },
+  { say: 'guvernadore', text: 'Dove non piange. Prima che arrivassi io, qui ci si ammazzava per gelosia, per lutto, per un confine. Da trent\'anni non si alza una voce.' },
+  { say: 'atzara', text: 'Neanche per ridere.' },
+  { say: 'guvernadore', text: 'È il prezzo. E tu lo pagheresti, pastora. Lo vedo da qui: tuo padre è un sasso che porti sul petto.' }, { sound: 'heart' }, { wait: 800 },
+  { say: 'guvernadore', text: 'Guarda nello specchio. Posso togliertelo. Non il padre. Solo il dolore.' }, { sound: 'swarm' }, shot(154, 78, 19, 200, 0.28, 1700), { wait: 700 },
+  { choose: 'Che cosa fa Atzara del suo dolore?', options: [
+    { label: 'Se lo tiene', note: 'Fa male, ma è la strada che porta a suo padre.', then: keepSorrow },
+    { label: 'Lo lascia andare', note: 'Un po\' di pace, subito. Lo specchio però non sa dividere il dolore dal ricordo.', then: giveSorrow },
+  ] },
+  { sound: 'warn' }, { shake: 3 }, { say: 'guvernadore', text: 'Allora lo prenderò io. Silenzio!' },
+];
+
+const DOMUS_RISE2: Scene = [
+  { fade: 'nero', ms: 350 }, { foes: false },
+  { enter: 'atzara', at: { x: 118, y: 94 }, look: { x: 176, y: 80 } }, { enter: 'bastianu', at: { x: 94, y: 104 }, look: { x: 176, y: 80 } }, { enter: 'guvernadore', at: { x: 176, y: 78 }, look: { x: 118, y: 94 } },
+  shot(146, 78, 21, 235, 0.28, 0), { music: null }, { fade: 'scena', ms: 500 },
+  { say: 'guvernadore', text: 'Non capite. Io non la porto. È lei che...' },
+  { fx: 'break', at: { x: 176, y: 78 } }, { sound: 'break' }, { enter: 'liberato', at: { x: 176, y: 78 }, look: { x: 118, y: 94 } }, { leave: 'guvernadore' }, { swarm: { x: 176, y: 74 }, to: { x: 144, y: 20 }, ms: 1700 }, { wait: 1500 },
+  { say: 'liberato', as: 'Il governatore', text: 'Mia moglie. Trent\'anni fa è morta mia moglie, e io volevo solo dormire una notte.' },
+  { say: 'atzara', text: 'E la maschera ti ha accontentato.' },
+  { sound: 'crash' }, { shake: 8 }, { look: 'atzara', at: { x: 144, y: 10 } }, { look: 'bastianu', at: { x: 144, y: 10 } }, { look: 'liberato', at: { x: 144, y: 10 } }, shot(144, 20, 48, 330, 0.18, 1600), { sound: 'swarm' }, { fx: 'ombra', at: { x: 144, y: 30 } }, { enter: 'caratza', at: { x: 144, y: 34 } }, { wait: 1300 },
+  { title: 'Sa Caratza', sub: 'La maschera che porta gli uomini' }, { music: 'gorru' },
+  { say: 'caratza', text: 'Tutti chiedono di non sentire. Io sono soltanto gentile.' },
+  { fx: 'ombra', at: { x: 90, y: 50 } }, { fx: 'ombra', at: { x: 200, y: 50 } }, { sound: 'wind' }, { wait: 600 },
+  { say: 'bastianu', text: 'Atzara, sono tre. No, cinque. Dove devo guardare?' }, shot(130, 74, 24, 260, 0.28, 1500),
+  { say: 'atzara', text: 'Non guardare. Suona i nomi.' },
+  { music: 'canzone' }, { wait: 900 }, { narr: 'Bastianu suonò i nomi, uno per uno. E la pietra dietro la maschera cominciò a rispondere.' },
+  { prop: 'spenta', on: false }, { prop: 'canto', on: true }, { sound: 'song' }, { glow: { x: 118, y: 90 } }, { swarm: { x: 144, y: 16 }, to: { x: 118, y: 90 }, ms: 2400, gold: true }, { fx: 'luce', at: { x: 118, y: 94 } }, { wait: 1700 },
+  { learn: 'verita' }, { title: 'Il Canto della Verità', sub: 'Nuova abilità · Occhi della Verità' },
+  { say: 'atzara', text: 'Adesso ti vedo. Sei una sola. E sei cava.' }, { glow: null },
+  { say: 'liberato', as: 'Il governatore', text: 'Non fatela parlare!' }, { leave: 'liberato' }, { sound: 'bellow' }, { shake: 6 }, { wait: 500 },
+];
+
+const DOMUS_CLEAR: Scene = [
+  { fade: 'nero', ms: 350 }, { foes: false },
+  { enter: 'atzara', at: { x: 104, y: 84 }, look: { x: 144, y: 30 } }, { enter: 'bastianu', at: { x: 80, y: 92 }, look: { x: 144, y: 30 } }, { enter: 'caratza', at: { x: 144, y: 38 } },
+  shot(144, 50, 32, 310, 0.24, 0), { music: null }, { fade: 'scena', ms: 500 },
+  { say: 'caratza', text: 'Vi farà male. Vi farà male per sempre.' },
+  { say: 'atzara', text: 'Sì.' }, { wait: 600 },
+  { sound: 'crash' }, { shake: 9 }, { fx: 'break', at: { x: 144, y: 38 } }, { leave: 'caratza' }, { swarm: { x: 144, y: 34 }, to: { x: 60, y: -30 }, ms: 2200, gold: true }, { swarm: { x: 144, y: 34 }, to: { x: 230, y: -30 }, ms: 2200, gold: true }, { wait: 1500 },
+  shot(144, -16, 70, 360, 0.14, 3200), { music: 'canto' }, { narr: 'Una dopo l\'altra le maschere si aprirono. Ne uscirono risate vecchie di dieci anni, e pianti in ritardo, e salirono tutti verso la città.' },
+  { sound: 'heart' }, { wait: 700 }, shot(106, 76, 20, 220, 0.3, 1600),
+  { say: 'bastianu', text: 'Grazia non è qui. Ma non c\'è neanche un\'altra porta.' },
+  { look: 'atzara', at: { x: 262, y: 20 } }, { sound: 'wind' }, shot(232, 30, 24, 240, 0.3, 1700), { wait: 600 },
+  { say: 'atzara', text: 'Bastianu, quel muro là, a destra. Non fa ombra.' },
+  { say: 'bastianu', text: 'I muri non fanno ombra. O sì?' },
+  { say: 'atzara', text: 'Quelli veri, sì.' },
+];
+
+const FEAST_END: Scene = [
+  { fade: 'nero', ms: 500 }, { set: 'piazza', mood: 'alba' }, { foes: false },
+  { enter: 'atzara', at: { x: 104, y: 124 }, look: { x: 150, y: 116 } }, { enter: 'bastianu', at: { x: 140, y: 122 }, look: { x: 180, y: 116 } }, { enter: 'grazia', at: { x: 180, y: 116 }, look: { x: 230, y: 100 } }, { enter: 'liberato', at: { x: 212, y: 60 }, look: { x: 144, y: 84 } }, { enter: 'mascherata', at: { x: 84, y: 66 }, look: { x: 144, y: 84 } },
+  shot(144, -10, 66, 420, 0.14, 0), shot(144, 102, 20, 240, 0.3, 5600), { music: 'casa' }, { fade: 'scena', ms: 1300 }, { wait: 3300 },
+  { narr: 'All\'alba la piazza era piena di gente che non sapeva dove mettere le mani. Qualcuno rideva. Molti piangevano. Tutti si guardavano in faccia.' },
+  { shot: { at: { x: 160, y: 108 }, high: 18, far: 195, pitch: 0.3 }, ms: 1600 },
+  { say: 'bastianu', text: 'Grazia. Sono io.' },
+  { say: 'grazia', text: 'Mi dispiace. Non... non so chi sei.' }, { wait: 900 },
+  { say: 'atzara', text: 'Non dirglielo. Suonaglielo.' },
+  { music: 'canzone' }, { sound: 'ballu' }, { wait: 2400 },
+  { look: 'grazia', at: { x: 140, y: 122 } }, { wait: 900 },
+  { say: 'grazia', text: 'Quella nota è sbagliata.' },
+  { say: 'bastianu', text: 'È sempre stata sbagliata. Me lo dicevi ogni sera.' }, { wait: 700 },
+  { say: 'grazia', text: 'Sei lento, Bastianu.' }, { sound: 'light' }, { glow: { x: 160, y: 116 } }, { walk: 'bastianu', to: { x: 166, y: 118 }, ms: 900 }, { wait: 1400 }, { glow: null },
+  { when: 'volti', then: [
+    { say: 'grazia', as: 'Grazia', text: 'E tu, non ti sei fatta togliere niente?' },
+    { say: 'atzara', text: 'Me l\'hanno chiesto. Ma il dolore per mio padre è mio. Mi serve per ritrovare la strada.' },
+  ], otherwise: [
+    { say: 'grazia', as: 'Grazia', text: 'E tu? Hai la faccia di chi cerca una parola.' },
+    { say: 'atzara', text: 'Ho un padre. Lo so perché me l\'ha detto Bastianu.' },
+    { say: 'bastianu', text: 'E te lo dirò tutte le mattine, finché non lo svegliamo.' },
+  ] },
+  { say: 'grazia', text: 'Vai con lei. Qui c\'è da insegnare a piangere a una città intera, e tu sei un pessimo maestro: ridi sempre dopo.' },
+  { say: 'bastianu', text: 'Dove si va?' },
+  { sound: 'song' }, { look: 'atzara', at: { x: 104, y: 0 } }, { wait: 900 },
+  { say: 'grazia', text: 'Là sotto ne parlavano, le voci. Un lago oltre i monti, fermo come vetro. Di giorno, nell\'acqua, si vedono le stelle.' },
+  { say: 'atzara', text: 'E di notte?' },
+  { say: 'grazia', text: 'Di notte si vede chi ti manca.' },
+  { look: 'bastianu', at: { x: 104, y: 124 } }, shot(144, -20, 80, 440, 0.12, 6000), { sound: 'win' },
+  { title: 'Fine del capitolo III', sub: 'La strada continua verso il lago delle anime' },
+  { fade: 'nero', ms: 1200 }, { music: null },
+];
+
 export const STORY: Record<Place['id'], Partial<Record<Moment, Scene>>> = {
   villaggio: { arrive: PROLOGUE, clear: VILLAGE_CLEAR },
   vigna: { arrive: VINE_ARRIVE, clear: VINE_CLEAR },
@@ -503,4 +728,7 @@ export const STORY: Record<Place['id'], Partial<Record<Moment, Scene>>> = {
   campo: { arrive: CAMP_ARRIVE, clear: CAMP_CLEAR },
   galleria: { arrive: DIG_ARRIVE, echo: DIG_ECHO, clear: DIG_CLEAR },
   sala: { arrive: HALL_ARRIVE, rise: HALL_RISE, rise2: HALL_RISE2, clear: HALL_CLEAR, end: CAMP_END },
+  piazza: { arrive: FEAST_ARRIVE, clear: FEAST_CLEAR },
+  vicoli: { arrive: ALLEY_ARRIVE, echo: ALLEY_ECHO, clear: ALLEY_CLEAR },
+  santuario: { arrive: DOMUS_ARRIVE, rise: DOMUS_RISE, rise2: DOMUS_RISE2, clear: DOMUS_CLEAR, end: FEAST_END },
 };

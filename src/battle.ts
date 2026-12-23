@@ -1,19 +1,27 @@
 import type { Bag, Stats } from './hero';
-import { BOOST, DAMAGE, FOE_GROWTH, FOES, HAZE_TURNS, HERO, ITEMS, SKILLS, STONE_ROUNDS, type ItemId, type Element, type FoeKind, type SkillId, type SongId } from './tuning';
+import { BOOST, DAMAGE, FOE_GROWTH, FOES, HAZE_TURNS, FRIENDS, HERO, ITEMS, SKILLS, STONE_ROUNDS, type ItemId, type Element, type FoeKind, type FriendId, type SkillId, type SongId } from './tuning';
 
-/** Chi agisce: Atzara oppure il numero di un nemico. */
-export type Who = 'hero' | number;
-export interface Foe { kind: FoeKind; name: string; level: number; hp: number; maxHp: number; shield: number; maxShield: number; weak: Element[]; known: Set<Element>; tried: Set<Element>; broken: number; turns: number; charged: boolean; first: boolean }
+/** Chi agisce: Atzara, un compagno oppure il numero di un nemico. */
+export type Ours = 'hero' | FriendId;
+export type Who = Ours | number;
+export interface Foe { kind: FoeKind; name: string; level: number; hp: number; maxHp: number; shield: number; maxShield: number; weak: Element[]; known: Set<Element>; tried: Set<Element>; broken: number; turns: number; charged: boolean; first: boolean; /** Un'illusione: i colpi la attraversano. */ fake: boolean }
 
 /** Quello che è successo, in ordine: la schermata lo racconta un passo alla volta. */
 export type Event =
   | { type: 'round'; order: Who[]; next: Who[]; bp: number }
   | { type: 'turn'; who: Who; order: Who[]; next: Who[] }
-  | { type: 'skill'; skill: SkillId; boost: number; targets: number[]; thread: number; bp: number }
+  | { type: 'skill'; who: Ours; skill: SkillId; boost: number; targets: number[]; thread: number; bp: number }
   | { type: 'strike'; who: number; heavy: boolean }
   | { type: 'charge'; who: number }
   | { type: 'hit'; who: Who; amount: number; hp: number; weak: boolean; shield: number; element?: Element; hit: number }
   | { type: 'break'; who: number }
+  /** Il colpo attraversa un'illusione. */
+  | { type: 'miss'; who: number; hit: number }
+  /** Gli Occhi della Verità hanno svelato i nemici rimasti; le illusioni cadono, e possono tornare. */
+  | { type: 'reveal' }
+  | { type: 'illusion'; who: number; hp: number; shield: number }
+  /** La canzone di Bastianu dà un punto Boost. */
+  | { type: 'gift'; bp: number }
   | { type: 'recover'; who: number; shield: number }
   | { type: 'heal'; amount: number; hp: number }
   | { type: 'spin'; amount: number; thread: number }
@@ -27,7 +35,7 @@ export type Event =
   | { type: 'end'; won: boolean };
 
 /** Atzara come entra nello scontro. La bisaccia è la sua: quello che usa qui sparisce davvero. */
-export interface Fighter { hp: number; thread: number; stats: Stats; bag: Bag; songs?: readonly SongId[]; haze?: number }
+export interface Fighter { hp: number; thread: number; stats: Stats; bag: Bag; songs?: readonly SongId[]; haze?: number; friends?: readonly FriendId[] }
 
 /** Le regole dello scontro a turni, senza grafica. */
 export class Battle {
@@ -42,6 +50,9 @@ export class Battle {
   private guarding = false;
   private stone = 0;
   private haze: number;
+  /** Di chi è il turno, tra i nostri. */
+  actor: Ours = 'hero';
+  readonly friends: readonly FriendId[];
   private readonly songs: readonly SongId[];
   private boosted = false;
   private events: Event[] = [];
@@ -54,10 +65,11 @@ export class Battle {
     this.bp = hero.stats.bp;
     this.songs = hero.songs ?? [];
     this.haze = hero.haze ?? 0;
+    this.friends = hero.friends ?? [];
     this.foes = kinds.map((kind) => {
-      const s = FOES[kind], hp = Math.round(s.hp * (1 + (level - 1) * FOE_GROWTH.hp));
-      const memory = (m?: Map<FoeKind, Set<Element>>) => { if (!m) return new Set<Element>(); if (!m.has(kind)) m.set(kind, new Set()); return m.get(kind)!; };
-      return { kind, name: s.name, level, hp, maxHp: hp, shield: s.shield, maxShield: s.shield, weak: s.weak, known: memory(known), tried: memory(tried), broken: 0, turns: 0, charged: false, first: false };
+      const s = FOES[kind], real = s.fakes ?? kind, hp = Math.round(s.hp * (1 + (level - 1) * FOE_GROWTH.hp));
+      const memory = (m?: Map<FoeKind, Set<Element>>) => { if (!m) return new Set<Element>(); if (!m.has(real)) m.set(real, new Set()); return m.get(real)!; };
+      return { kind, name: s.name, level, hp, maxHp: hp, shield: s.shield, maxShield: s.shield, weak: s.weak, known: memory(known), tried: memory(tried), broken: 0, turns: 0, charged: false, first: false, fake: !!s.fakes };
     });
   }
 
@@ -69,8 +81,8 @@ export class Battle {
   /** Quanto Boost si può spendere adesso su questa abilità. */
   maxBoost(id: SkillId): number { return SKILLS[id].boost === 'none' ? 0 : Math.min(BOOST.spend, this.bp); }
 
-  /** Le abilità dei canti non ancora risvegliati non ci sono. */
-  knows(id: SkillId): boolean { const { song } = SKILLS[id]; return !song || this.songs.includes(song); }
+  /** Le abilità di chi è di turno; quelle dei canti non ancora risvegliati non ci sono. */
+  knows(id: SkillId): boolean { const { song, by = 'hero' } = SKILLS[id]; return by === this.actor && (!song || this.songs.includes(song)); }
 
   canUse(id: SkillId): boolean { return this.knows(id) && (id in ITEMS ? this.bag[id as ItemId] > 0 : this.thread >= SKILLS[id].cost); }
 
@@ -79,17 +91,21 @@ export class Battle {
     if (this.over || !this.canUse(id)) return [];
     return this.collect(() => {
       const skill = SKILLS[id], spent = Math.max(0, Math.min(boost, this.maxBoost(id)));
-      const targets = !skill.element ? [] : skill.all ? this.alive : [this.foes[target]?.hp > 0 ? target : this.alive[0]];
+      const mine = this.actor === 'hero', targets = !skill.hits ? [] : skill.all ? this.alive : [this.foes[target]?.hp > 0 ? target : this.alive[0]];
       this.thread -= skill.cost;
       this.bp -= spent;
-      this.boosted = spent > 0;
-      this.guarding = false;
-      this.events.push({ type: 'skill', skill: id, boost: spent, targets, thread: this.thread, bp: this.bp });
+      if (mine) { this.boosted = spent > 0; this.guarding = false; }
+      this.events.push({ type: 'skill', who: this.actor, skill: id, boost: spent, targets, thread: this.thread, bp: this.bp });
       const force = skill.boost === 'power' ? 1 + spent * BOOST.power : 1, might = this.stats.power * (id === 'zirogna' ? this.stats.whip : 1), hits = skill.hits + (skill.boost === 'hits' ? spent : 0);
       if (id === 'difesa') { this.guarding = true; this.events.push({ type: 'guard' }); }
       if (id === 'pietra') { this.stone = STONE_ROUNDS; this.events.push({ type: 'stone', left: this.stone }); }
+      if (id === 'occhi') {
+        this.events.push({ type: 'reveal' });
+        for (const i of this.alive) { const f = this.foes[i]; if (f.fake) { f.hp = 0; this.events.push({ type: 'fall', who: i }); } else for (const e of f.weak) f.known.add(e); }
+      }
+      if (id === 'canzone') { this.bp = Math.min(BOOST.max, this.bp + 1); this.events.push({ type: 'gift', bp: this.bp }); }
       if (id in ITEMS) this.bag[id as ItemId]--;
-      if (id === 'erbe' || id === 'pane') {
+      if (id === 'erbe' || id === 'pane' || id === 'ballu') {
         const amount = Math.min(this.stats.hp - this.hp, Math.round(skill.power * force));
         this.hp += amount;
         this.events.push({ type: 'heal', amount, hp: this.hp });
@@ -99,9 +115,9 @@ export class Battle {
         this.thread += amount;
         this.events.push({ type: 'spin', amount, thread: this.thread });
       }
-      for (let n = 0; n < hits; n++) for (const i of targets) if (this.foes[i].hp > 0) this.strikeFoe(i, skill.power * force * might, skill.element!, n);
-      if (!this.alive.length) return this.finish(true);
-      const haze = id === 'mirto' ? HAZE_TURNS : Math.max(0, this.haze - 1);
+      for (let n = 0; n < hits; n++) for (const i of targets) if (this.foes[i].hp > 0) this.strikeFoe(i, skill.power * force * might, skill.element, n);
+      if (this.foes.every((f) => f.fake || f.hp <= 0)) return this.finish(true);
+      const haze = id === 'mirto' ? HAZE_TURNS : Math.max(0, this.haze - Number(mine));
       if (haze !== this.haze || id === 'mirto') this.events.push({ type: 'haze', left: this.haze = haze });
       this.advance();
     });
@@ -115,7 +131,7 @@ export class Battle {
   private lineup(upcoming: boolean): Who[] {
     const wait = upcoming ? 1 : 0;
     const list = this.foes.flatMap((f, i) => (f.hp > 0 && f.broken <= wait ? [{ who: i as Who, first: f.first || (upcoming && f.broken === 1), speed: FOES[f.kind].speed }] : []));
-    list.push({ who: 'hero', first: this.guarding, speed: HERO.speed });
+    list.push({ who: 'hero', first: this.guarding, speed: HERO.speed }, ...this.friends.map((f) => ({ who: f, first: false, speed: FRIENDS[f].speed })));
     return list.sort((a, b) => Number(b.first) - Number(a.first) || b.speed - a.speed).map((e) => e.who);
   }
 
@@ -138,9 +154,10 @@ export class Battle {
     for (;;) {
       if (!this.queue.length) this.startRound();
       const who = this.queue.shift()!;
-      if (who !== 'hero' && (this.foes[who].hp <= 0 || this.foes[who].broken > 0)) continue;
-      this.events.push({ type: 'turn', who, order: [who, ...this.queue.filter((w) => w === 'hero' || (this.foes[w].hp > 0 && !this.foes[w].broken))], next: this.lineup(true) });
-      if (who === 'hero') return;
+      const foe = typeof who === 'number';
+      if (foe && (this.foes[who].hp <= 0 || this.foes[who].broken > 0)) continue;
+      this.events.push({ type: 'turn', who, order: [who, ...this.queue.filter((w) => typeof w !== 'number' || (this.foes[w].hp > 0 && !this.foes[w].broken))], next: this.lineup(true) });
+      if (!foe) { this.actor = who; return; }
       this.foeTurn(who);
       if (this.hp <= 0) return this.finish(false);
     }
@@ -149,7 +166,12 @@ export class Battle {
   private foeTurn(i: number): void {
     const f = this.foes[i], { attack, heavy } = FOES[f.kind];
     f.turns++;
-    if (heavy && !f.charged && f.turns % 3 === 0) { f.charged = true; this.events.push({ type: 'charge', who: i }); return; }
+    if (heavy && !f.charged && f.turns % 3 === 0) {
+      f.charged = true;
+      this.events.push({ type: 'charge', who: i });
+      this.foes.forEach((o, n) => { if (FOES[o.kind].fakes !== f.kind || o.hp > 0) return; o.hp = f.hp; o.shield = f.shield; this.events.push({ type: 'illusion', who: n, hp: o.hp, shield: o.shield }); });
+      return;
+    }
     const strong = heavy !== undefined && f.charged;
     f.charged = false;
     this.events.push({ type: 'strike', who: i, heavy: strong });
@@ -165,13 +187,14 @@ export class Battle {
 
   private roll(power: number): number { return Math.max(1, Math.round(power * (1 + (this.random() * 2 - 1) * DAMAGE.spread))); }
 
-  private strikeFoe(i: number, power: number, element: Element, hit: number): void {
-    const f = this.foes[i], weak = f.weak.includes(element);
-    f.tried.add(element);
-    if (weak) f.known.add(element);
+  private strikeFoe(i: number, power: number, element: Element | undefined, hit: number): void {
+    const f = this.foes[i], weak = !!element && f.weak.includes(element);
+    if (f.fake) { this.events.push({ type: 'miss', who: i, hit }); return; }
+    if (element) f.tried.add(element);
+    if (weak) f.known.add(element!);
     const amount = this.roll(power * (weak ? DAMAGE.weak : 1) * (f.broken ? DAMAGE.broken : 1));
     f.hp = Math.max(0, f.hp - amount);
-    const cracks = weak && !f.broken && f.shield > 0;
+    const cracks = (weak || !element) && !f.broken && f.shield > 0;
     if (cracks) f.shield--;
     this.events.push({ type: 'hit', who: i, amount, hp: f.hp, weak, shield: f.shield, element, hit });
     if (f.hp <= 0) { this.events.push({ type: 'fall', who: i }); return; }

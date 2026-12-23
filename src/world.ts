@@ -45,7 +45,7 @@ export class World {
   constructor(private readonly on: WorldEvents) {}
 
   /** Comincia dal prologo, oppure dal luogo indicato con un'Atzara già cresciuta. */
-  begin(from = 0): void { this.started = true; this.hero = from ? Hero.seasoned() : new Hero(); this.restore(); this.enter(PLACES[from]); }
+  begin(from = 0): void { this.started = true; this.hero = from ? Hero.seasoned(PLACES[from].level > 7 ? 3 : 2) : new Hero(); this.restore(); this.enter(PLACES[from]); }
 
   /** Il luogo dopo questo. Falso se la storia si ferma qui. */
   next(): boolean { const place = PLACES[PLACES.indexOf(this.place) + 1]; if (place) this.enter(place); return !!place; }
@@ -92,8 +92,8 @@ export class World {
   /** I gruppi in vista: i più forti aspettano che gli altri siano battuti e compaiono uno alla volta. */
   get seen(): Band[] { const first = this.bands.filter((b) => !b.last); return first.length ? first : this.bands.slice(0, 1); }
 
-  /** La frana si può spezzare solo con il Canto del Coraggio. */
-  get breakable(): boolean { return !!this.place.rubble && !this.broken && this.open && this.hero.songs.includes('coraggio'); }
+  /** Ciò che chiude il varco cede solo al suo canto. */
+  get breakable(): boolean { const { rubble } = this.place; return !!rubble && !this.broken && this.open && this.hero.songs.includes(rubble.needs); }
   get echoing(): boolean { return !!this.place.echo && !this.echoed && this.hero.songs.includes('memoria'); }
   private clearRubble(): void { this.broken = true; this.solids = this.solids.filter((s) => s !== this.place.rubble); }
 

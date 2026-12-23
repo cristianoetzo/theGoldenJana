@@ -114,3 +114,38 @@ describe('Mirto', () => {
     expect(haze(new Battle(['sirbone'], { hp: stats.hp, thread: 0, stats, bag, haze: 2 }, () => 0.5).begin())).toEqual([2]);
   });
 });
+
+describe('Bastianu e Occhi della Verità', () => {
+  const hero = (songs: ('memoria' | 'verita')[] = []) => ({ hp: 100, thread: 30, stats: new Hero().stats, bag: { pane: 0, mirto: 0 }, songs, friends: ['bastianu' as const] });
+  const fight = (foes: FoeKind[], songs?: ('memoria' | 'verita')[]) => { const b = new Battle(foes, hero(songs), () => 0.5, new Map(), undefined, 1); b.begin(); return b; };
+  const until = (b: Battle, who: string) => { for (let i = 0; i < 6 && b.actor !== who; i++) b.act(b.actor === 'hero' ? 'difesa' : 'canzone', 0, 0); expect(b.actor).toBe(who); };
+
+  it('ha un turno a ogni giro, con mosse sue, e i nemici non lo colpiscono', () => {
+    const b = fight(['mamuthone']);
+    until(b, 'bastianu');
+    expect([b.knows('nota'), b.knows('zirogna')]).toEqual([true, false]);
+    until(b, 'hero');
+    expect([b.knows('nota'), b.knows('zirogna')]).toEqual([false, true]);
+  });
+  it('la nota stonata toglie uno scudo senza punto debole, la canzone dà un punto Boost', () => {
+    const b = fight(['mamuthone']), shield = b.foes[0].shield;
+    until(b, 'bastianu');
+    b.act('nota', 0, 0);
+    expect(b.foes[0].shield).toBe(shield - 1);
+    expect(b.foes[0].known.size).toBe(0);
+    until(b, 'bastianu');
+    const { bp } = b;
+    expect(b.act('canzone', 0, 0)).toContainEqual({ type: 'gift', bp: bp + 1 });
+  });
+  it('un\'illusione si lascia attraversare; gli Occhi la dissolvono e svelano i punti deboli', () => {
+    const b = fight(['riflesso', 'caratza', 'riflesso'], ['verita']);
+    until(b, 'hero');
+    const { hp } = b.foes[0];
+    expect(b.act('zirogna', 0, 0)).toContainEqual({ type: 'miss', who: 0, hit: 0 });
+    expect(b.foes[0].hp).toBe(hp);
+    until(b, 'hero');
+    b.act('occhi', 0, 0);
+    expect(b.foes.map((f) => f.hp > 0)).toEqual([false, true, false]);
+    expect([...b.foes[1].known].sort()).toEqual(['luce', 'zirogna']);
+  });
+});

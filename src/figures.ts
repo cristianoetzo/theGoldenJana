@@ -268,3 +268,114 @@ export function ox(step: number): THREE.Group {
   all.add(ball([2 + swing * 2, 13.5, -35], [2.2, 4, 2.2], dark, 14));
   return all;
 }
+
+// ---- capitolo III: la città delle maschere ----
+
+/** Una maschera sul viso: legno liscio con gli occhi vuoti e la bocca chiusa. */
+const mask = (y: number, z: number, color: string, mark: string) => {
+  const g = new THREE.Group();
+  g.add(ball([0, y, z], [5.7, 7.6, 3.6], (_u, _v, p) => {
+    const x = Math.abs(p.x), h = p.y - y;
+    if (Math.hypot((x - 2.4) / 1.5, (h - 1.6) / 0.9) < 1) return '#0d0a10';
+    if (x < 1.8 && Math.abs(h + 3.9) < 0.45) return '#2a1c1c';
+    if (Math.abs(x - 2.5) < 0.45 && h < 0 && h > -3) return mark;
+    return h > 4.6 ? mark : color;
+  }, 36), limb([0, y + 2, z + 2.8], [0, y - 1.4, z + 4.2], 0.8, 1.2, tone(color, 0.92)));
+  return g;
+};
+const legs = (all: THREE.Group, swing: number, trousers: string, boot: string) => {
+  for (const s of [-1, 1]) {
+    const z = swing * s * 5, lift = Math.max(0, -swing * s) * 2.5;
+    all.add(limb([s * 4, 30, 0], [s * 4.6, 15 + lift, z * 0.6 + 1], 5, 4.2, trousers), limb([s * 4.6, 16 + lift, z * 0.6 + 1], [s * 4.8, 3 + lift, z], 3.8, 3.2, boot), ball([s * 4.8, 1.8 + lift, z + 2], [2.9, 1.9, 4.6], '#1c1412', 18));
+  }
+};
+const stride = (step: number) => [0, 1, 0, -1][step % 4] * (step ? 1 : 0);
+
+/** Bastianu: capelli ricci, camicia aperta, gilè rosso e le launeddas in mano. */
+export function piper(step: number): THREE.Group {
+  const all = new THREE.Group(), skin = '#c98f68', swing = stride(step), hair = '#2a1a14';
+  legs(all, swing, '#3c3346', '#4a3226');
+  all.add(ball([0, 40, 0], [8.4, 11.4, 6.2], (_u, _v, p) => (p.z > 0 && Math.abs(p.x) < 2.6 ? '#f3ead8' : p.z > 0 && Math.abs(p.x) < 3.6 ? '#ffd06a' : Math.sin(p.y * 1.6 + p.x) > 0.85 ? '#c8502e' : '#a8382a')), limb([0, 32.4, 0], [0, 34.6, 0], 7.6, 7.6, '#2f4a5a'));
+  all.add(limb([0, 48, 0], [0, 51.5, 0.6], 2.6, 2.3, skin), ball([0, 56, 0.6], [5.2, 6.2, 5.4], skin), ball([0, 55, 6.1], [1.1, 1.4, 1.2], '#b87c58', 14), limb([-1.6, 52.4, 5.6], [1.6, 52.6, 5.6], 0.5, 0.5, '#9a4a44'), ...eyes(57, 5.4, 2.1, '#2a4a3a'));
+  for (const s of [-1, 1]) all.add(limb([s * 1.1, 58.8, 5.6], [s * 3.3, 59.1, 4.9], 0.55, 0.4, hair));
+  for (let i = 0; i < 34; i++) { const a = i * 2.4, k = i / 34, b = k * 1.75; all.add(ball([Math.sin(a) * Math.sin(b) * 5.6, 57.6 + Math.cos(b) * 5.8, Math.cos(a) * Math.sin(b) * 5.4 - 1 - k * 0.8], [2.3, 2.1, 2.3], i % 3 ? hair : '#3d271c', 10)); }
+  all.add(surface((u, v) => { const a = u * Math.PI * 2; return [Math.sin(a) * (4 + v * 2.4), 49.6 - v * 3, Math.cos(a) * (3.4 + v * 2.4) + 0.4]; }, '#d99a3a', 28, 6)); // fazzoletto
+  for (const s of [-1, 1]) all.add(limb([s * 7.8, 47, 0], [s * 10.6, 38.5, 3 - swing * s], 3.4, 3.2, '#f3ead8'), limb([s * 10.6, 38.5, 3 - swing * s], [s * 3, 39.5, 9.6], 2.8, 1.9, '#f3ead8'), ball([s * 2.4, 40, 10.4], [1.9, 2, 1.9], skin, 14));
+  for (const [x, l, c] of [[-2.4, 17, '#d8b06a'], [0.4, 27, '#c89a52'], [2.8, 14, '#e2c07c']] as const) all.add(limb([x * 0.4, 48.6, 8.4], [x * 1.5, 48.6 - l, 14.5], 0.75, 0.85, (_u, v) => (Math.sin(v * l * 1.4) > 0.9 ? '#6a4524' : c)));
+  return all;
+}
+
+/** Mamuthone: pelli nere, maschera scura di legno, grappolo di campanacci sulla schiena. */
+export function bells(step: number): THREE.Group {
+  const all = new THREE.Group(), swing = stride(step);
+  legs(all, swing, '#2a221e', '#3a2a20');
+  const fur: Paint = (u, v, p) => (Math.sin(u * 90 + v * 20) * Math.sin(v * 46 - u * 30) > 0.25 ? '#4a3f3a' : Math.sin(p.y * 1.7 + p.x * 2) > 0.7 ? '#2a2322' : '#1a1516');
+  all.add(robe(49, 9.6, 15, 11, fur, 15), ball([0, 44, 0], [12, 9, 9], fur));
+  for (const s of [-1, 1]) all.add(limb([s * 9.5, 47, 0], [s * 15, 37, 3 - swing * s * 2], 5, 4.6, fur), limb([s * 15, 37, 3 - swing * s * 2], [s * 13, 28.5, 8], 4.2, 2.8, fur), ball([s * 12.8, 27.6, 8.8], [2.4, 2.4, 2.4], '#8a6650', 14));
+  all.add(ball([0, 57, 0], [6.4, 7, 6.4], '#4a3226'), hood(57.6, 7.4, 8, (_u, v) => (v > 0.9 ? '#2a1a12' : '#5a3d2a')));
+  all.add(ball([0, 55.6, 4], [6, 8, 4.2], (_u, _v, p) => { const x = Math.abs(p.x), h = p.y - 55.6; return Math.hypot((x - 2.5) / 1.4, (h - 1.6) / 1) < 1 ? '#b58cff' : x < 2.4 && Math.abs(h + 4.6) < 0.7 ? '#5a1f1c' : Math.sin(p.y * 2.2 + x) > 0.8 ? '#33231c' : '#1c1210'; }, 36));
+  all.add(limb([0, 58.6, 7], [0, 53.4, 10.4], 1.2, 1.9, '#241814'));
+  for (const s of [-1, 1]) all.add(ball([s * 3.6, 53.4, 7], [1.8, 1.5, 1.4], '#2a1c16', 14));
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 4 - (r % 2); i++) { const x = (i - (3 - (r % 2)) / 2) * 6, y = 46 - r * 7.6 + Math.sin(i + step) * 0.8; all.add(limb([x, y, -9.4], [x * 1.06, y - 6.6, -12.4], 1.9, 3.4, i % 2 ? '#b8873e' : '#9a6c30', true)); }
+  for (const s of [-1, 1]) all.add(limb([s * 9, 49, 6], [s * -5, 33, 9.4], 1, 1, '#6a4526'));
+  return all;
+}
+
+/** Issohadore: giubba rossa, maschera bianca, berritta e la fune di giunco. */
+export function roper(step: number): THREE.Group {
+  const all = new THREE.Group(), swing = stride(step), red = '#a8262a';
+  legs(all, swing, '#ece4d4', '#1f1a20');
+  all.add(ball([0, 40.5, 0], [8.8, 11.6, 6.4], (_u, _v, p) => (p.z > 0 && Math.abs(p.x) < 0.8 ? '#ffd06a' : Math.sin(p.x * 1.1 + p.y * 0.3) > 0.92 ? '#d8543a' : red)));
+  all.add(robe(34, 8, 10.4, 12, (u, v) => (v > 0.86 ? '#ffd06a' : Math.sin(u * 60 + v * 9) > 0.55 ? '#d9b25c' : '#2f2436'), 24)); // lo scialle in vita
+  for (let i = 0; i < 9; i++) { const a = -1.1 + i * 0.275; all.add(ball([Math.sin(a) * 8.6, 37 + Math.cos(i) * 0.4, Math.cos(a) * 7], [1.1, 1.1, 1.1], '#e0b050', 10, true)); } // la bandoliera di sonagli
+  all.add(ball([0, 56, 0], [5.4, 6.4, 5.6], '#c98f68'), mask(55.8, 3.4, '#efe8dc', '#c9b8a8'));
+  for (const s of [-1, 1]) all.add(ball([s * 2.4, 57.4, 6.6], [0.8, 0.5, 0.5], '#b58cff', 10));
+  const cap: V3[] = [[0, 60, -0.5], [0, 65, -2], [4.5, 65.5, -4], [8.6, 59, -5]];
+  cap.slice(1).forEach((p, i) => all.add(limb(cap[i], p, [6.4, 5.4, 4][i], [5.4, 4, 2.6][i], '#1f1a20')));
+  for (const s of [-1, 1]) all.add(limb([s * 8.4, 47.5, 0], [s * 12.6, 39, 3 - swing * s * 2], 3.7, 3.4, red), limb([s * 12.6, 39, 3 - swing * s * 2], [s * 11, 33, 10], 3.2, 2.4, '#ece4d4'), ball([s * 10.8, 32.6, 11.2], [2.1, 2.1, 2.1], '#c98f68', 14));
+  const loop = (i: number): V3 => { const a = i / 16 * Math.PI * 2; return [-12 + Math.sin(a) * 6.4, 26 + Math.cos(a) * 7.6, 13 + Math.sin(a * 2)]; };
+  for (let i = 0; i < 16; i++) all.add(limb(loop(i), loop(i + 1), 0.8, 0.8, '#c8a86a'));
+  return all;
+}
+
+/** Su Guvernadore: toga fino a terra, maschera d'oro senza bocca, lo specchio delle emozioni. */
+export function governor(step: number): THREE.Group {
+  const all = new THREE.Group(), sway = stride(step), gold = '#e0b050';
+  all.add(robe(48, 9, 18, 15, (u, v) => { const f = Math.min(u, 1 - u); return f < 0.05 ? gold : f < 0.09 ? '#6a1f3a' : v > 0.93 ? gold : Math.sin(u * 94) > 0.4 ? '#4a1f42' : '#341530'; }));
+  all.add(ball([0, 45, 0], [11.6, 8.6, 7.6], '#4a1f42'), surface((u, v) => { const a = (0.1 + u * 0.8) * Math.PI * 2; return [Math.sin(a) * (6 + v * 7), 48 + v * 15, Math.cos(a) * (5 + v * 6) - v * 3]; }, (u, v) => (v > 0.9 ? gold : Math.sin(u * 70) > 0.3 ? '#8a2f4a' : '#6a1f3a'), 40, 14)); // il collare a ventaglio
+  all.add(ball([0, 57, 0], [5.4, 6.6, 5.6], '#1c1418'), ball([0, 57, 3], [6.2, 8.6, 4], (_u, _v, p) => { const x = Math.abs(p.x), h = p.y - 57; return Math.hypot((x - 2.6) / 1.9, (h - 1.4) / 0.7) < 1 ? '#140c14' : x < 0.5 && h > 2 ? '#9a6a20' : gold; }, 40, true), limb([0, 58.4, 6.4], [0, 54.6, 7.6], 0.9, 1.3, '#f0c868', true));
+  for (const [x, h] of [[-5, 70], [-2.5, 75], [0, 79], [2.5, 75], [5, 70]]) all.add(limb([x * 0.7, 63, 0.4], [x * 1.5, h, -1], 1.5, 0.3, gold, true));
+  for (const s of [-1, 1]) all.add(limb([s * 10, 48, 0], [s * 15, 39, 4 + sway * s], 4.6, 5.4, '#4a1f42'), limb([s * 15, 39, 4 + sway * s], [s * 9, 38, 13], 5, 5.4, (_u, v) => (v > 0.88 ? gold : '#4a1f42')), ball([s * 7.6, 38, 15], [2.1, 2.1, 2.1], '#d8cfc6', 14));
+  all.add(ball([0, 40, 17], [8.4, 8.4, 1.6], gold, 34, true), ball([0, 40, 17.9], [6.8, 6.8, 1.4], (_u, _v, p) => (Math.sin(p.x * 0.8 + p.y * 1.1) > 0.4 ? '#d8c8ff' : '#8a6ad8'), 34, true)); // lo specchio
+  return all;
+}
+
+/** Sa Caratza: la maschera di tutte le maschere, senza nessuno dietro. */
+export function visage(): THREE.Group {
+  const all = new THREE.Group(), wood = (_u: number, _v: number, p: THREE.Vector3) => {
+    const x = Math.abs(p.x), h = p.y - 44;
+    if (Math.hypot((x - 10) / 6, (h - 6) / (3.6 + (x - 10) * 0.12)) < 1) return Math.hypot((x - 10) / 2.4, (h - 6) / 2.4) < 1 ? '#fff0b0' : '#0d0714';
+    if (Math.hypot(x / 10, (h + 16) / 5.4) < 1) return Math.sin(p.x * 1.9) > 0.55 ? '#efe4c8' : '#12080f';
+    if (Math.abs(x - 10 - Math.sin(h * 0.4)) < 1.2 && h < 1 && h > -24) return '#ffc94a';
+    if (Math.abs(p.x - 2 - Math.sin(h * 0.6) * 1.6) < 0.7 && h > 12) return '#b58cff';
+    return Math.sin(p.y * 0.55 + Math.sin(p.x * 0.24) * 2) > 0.82 ? '#6a4632' : h > 22 ? '#8a2f35' : '#8f6244';
+  };
+  all.add(ball([0, 44, 0], [25, 33, 13], wood, 90), limb([0, 54, 11], [0, 36, 19], 2.6, 5, '#7d5238'));
+  for (const s of [-1, 1]) {
+    all.add(limb([s * 4, 59, 11.6], [s * 18, 56, 8.6], 2.4, 1.2, '#3a231a'), ball([s * 14, 36, 8], [5.4, 4.4, 4.4], '#a87450', 24));
+    const horn: V3[] = [[s * 14, 70, -1], [s * 26, 76, -2], [s * 32, 86, -2], [s * 28, 96, -1]];
+    horn.slice(1).forEach((p, i) => all.add(limb(horn[i], p, 4.6 - i, 3.6 - i * 1.2, i === 2 ? '#2a1c1a' : '#d8c8a0')));
+  }
+  for (let i = 0; i < 11; i++) { const a = -1.5 + i * 0.3, x = Math.sin(a) * 23; all.add(limb([x, 26 + Math.abs(x) * 0.4, -4], [x * 1.25 + Math.sin(i * 3) * 4, 4 + (i % 3) * 4, -8], 2.6, 0.4, i % 2 ? '#8a2f35' : '#33284c')); } // i nastri
+  ([[-34, 60, '#efe8dc'], [35, 50, '#c9b8a8'], [-31, 28, '#d9b25c'], [31, 22, '#efe8dc']] as const).forEach(([x, y, c]) => { const m = mask(0, 0, c, '#8a2f35'); m.position.set(x, y, -6); m.rotation.z = x * 0.012; all.add(m); }); // i volti rubati
+  return all;
+}
+
+/** La gente della città, con e senza maschera. */
+function towns(step: number, veiled: boolean): THREE.Group { const g = man(step); if (veiled) g.add(mask(55.6, 3.8, '#ece2d2', '#7a8a9a')); return g; }
+export const masked = (step: number) => towns(step, true);
+export const freed = (step: number) => towns(step, false);
+const gown = lady('#54466a', '#c9a24a', '#e8dccb', '#3a241a', '#c9a24a');
+export const veiled = (step: number) => { const g = gown(step); g.add(mask(57.4, 3.6, '#ece2d2', '#b8646a')); return g; };
+/** Grazia, la sorella di Bastianu. */
+export const sister = lady('#3f6a62', '#ffd06a', '#f6ead6', '#2a1a14', '#ffd06a');

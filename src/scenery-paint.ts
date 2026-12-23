@@ -414,3 +414,53 @@ export function scree(w: number, d: number, seed: number, tones: string[], shrub
   for (let i = 0; i < 160; i++) p.ellipse(r.pick(shrub), r.between(0, w), r.between(0, d), r.between(1, 4), r.between(1, 2.4));
   return p.toCanvas();
 }
+
+// ---- capitolo III ----
+
+/** Acciottolato di città: file di pietre diseguali, con una guida più chiara dove path è negativo. */
+export function cobbles(seed: number, size: number, stones: string[][], guide: string[][], gap: string[], path: (x: number, y: number) => number): HTMLCanvasElement {
+  const { w: W, h: H } = GROUND, p = new Painter(W, H), r = random(seed);
+  p.rect(gap[0], 0, 0, W, H);
+  speckle(p, r, gap, W * H / 6, 0, 0, W, H);
+  for (let y = 0, row = 0; y < H + size; y += size * 0.72, row++) for (let x = -(row % 2) * size * 0.5; x < W + size;) {
+    const w = size * r.between(0.8, 1.35), cx = x + w / 2, cy = y + Math.sin(x / 60) * 3 + r.between(-0.6, 0.6), h = size * 0.7 - 1;
+    const [base, light, dark] = r.pick(path(cx / 2 - MARGIN.x, cy / 2 - MARGIN.y) < 0 ? guide : stones), at = (k: number, dx: number, dy: number): Pt[] => Array.from({ length: 8 }, (_, i) => { const a = (i + 0.5) / 8 * Math.PI * 2; return [cx + dx + Math.sign(Math.cos(a)) * Math.min(1, Math.abs(Math.cos(a)) * 1.25) * (w / 2 - 1) * k, cy + dy + Math.sign(Math.sin(a)) * Math.min(1, Math.abs(Math.sin(a)) * 1.25) * (h / 2) * k]; });
+    p.poly(dark, at(1, 0.5, 0.8)).poly(light, at(0.94, -0.3, -0.4)).poly(base, at(0.82, 0.5, 0.5));
+    for (let i = 0; i < 4; i++) p.px(r.pick([light, dark, base]), [cx + r.between(-w, w) * 0.3, cy + r.between(-h, h) * 0.3]);
+    x += w;
+  }
+  return p.toCanvas();
+}
+
+/** Una maschera appesa: ogni seme ha legno, cipiglio e segni suoi. */
+export function wallMask(seed: number): HTMLCanvasElement {
+  const p = new Painter(22, 28), r = random(seed * 7919), [wood, light, dark] = [['#6a4630', '#8f6344', '#2e1c14'], ['#e8dcc4', '#fff6e2', '#b09a7c'], ['#3a2a26', '#5e463c', '#120c0c'], ['#9a3a30', '#c4584a', '#5a1c1c'], ['#c09a4a', '#e6c878', '#7a5c26']][seed % 5];
+  if (r.next() > 0.45) for (const s of [-1, 1]) p.poly('#d8c8a4', [[11 + s * 5, 6], [11 + s * 10, 0], [11 + s * 8, 7]]);
+  p.ellipse(dark, 11, 15, 8.6, 11.6).ellipse(wood, 11, 14.6, 7.8, 10.8).ellipse(light, 8.6, 11, 3.6, 5).ellipse(wood, 9.6, 12, 3.6, 5);
+  const slant = r.pick([-1, 0, 1]);
+  for (const s of [-1, 1]) p.rect('#0c080a', s < 0 ? 5 : 13, 11, 4, 3).line(dark, [11 + s * 6, 9 + slant], [11 + s * 2, 9 - slant]);
+  p.line(dark, [11, 12], [12, 17]).line(light, [10, 12], [10, 17]);
+  if (r.next() > 0.5) p.ellipse('#0c080a', 11, 21, 3, 1.6); else p.line('#0c080a', [8, 21], [14, 21]);
+  if (r.next() > 0.5) for (const s of [-1, 1]) p.line(r.pick(['#d8402e', '#ffd06a', '#5fae8a']), [11 + s * 5, 15], [11 + s * 4, 20]);
+  return p.toCanvas();
+}
+
+/** Ocra rossa sulla roccia: spirali e corna di toro, come nelle domus de janas. */
+export function ochre(seed: number, w: number, h: number): HTMLCanvasElement {
+  const p = new Painter(w, h), r = random(seed), red = () => r.pick(['#c8503a', '#b8402e', '#d8674a']);
+  for (let c = 0; c * 34 + 17 < w; c++) {
+    const x = c * 34 + 17, y = h / 2;
+    if (c % 2) for (let t = 0; t < 14; t += 0.05) { if (r.next() > 0.12) p.px(red(), [x + Math.cos(t) * (1 + t * 0.8), y + Math.sin(t) * (1 + t * 0.8)], [x + Math.cos(t) * (1.8 + t * 0.8), y + Math.sin(t) * (1.8 + t * 0.8)]); }
+    else for (let i = 0; i < 3; i++) for (let t = 0; t <= 1; t += 0.02) for (const s of [-1, 1]) if (r.next() > 0.12) p.px(red(), [x + s * Math.sin(t * 1.9) * (13 - i * 3), y + 11 - t * 20 + i * 5], [x + s * Math.sin(t * 1.9) * (13 - i * 3), y + 12 - t * 20 + i * 5]);
+  }
+  return p.toCanvas();
+}
+
+/** L'avviso di ricerca: un volto riccio, tre canne e una riga rossa. */
+export function wantedBill(): HTMLCanvasElement {
+  const p = new Painter(18, 24);
+  p.rect('#d8c69c', 0, 0, 18, 24).rect('#efe0bc', 1, 1, 16, 22).rect('#3a2418', 3, 3, 12, 2);
+  for (const [x, y] of [[6, 9], [9, 8], [12, 9], [5, 12], [13, 12]]) p.ellipse('#2a1a14', x, y, 2.2, 2.2);
+  p.ellipse('#c98f68', 9, 12, 3, 3.6).px('#2a1a14', [8, 12], [10, 12]).line('#8a5a2a', [4, 18], [14, 16]).line('#8a5a2a', [4, 19], [14, 18]).line('#c9261a', [3, 21], [14, 21]);
+  return p.toCanvas();
+}

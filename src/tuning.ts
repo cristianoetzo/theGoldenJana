@@ -13,7 +13,9 @@ export const ROAM = { speed: 20, chase: 44, sight: 52, leash: 74 };
 export type Element = 'zirogna' | 'filo' | 'luce' | 'vento';
 /** Le provviste nella bisaccia: in battaglia usarne una vale il turno. */
 export type ItemId = 'pane' | 'mirto';
-export type SkillId = Element | 'erbe' | 'difesa' | 'pietra' | ItemId;
+/** Chi cammina con Atzara. */
+export type FriendId = 'bastianu';
+export type SkillId = Element | 'erbe' | 'difesa' | 'pietra' | 'occhi' | ItemId | 'nota' | 'ballu' | 'canzone';
 export interface Skill {
   name: string; text: string; cost: number;
   /** Danno di un colpo, o cura. */
@@ -25,6 +27,8 @@ export interface Skill {
   boost: 'hits' | 'power' | 'none';
   /** Si impara con un canto. */
   song?: SongId;
+  /** È di un compagno, non di Atzara. */
+  by?: FriendId;
 }
 export const SKILLS: Record<SkillId, Skill> = {
   zirogna: { name: 'Colpo di zirogna', text: 'Una frustata a un nemico. Ogni Boost aggiunge un colpo.', cost: 0, power: 9, hits: 1, element: 'zirogna', boost: 'hits' },
@@ -34,12 +38,19 @@ export const SKILLS: Record<SkillId, Skill> = {
   erbe: { name: 'Erbe di rosmarino', text: 'Atzara recupera vita. Il Boost aumenta la cura.', cost: 5, power: 28, hits: 0, boost: 'power' },
   difesa: { name: 'Difesa', text: 'Dimezza i danni e agisce per prima nel prossimo turno.', cost: 0, power: 0, hits: 0, boost: 'none' },
   pietra: { name: 'Cuore di Pietra', text: 'Per tre giri Atzara subisce il 60% di danni in meno.', cost: 8, power: 0, hits: 0, boost: 'none', song: 'coraggio' },
+  occhi: { name: 'Occhi della Verità', text: 'Svela tutti i punti deboli e dissolve le illusioni.', cost: 5, power: 0, hits: 0, boost: 'none', song: 'verita' },
   pane: { name: 'Pane carasau', text: 'Ridà 35 di vita. Consuma una provvista.', cost: 0, power: 35, hits: 0, boost: 'none' },
+  nota: { name: 'Nota stonata', text: 'Colpisce un nemico e gli toglie uno scudo, anche senza punto debole.', cost: 0, power: 7, hits: 1, boost: 'none', by: 'bastianu' },
+  ballu: { name: 'Ballu tundu', text: 'Il ballo in cerchio ridà vita ad Atzara.', cost: 0, power: 13, hits: 0, boost: 'none', by: 'bastianu' },
+  canzone: { name: 'Canzone proibita', text: 'Dà subito un punto Boost ad Atzara.', cost: 0, power: 0, hits: 0, boost: 'none', by: 'bastianu' },
   mirto: { name: 'Mirto', text: 'Ridà 16 di filo, ma la vista si annebbia per due turni. Consuma una provvista.', cost: 0, power: 16, hits: 0, boost: 'none' },
 };
 
 /** Turni di Atzara con la vista annebbiata dopo il mirto. */
 export const HAZE_TURNS = 2;
+
+/** Bastianu suona dalle retrovie: ha un turno a ogni giro e i nemici non lo colpiscono. */
+export const FRIENDS: Record<FriendId, { name: string; speed: number }> = { bastianu: { name: 'Bastianu', speed: 11 } };
 
 export const HERO = { name: 'Atzara', hp: 80, thread: 30, speed: 10, restHp: 36, restThread: 16,
   /** Per salire dal livello n servono (n + 1) × xpStep punti. */
@@ -62,7 +73,7 @@ export const ITEMS: Record<ItemId, { heals: 'hp' | 'thread' }> = { pane: { heals
 export type Gives = Partial<{ hp: number; thread: number; power: number; whip: number; armor: number; bp: number }>;
 export type Slot = 'lama' | 'gioiello' | 'veste';
 export const SLOTS: Slot[] = ['lama', 'gioiello', 'veste'];
-export type GearId = 'pattada' | 'ossidiana' | 'votiva' | 'filigrana' | 'coccu' | 'fede' | 'corallo' | 'scialle' | 'mastruca' | 'orbace' | 'argento' | 'basalto';
+export type GearId = 'pattada' | 'ossidiana' | 'votiva' | 'filigrana' | 'coccu' | 'fede' | 'corallo' | 'scialle' | 'mastruca' | 'orbace' | 'argento' | 'basalto' | 'campanaccio' | 'velluto' | 'settecode';
 /** chest: si trova solo in un forziere. */
 export const GEAR: Record<GearId, { name: string; slot: Slot; text: string; chest?: boolean; gives: Gives }> = {
   pattada: { name: 'Manico di Pattada', slot: 'lama', text: 'Colpo di zirogna +35%', gives: { whip: 0.35 } },
@@ -77,24 +88,29 @@ export const GEAR: Record<GearId, { name: string; slot: Slot; text: string; ches
   orbace: { name: 'Gabbano d\'orbace', slot: 'veste', text: '+22 vita, danni subiti -14%', chest: true, gives: { hp: 22, armor: 0.14 } },
   argento: { name: 'Pendente d\'argento grezzo', slot: 'gioiello', text: '+14 filo, un Boost in più a inizio scontro', chest: true, gives: { thread: 14, bp: 1 } },
   basalto: { name: 'Nodi di basalto', slot: 'lama', text: 'Colpo di zirogna +50%, tutti i danni +12%', chest: true, gives: { whip: 0.5, power: 0.12 } },
+  campanaccio: { name: 'Campanaccio di bronzo', slot: 'gioiello', text: '+26 vita, tutti i danni +6%', chest: true, gives: { hp: 26, power: 0.06 } },
+  velluto: { name: 'Giacca di velluto', slot: 'veste', text: 'Danni subiti -20%, +8 filo', chest: true, gives: { armor: 0.2, thread: 8 } },
+  settecode: { name: 'Zirogna a sette code', slot: 'lama', text: 'Colpo di zirogna +70%, tutti i danni +15%', chest: true, gives: { whip: 0.7, power: 0.15 } },
 };
 
 // ---- Memoria di Atzara ----
 
 /** I ricordi danno forza finché restano: le scelte li fanno nascere o perdere. */
-export type MemoryId = 'fuoco' | 'padre' | 'ninna' | 'jana' | 'gorru';
+export type MemoryId = 'fuoco' | 'padre' | 'ninna' | 'jana' | 'gorru' | 'volti';
 export const MEMORIES: Record<MemoryId, { name: string; text: string; bonus: string; first?: boolean; gives: Gives }> = {
   fuoco: { name: 'Il fuoco di nonna Elene', text: 'Le storie che nessuno credeva vere.', bonus: '+6 vita', first: true, gives: { hp: 6 } },
   padre: { name: 'Le mani di mio padre', text: 'Odorano di legno di castagno.', bonus: 'danni +3%', first: true, gives: { power: 0.03 } },
   ninna: { name: 'La ninna nanna di mia madre', text: 'Tre note, poi il buio.', bonus: '+4 filo', first: true, gives: { thread: 4 } },
   jana: { name: 'La Jana dei ricordi', text: 'Qualcuno, adesso, ricorda anche lei.', bonus: '+8 vita, danni +3%', gives: { hp: 8, power: 0.03 } },
   gorru: { name: 'Il battito di Gorru', text: 'Lento, come una montagna che respira.', bonus: 'danni subiti -6%', gives: { armor: 0.06 } },
+  volti: { name: 'I volti della piazza', text: 'Piangevano tutti, e nessuno si vergognava.', bonus: '+8 vita, +4 filo', gives: { hp: 8, thread: 4 } },
 };
 /** I sette canti: ogni santuario ne risveglia uno. */
-export type SongId = 'memoria' | 'coraggio';
+export type SongId = 'memoria' | 'coraggio' | 'verita';
 export const SONGS: Record<SongId, { name: string; skill: string; text: string }> = {
   memoria: { name: 'Il Canto della Memoria', skill: 'Eco del Passato', text: 'mostra frammenti di ciò che è avvenuto in un luogo.' },
   coraggio: { name: 'Il Canto del Coraggio', skill: 'Cuore di Pietra', text: 'resiste ai colpi in battaglia e spezza le frane.' },
+  verita: { name: 'Il Canto della Verità', skill: 'Occhi della Verità', text: 'svela i punti deboli, le illusioni e i passaggi nascosti.' },
 };
 
 export const BOOST = { max: 5, spend: 3, power: 0.75 };
@@ -103,8 +119,8 @@ export const DAMAGE = { weak: 1.3, broken: 2, spread: 0.08, guard: 0.5, stone: 0
 /** Quanti giri dura Cuore di Pietra, compreso quello in cui si usa. */
 export const STONE_ROUNDS = 3;
 
-export type FoeKind = 'ombra' | 'sirbone' | 'mangiadora' | 'erchitu' | 'pipistrello' | 'argia' | 'mere' | 'suta';
-export interface FoeStats { name: string; hp: number; shield: number; weak: Element[]; attack: number; speed: number; /** Il colpo caricato: danno, avviso, nome e filo che porta via. */ heavy?: { power: number; warn: string; name: string; steals?: number }; xp: number; /** Probabilità di lasciare ogni cosa. */ drops: Record<ItemId | 'gear', number> }
+export type FoeKind = 'ombra' | 'sirbone' | 'mangiadora' | 'erchitu' | 'pipistrello' | 'argia' | 'mere' | 'suta' | 'mamuthone' | 'issohadore' | 'guvernadore' | 'caratza' | 'riflesso';
+export interface FoeStats { name: string; hp: number; shield: number; weak: Element[]; attack: number; speed: number; /** Il colpo caricato: danno, avviso, nome e filo che porta via. */ heavy?: { power: number; warn: string; name: string; steals?: number }; xp: number; /** Probabilità di lasciare ogni cosa. */ drops: Record<ItemId | 'gear', number>; /** Un'illusione di questo nemico: gli somiglia in tutto, ma i colpi la attraversano. */ fakes?: FoeKind }
 /** Ogni livello oltre il primo rende i nemici più duri. */
 export const FOE_GROWTH = { hp: 0.12, attack: 0.09 };
 export const FOES: Record<FoeKind, FoeStats> = {
@@ -116,15 +132,20 @@ export const FOES: Record<FoeKind, FoeStats> = {
   argia: { name: 'Argia di cristallo', hp: 54, shield: 3, weak: ['zirogna', 'luce'], attack: 8, speed: 8, xp: 42, drops: { pane: 0.35, mirto: 0.35, gear: 0.3 } },
   mere: { name: 'Su Mere', hp: 250, shield: 5, weak: ['filo', 'luce'], attack: 13, speed: 9, heavy: { power: 28, warn: 'Il cristallo sul braccio si accende: rompi lo scudo!', name: 'Pugno di cristallo' }, xp: 150, drops: { pane: 1, mirto: 1, gear: 1 } },
   suta: { name: 'Sa Cosa de Suta', hp: 280, shield: 6, weak: ['luce', 'vento'], attack: 15, speed: 9, heavy: { power: 34, warn: 'L\'abisso trattiene il fiato: usa Cuore di Pietra!', name: 'Fame dell\'abisso', steals: 8 }, xp: 220, drops: { pane: 1, mirto: 1, gear: 1 } },
+  mamuthone: { name: 'Mamuthone', hp: 58, shield: 3, weak: ['luce', 'filo'], attack: 9, speed: 7, xp: 54, drops: { pane: 0.35, mirto: 0.3, gear: 0.25 } },
+  issohadore: { name: 'Issohadore', hp: 42, shield: 2, weak: ['zirogna', 'vento'], attack: 7, speed: 13, xp: 40, drops: { pane: 0.3, mirto: 0.35, gear: 0.15 } },
+  guvernadore: { name: 'Su Guvernadore', hp: 300, shield: 7, weak: ['vento', 'filo'], attack: 16, speed: 9, heavy: { power: 34, warn: 'Alza lo specchio e chiede silenzio: rompi lo scudo!', name: 'Editto del silenzio', steals: 8 }, xp: 220, drops: { pane: 1, mirto: 1, gear: 1 } },
+  caratza: { name: 'Sa Caratza', hp: 280, shield: 7, weak: ['luce', 'zirogna'], attack: 16, speed: 9, heavy: { power: 36, warn: 'Tutte le bocche si aprono, e le illusioni tornano!', name: 'Urlo senza volto', steals: 8 }, xp: 300, drops: { pane: 1, mirto: 1, gear: 1 } },
+  riflesso: { name: 'Sa Caratza', hp: 280, shield: 7, weak: ['luce', 'zirogna'], attack: 6, speed: 8, xp: 0, drops: { pane: 0, mirto: 0, gear: 0 }, fakes: 'caratza' },
 };
 
 // ---- luoghi ----
 
-export type Mood = 'tramonto' | 'notte' | 'alba' | 'rossa' | 'bosco' | 'cava' | 'galleria' | 'abisso';
+export type Mood = 'festa' | 'vicoli' | 'santuario' | 'tramonto' | 'notte' | 'alba' | 'rossa' | 'bosco' | 'cava' | 'galleria' | 'abisso';
 /** last: compare solo quando gli altri gruppi del luogo sono battuti; se sono più d'uno, uno alla volta. */
 export interface Encounter extends Point { foes: FoeKind[]; last?: boolean }
 export interface Place {
-  id: 'villaggio' | 'vigna' | 'nuraghe' | 'bosco' | 'campo' | 'galleria' | 'sala';
+  id: 'villaggio' | 'vigna' | 'nuraghe' | 'bosco' | 'campo' | 'galleria' | 'sala' | 'piazza' | 'vicoli' | 'santuario';
   name: string;
   mood: Mood;
   start: Point;
@@ -142,8 +163,8 @@ export interface Place {
   closes?: number;
   /** Un'eco del passato: chi conosce il Canto della Memoria può rivederla. */
   echo?: Point;
-  /** Una frana davanti al varco: la spezza solo Cuore di Pietra. */
-  rubble?: Point & { half: number };
+  /** Qualcosa chiude il varco e cede solo a un canto: una frana, o un muro che non c'è. */
+  rubble?: Point & { half: number; needs: SongId; hint: string };
   /** Dove sta Gorru, incatenato. */
   giant?: Point;
 }
@@ -174,6 +195,16 @@ export const PILLARS = [70, 218].flatMap((x) => [28, 96, 150].map((y) => ({ x, y
 export const MINECART = { x: 186, y: 54, half: 9 };
 /** Nella sala di Gorru: i cristalli spuntati dal basso. */
 export const CRYSTALS = [[84, 44], [206, 48], [24, 128], [268, 140], [100, 150], [196, 154]].map(([x, y]) => ({ x, y, half: 7 }));
+
+/** Nella piazza delle maschere: il grande fuoco e i banchi della festa. */
+export const PYRE = { x: 144, y: 84, half: 13 };
+export const STALLS = [[44, 40], [244, 44], [34, 134], [256, 132]].map(([x, y]) => ({ x, y, half: 11 }));
+/** Nei vicoli: il pozzo, le botti e gli spigoli delle case. */
+export const DEEP_WELL = { x: 214, y: 62, half: 11 };
+export const CORNERS = [[80, 60], [80, 82], [206, 118], [206, 140], [40, 150], [104, 26]].map(([x, y]) => ({ x, y, half: 11 }));
+/** Nel santuario sotto la città: i pilastri e la stele con lo specchio. */
+export const COLUMNS = [[74, 48], [214, 48], [74, 124], [214, 124]].map(([x, y]) => ({ x, y, half: 9 }));
+export const MIRROR = { x: 144, y: 16, half: 12 };
 
 export const PLACES: Place[] = [
   {
@@ -233,8 +264,35 @@ export const PLACES: Place[] = [
     level: 7,
     chest: { x: 22, y: 40, gear: 'basalto', items: ['pane', 'pane', 'mirto', 'mirto'] },
     exit: { x: 262, y: 22, hint: 'Raggiungi i minatori oltre la galleria' },
-    rubble: { x: 262, y: 30, half: 15 },
+    rubble: { x: 262, y: 30, half: 15, needs: 'coraggio', hint: 'Cuore di Pietra: spezza la frana a destra' },
     giant: { x: 144, y: -8 },
     closes: 2,
+  },
+  {
+    id: 'piazza', name: 'La piazza delle maschere', mood: 'festa', start: { x: 144, y: 160 }, field: { x: 144, y: 118 },
+    solids: [PYRE, ...STALLS],
+    encounters: [{ x: 60, y: 86, foes: ['issohadore', 'issohadore'] }, { x: 230, y: 92, foes: ['mamuthone', 'issohadore'] }, { x: 144, y: 40, foes: ['mamuthone', 'mamuthone'] }],
+    level: 8,
+    chest: { x: 262, y: 20, gear: 'campanaccio', items: ['pane', 'mirto'] },
+    exit: { x: 100, y: 8, hint: 'Un vicolo si apre a sinistra: segui la musica' },
+  },
+  {
+    id: 'vicoli', name: 'I vicoli', mood: 'vicoli', start: { x: 144, y: 160 }, field: { x: 144, y: 104 },
+    solids: [DEEP_WELL, ...CORNERS],
+    encounters: [{ x: 44, y: 108, foes: ['issohadore', 'mamuthone', 'issohadore'] }, { x: 248, y: 100, foes: ['mamuthone', 'mamuthone'] }, { x: 148, y: 50, foes: ['mamuthone', 'issohadore', 'mamuthone'] }],
+    level: 9,
+    chest: { x: 30, y: 30, gear: 'velluto', items: ['pane', 'pane', 'mirto'] },
+    exit: { x: DEEP_WELL.x, y: DEEP_WELL.y + 20, hint: 'Una scala scende nel pozzo: raggiungilo' },
+    echo: { x: 258, y: 34 },
+  },
+  {
+    id: 'santuario', name: 'Il santuario delle maschere', mood: 'santuario', start: { x: 144, y: 160 }, field: { x: 144, y: 98 },
+    solids: [...COLUMNS, MIRROR],
+    encounters: [{ x: 48, y: 84, foes: ['mamuthone', 'issohadore', 'mamuthone'] }, { x: 240, y: 90, foes: ['issohadore', 'mamuthone', 'issohadore'] }, { x: 150, y: 60, foes: ['guvernadore'], last: true }, { x: 144, y: 56, foes: ['riflesso', 'caratza', 'riflesso'], last: true }],
+    level: 10,
+    chest: { x: 28, y: 28, gear: 'settecode', items: ['pane', 'pane', 'mirto', 'mirto'] },
+    exit: { x: 262, y: 20, hint: 'Risali verso la piazza' },
+    rubble: { x: 262, y: 28, half: 15, needs: 'verita', hint: 'Occhi della Verità: il muro a destra non esiste' },
+    closes: 3,
   },
 ];
