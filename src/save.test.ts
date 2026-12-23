@@ -32,3 +32,15 @@ it('una partita di quando c\'era la spada conosce la zirogna', () => {
   w.begin();
   expect(parse(text(w, { known: [['ombra', ['spada', 'vento']]] }))!.known).toEqual([['ombra', ['zirogna', 'vento']]]);
 });
+
+it('chi ha finito il capitolo II prima di Bastianu prosegue nel capitolo III', () => {
+  let ended = 0;
+  const w = new World({ arrive() {}, rise() {}, open() {}, meet() {}, finish() { ended++; }, chest() {}, echo() {}, crack() {} });
+  w.begin(6);
+  const { friends: _, ...hero } = JSON.parse(text(w)).hero;
+  w.resume(parse(text(w, { bands: [], broken: true, hero }))!);
+  expect(w.hero.friends).toEqual([]);
+  Object.assign(w.player, w.place.exit);
+  w.update(16, { x: 0, y: 0 });
+  expect([ended, w.next(), w.place.id]).toEqual([1, true, 'piazza']);
+});
