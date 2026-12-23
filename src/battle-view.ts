@@ -4,7 +4,7 @@ import { icon } from './icons';
 import type { Input } from './input';
 import { play } from './sfx';
 import type { Stage } from './stage';
-import { BOOST, HERO, ITEMS, SKILLS, type ItemId, type SkillId } from './tuning';
+import { BOOST, FOES, HERO, ITEMS, SKILLS, type ItemId, type SkillId } from './tuning';
 
 const IDS = Object.keys(SKILLS) as SkillId[];
 
@@ -267,7 +267,7 @@ export class BattleView {
         this.refreshTag(e.who);
         await this.wait(200);
       } else if (e.type === 'strike') {
-        if (e.heavy) { this.say('Vampata infernale'); await this.wait(300); }
+        if (e.heavy) { this.say(FOES[battle.foes[e.who].kind].heavy!.name); await this.wait(300); }
         stage.setCharging(-1);
         stage.foeLunge(e.who);
         play('dash');
@@ -275,7 +275,7 @@ export class BattleView {
         if (e.heavy) stage.burst('hero', 'fire', 50);
       } else if (e.type === 'charge') {
         stage.setCharging(e.who);
-        this.say('Il capo raccoglie il fuoco: rompi lo scudo!');
+        this.say(FOES[battle.foes[e.who].kind].heavy!.warn);
         play('warn');
         await this.wait(1100);
       } else if (e.type === 'heal') {

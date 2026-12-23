@@ -78,6 +78,10 @@ export interface Scenery {
   aim: number;
   /** Coperchio del forziere, che ruota sul retro. */
   lid: THREE.Object3D | null;
+  /** Oggetti che le scene possono mostrare o nascondere. */
+  props: Record<string, THREE.Object3D>;
+  /** Dove arde un fuoco: x, altezza, z e grandezza. */
+  fires: [number, number, number, number][];
   /** open va da 0 a 1 mentre il varco si apre. */
   animate(time: number, open: number): void;
 }
@@ -92,6 +96,8 @@ export class Kit {
   nearFrom = Infinity;
   private readonly near = new THREE.Group();
   readonly r;
+  readonly props: Scenery['props'] = {};
+  readonly fires: Scenery['fires'] = [];
   private lid: THREE.Object3D | null = null;
   private blocks: Block[] = [];
   private stands = new Map<string, { map: THREE.Texture; w: number; h: number; flip: boolean; near: boolean; at: THREE.Matrix4[] }>();
@@ -284,7 +290,7 @@ export class Kit {
   }
 
   /** Cassapanca sarda: legno scuro, rosone intagliato, coperchio che si apre. */
-  chest(x: number, z: number): void {
+  chest(x: number, z: number): THREE.Object3D {
     const c = this.add(new THREE.Group(), x, 0, z), wood = new THREE.MeshLambertMaterial({ map: mat.wood().map, color: '#d79a63' }), gold = new THREE.MeshLambertMaterial({ color: '#e0a83c' });
     this.box(wood, 17, 8, 9, 0, 1.4, 0, c);
     this.box(mat.dark(), 15.4, 0.4, 7.4, 0, 9.2, 0, c);
@@ -295,6 +301,7 @@ export class Kit {
     this.box(wood, 18, 2.2, 10, 0, 0, 4.7, lid);
     for (const s of [-1, 1]) this.box(mat.iron(), 1.3, 2.5, 10.3, s * 6, 0, 4.7, lid);
     this.box(gold, 2.6, 3, 0.6, 0, -1.6, 9.8, lid);
+    return lid;
   }
 
   rock(x: number, z: number, size: number, y = 0): void {
@@ -370,7 +377,7 @@ export class Kit {
   // ---- aria ----
 
   /** Raggi di sole e foschia, sfumati e senza pixel. */
-  haze(kind: 'beam' | 'mist', spots: [x: number, y: number, z: number, w: number, h: number][], opacity: number): void {
+  haze(kind: 'beam' | 'mist', spots: [x: number, y: number, z: number, w: number, h: number][], opacity: number, tint = '#ffffff'): void {
     const c = document.createElement('canvas');
     c.width = c.height = 64;
     const g = c.getContext('2d')!, image = g.createImageData(64, 64);
@@ -379,7 +386,7 @@ export class Kit {
       image.data.set(kind === 'beam' ? [255, 214, 150, 255 * a] : [240, 214, 186, 255 * a], (y * 64 + x) * 4);
     }
     g.putImageData(image, 0, 0);
-    const m = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity, blending: kind === 'beam' ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    const m = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: tint, transparent: true, opacity, blending: kind === 'beam' ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
     for (const [x, y, z, w, h] of spots) {
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
       mesh.position.set(x, y, z);
@@ -418,6 +425,6 @@ export class Kit {
     const motes = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(dust, 3)),
       new THREE.PointsMaterial({ color: '#ffe2a0', size: 1.1, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.group.add(motes);
-    return { group: this.group, near: this.near, lid: this.lid, motes, ...view, animate };
+    return { group: this.group, near: this.near, lid: this.lid, props: this.props, fires: this.fires, motes, ...view, animate };
   }
 }

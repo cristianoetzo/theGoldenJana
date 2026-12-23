@@ -6,8 +6,17 @@ import { HERO, ITEMS, PLACES, ROAM, ROOM, SKILLS, WALK, type ItemId, type Encoun
 /** Otto direzioni in senso orario, a partire da destra. */
 export const FACINGS = ['right', 'down-right', 'down', 'down-left', 'left', 'up-left', 'up', 'up-right'] as const;
 export type Facing = typeof FACINGS[number];
-export interface Band extends Mover { id: number; foes: Encounter['foes']; home: Point; phase: number; aim: number; chasing: boolean }
-export interface WorldEvents { arrive(place: Place): void; open(): void; meet(band: Band): void; finish(): void; chest(loot: Loot): void }
+export interface Band extends Mover { id: number; last: boolean; foes: Encounter['foes']; home: Point; phase: number; aim: number; chasing: boolean }
+export interface WorldEvents {
+  /** fresh è falso quando si riprende una partita salvata. */
+  arrive(place: Place, fresh: boolean): void;
+  /** Resta solo il gruppo più forte, che adesso compare. */
+  rise(): void;
+  open(): void;
+  meet(band: Band): void;
+  finish(): void;
+  chest(loot: Loot): void;
+}
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -35,7 +44,7 @@ export class World {
   resume(s: Save): void {
     this.started = true;
     this.hero = Hero.from(s.hero);
-    this.enter(PLACES[s.place]);
+    this.enter(PLACES[s.place], false);
     Object.assign(this.player, { x: s.player.x, y: s.player.y });
     this.bands = this.bands.filter((b) => s.bands.includes(b.id));
     this.opened = s.opened;
@@ -63,14 +72,17 @@ export class World {
     return true;
   }
 
-  private enter(place: Place): void {
+  /** I gruppi in vista: il più forte aspetta che gli altri siano battuti. */
+  get seen(): Band[] { return this.bands.length > 1 ? this.bands.filter((b) => !b.last) : this.bands; }
+
+  private enter(place: Place, fresh = true): void {
     this.place = place;
     this.solids = [...place.solids, { ...place.chest, half: 7 }];
     this.open = this.moving = this.opened = false;
     this.facing = 'up';
     Object.assign(this.player, place.start, { vx: 0, vy: 0 });
-    this.bands = place.encounters.map((e, i) => ({ id: i, x: e.x, y: e.y, vx: 0, vy: 0, half: 5, foes: e.foes, home: { x: e.x, y: e.y }, phase: i * 2.3, aim: Math.PI / 2, chasing: false }));
-    this.on.arrive(place);
+    this.bands = place.encounters.map((e, i) => ({ id: i, last: !!e.last, x: e.x, y: e.y, vx: 0, vy: 0, half: 5, foes: e.foes, home: { x: e.x, y: e.y }, phase: i * 2.3, aim: Math.PI / 2, chasing: false }));
+    this.on.arrive(place, fresh);
   }
 
   update(delta: number, input: Point): void {
@@ -82,7 +94,7 @@ export class World {
     }
     p.vx = input.x * WALK.speed; p.vy = input.y * WALK.speed;
     move(p, dt, this.solids, ROOM);
-    for (const b of this.bands) {
+    for (const b of this.seen) {
       this.roam(b, dt);
       if (distance(b, p) < WALK.touch) { this.moving = false; this.on.meet(b); return; }
     }
@@ -116,7 +128,7 @@ export class World {
     this.thread = thread + HERO.restThread;
     this.settle();
     this.bands = this.bands.filter((b) => b !== band);
-    if (this.bands.length) return;
+    if (this.bands.length) { if (this.seen[0].last) this.on.rise(); return; }
     if (!this.place.exit) this.on.finish();
     else { this.open = true; this.on.open(); }
   }

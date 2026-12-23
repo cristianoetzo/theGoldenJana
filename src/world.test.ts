@@ -5,7 +5,7 @@ import { World, type Band } from './world';
 
 function setup() {
   const log: string[] = [], met: Band[] = [];
-  const world = new World({ arrive: (p) => log.push(p.id), open: () => log.push('varco'), meet: (b) => met.push(b), finish: () => log.push('fine'), chest: () => log.push('forziere') });
+  const world = new World({ arrive: (p) => log.push(p.id), rise: () => log.push('capo'), open: () => log.push('varco'), meet: (b) => met.push(b), finish: () => log.push('fine'), chest: () => log.push('forziere') });
   world.begin();
   return { world, log, met };
 }
@@ -42,14 +42,18 @@ describe('World', () => {
     expect(log).toEqual(['corte', 'forziere']);
     expect(world.hero.worn.gioiello).toBe(chest.gear);
   });
-  it('liberata la corte si passa alla vigna, liberata la vigna si finisce', () => {
+  it('corte, vigna e nuraghe si aprono in ordine, e il gruppo più forte compare per ultimo', () => {
     const { world, log } = setup();
     while (world.bands.length) world.won(world.bands[0], 10, 0);
     expect(world.hp).toBe(Math.min(HERO.hp, 10 + HERO.restHp));
     Object.assign(world.player, PLACES[0].exit);
     world.update(16, { x: 0, y: 0 });
-    while (world.bands.length) world.won(world.bands[0], 10, 0);
-    expect(log).toEqual(['corte', 'varco', 'vigna', 'fine']);
+    const clear = () => { while (world.bands.length) { const [b] = world.seen; expect(b.last).toBe(world.bands.length === 1); world.won(b, 10, 0); } };
+    clear();
+    Object.assign(world.player, PLACES[1].exit);
+    world.update(16, { x: 0, y: 0 });
+    clear();
+    expect(log).toEqual(['corte', 'varco', 'vigna', 'capo', 'varco', 'nuraghe', 'capo', 'fine']);
   });
 });
 

@@ -1,5 +1,5 @@
 import { Painter, random, type Pt } from './painter';
-import { FOUNTAIN, ROOM, VINES } from './tuning';
+import { FOUNTAIN, LOOM, ROOM, VINES } from './tuning';
 
 /** Texture di paesaggio, dipinte a pixel. */
 type Rnd = ReturnType<typeof random>;
@@ -334,5 +334,39 @@ export function mountains(seed: number, w: number, h: number, tones: string[]): 
       p.px(tones[Math.min(tones.length - 1, Math.floor((ridge + 1.4) / 2.8 * tones.length))], [x, y]);
     }
   }
+  return p.toCanvas();
+}
+
+/** Lo spiazzo del nuraghe: terra battuta attorno alla porta, erba scura oltre le pietre. */
+export function nuragheGround(): HTMLCanvasElement {
+  const { w: W, h: H } = GROUND, p = new Painter(W, H), r = random(43), tones = ['#5c7a3a', '#6a8844', '#4e6a32', '#789650', '#476030'];
+  p.rect('#5f7d3c', 0, 0, W, H);
+  speckle(p, r, tones, W * H / 5, 0, 0, W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const dx = (x - gx(144)) / 2, dy = (y - gy(66)) / 2, a = Math.atan2(dy, dx);
+    const yard = Math.hypot(dx, dy * 1.25) - 88 - Math.sin(a * 5) * 7 - Math.sin(a * 9 + 1) * 4;
+    const path = Math.abs(dx + Math.sin(y / 31) * 6) - 15, home = Math.hypot((x - gx(LOOM.x + 6)) / 2, (y - gy(LOOM.y)) / 2) - 40;
+    const off = Math.min(yard, y > gy(100) ? path : 99, home) + r.between(-4, 4);
+    if (off < 0) p.px(r.pick(off < -9 ? ['#a08a68', '#ab9672', '#937d5d', '#b5a07c'] : ['#8a7752', '#7d7048', '#937d5d']), [x, y]);
+  }
+  for (let ring = 40; ring < 100; ring += 19) for (let a = 0; a < Math.PI * 2; a += 13 / ring) if (r.next() > 0.45) slab(p, r, gx(144 + Math.cos(a) * ring), gy(66 + Math.sin(a) * ring * 0.8), 15, 11, a + Math.PI / 2); // vecchio lastricato
+  return p.toCanvas();
+}
+
+/** La luna piena, con i suoi mari. */
+export function moon(): HTMLCanvasElement {
+  const p = new Painter(48, 48), r = random(5);
+  p.ellipse('#fff6dc', 24, 24, 22, 22).ellipse('#efe3c4', 26, 27, 18, 18).ellipse('#fff6dc', 22, 21, 17, 17);
+  for (const [x, y, a, b] of [[17, 16, 6, 4], [29, 20, 5, 4], [22, 31, 7, 4], [34, 30, 3, 3], [12, 26, 3, 3]]) p.ellipse('#dccfae', x, y, a, b);
+  speckle(p, r, ['#fff6dc', '#e8dbbb'], 60, 10, 10, 28, 28);
+  return p.toCanvas();
+}
+
+/** Il panno sul telaio: ordito e trama d'oro con una fila di pavoncelle. */
+export function goldCloth(gold: boolean): HTMLCanvasElement {
+  const p = new Painter(30, 34);
+  for (let x = 0; x < 30; x++) for (let y = 0; y < 34; y++) p.px(gold ? ((x + y) % 2 ? '#ffd86a' : '#ffb52e') : x % 3 ? '#3a3038' : '#6b6068', [x, y]);
+  if (gold) for (const x of [3, 12, 21]) { p.poly('#c9261a', [[x, 14], [x + 4, 14], [x + 6, 10], [x + 7, 14], [x + 5, 18], [x + 1, 18]]).px('#fff6d0', [x + 6, 11]); p.line('#c9261a', [x + 2, 18], [x + 2, 21]); }
+  for (const y of [5, 26]) for (let x = 0; x < 30; x++) p.px(gold ? (x % 4 < 2 ? '#c9261a' : '#fff6d0') : '#2a2228', [x, y]);
   return p.toCanvas();
 }

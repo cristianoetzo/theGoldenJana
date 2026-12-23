@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 /** Mattoni per modellare le figure: superfici fitte, colorate punto per punto come una statuina dipinta. */
 export type V3 = [x: number, y: number, z: number];
-type Paint = string | ((u: number, v: number, p: THREE.Vector3) => string);
+export type Paint = string | ((u: number, v: number, p: THREE.Vector3) => string);
 
 const material = new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide, shininess: 6, specular: '#1c1a18' });
 const shiny = new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide, shininess: 50, specular: '#a8a294' });
