@@ -18,6 +18,7 @@ const SOUNDS = {
   meet: [[392, 392, 120, 'triangle', 0.1], [523, 523, 160, 'triangle', 0.1, 120]],
   swarm: [[170, 230, 700, 'sawtooth', 0.05], [205, 150, 900, 'sawtooth', 0.04, 120], [310, 260, 700, 'square', 0.02, 60]],
   bellow: [[92, 128, 420, 'sawtooth', 0.12], [128, 70, 900, 'sawtooth', 0.12, 380], [64, 46, 1200, 'triangle', 0.16, 100]],
+  song: [[392, 392, 900, 'sine', 0.09], [587, 587, 900, 'sine', 0.08, 420], [784, 784, 1500, 'sine', 0.08, 840], [988, 988, 1900, 'triangle', 0.05, 1260]],
   win: [[523, 523, 130, 'triangle', 0.12], [659, 659, 130, 'triangle', 0.12, 130], [784, 784, 320, 'triangle', 0.12, 260]],
 } satisfies Record<string, Note[]>;
 
@@ -54,6 +55,7 @@ function sound(notes: Note[]): void {
 /** Musica delle scene: un bordone e frasi brevi, alla maniera delle launeddas (una canna tiene la nota, due cantano). */
 const TUNES = {
   notte: { drone: 98, beat: 520, notes: [0, 294, 0, 262, 233, 0, 0, 196, 0, 233, 262, 0, 233, 196, 0, 0] },
+  canto: { drone: 82, beat: 640, notes: [311, 0, 330, 0, 0, 294, 0, 0, 247, 0, 0, 262, 0, 0, 0, 0] },
   casa: { drone: 98, beat: 270, notes: [392, 440, 494, 440, 392, 0, 494, 523, 587, 523, 494, 440, 494, 392, 0, 0] },
 };
 let tune: { name: keyof typeof TUNES; timer: number } | null = null;

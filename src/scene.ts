@@ -2,7 +2,7 @@ import { make } from './dom';
 import type { Input } from './input';
 import { music, play } from './sfx';
 import type { Stage } from './stage';
-import { VOICES, type Actor, type Extra, type Scene, type Step } from './story';
+import { FACELESS, VOICES, type Actor, type Extra, type Option, type Scene, type Step, type Voice } from './story';
 import type { Point } from './tuning';
 import { FACINGS, type World } from './world';
 
@@ -20,6 +20,7 @@ export class Director {
   private next: (() => void) | null = null;
   private typed = 0;
   private words = '';
+  private options: HTMLButtonElement[] = [];
   private readonly veil = make('div', 'veil');
   private readonly line = make('div', 'line');
   private readonly face = make('span', 'face');
@@ -61,7 +62,7 @@ export class Director {
     this.input.clear();
   }
 
-  skip(): void { this.skipped = true; this.walks.forEach((w) => this.arrive(w)); this.walks = []; this.next?.(); }
+  skip(): void { if (this.options.length) return; this.skipped = true; this.walks.forEach((w) => this.arrive(w)); this.walks = []; this.next?.(); }
 
   /** Prima completa la battuta, poi passa alla prossima. */
   advance(): void {
@@ -75,7 +76,8 @@ export class Director {
   update(delta: number): void {
     const dt = Math.min(delta, 100) * this.speed;
     if (this.input.take('pause')) this.skip();
-    if (this.input.take('confirm')) this.advance();
+    if (this.options.length) this.pick();
+    else if (this.input.take('confirm')) this.advance();
     if (this.typed < this.words.length) { this.typed = Math.min(this.words.length, this.typed + dt / PACE); this.spell(); }
     for (const w of this.walks) {
       w.at += dt;
@@ -96,11 +98,11 @@ export class Director {
   private wait(ms: number): Promise<void> { return this.skipped ? Promise.resolve() : new Promise((r) => { const t = setTimeout(done, ms / this.speed), self = this; function done() { clearTimeout(t); self.next = null; r(); } this.next = done; }); }
 
   /** Mostra una battuta e aspetta il giocatore. */
-  private async speak(text: string, who?: Actor): Promise<void> {
+  private async speak(text: string, who?: Voice, as?: string): Promise<void> {
     if (this.skipped) return;
     this.line.classList.toggle('narr', !who);
-    this.name.textContent = who ? VOICES[who] : '';
-    this.face.replaceChildren(...(who ? [this.stage.likeness(who)] : []));
+    this.name.textContent = who ? as ?? VOICES[who] : '';
+    this.face.replaceChildren(...(who && who !== FACELESS ? [this.stage.likeness(who)] : []));
     this.words = text; this.typed = matchMedia('(prefers-reduced-motion: reduce)').matches ? text.length : 0;
     this.spell();
     this.line.hidden = false;
@@ -110,19 +112,59 @@ export class Director {
     this.words = ''; this.typed = 0;
   }
 
+  /** Una scelta vera: non si salta, e la scena riprende da lì. */
+  private async ask(question: string, options: Option[]): Promise<Option> {
+    this.skipped = false;
+    this.line.classList.remove('narr');
+    this.line.classList.add('asking');
+    this.name.textContent = question;
+    this.shown.textContent = this.rest.textContent = '';
+    this.veil.style.opacity = '0';
+    this.skipper.hidden = true;
+    const list = make('div', 'options');
+    const chosen = await new Promise<Option>((resolve) => {
+      this.options = options.map((o) => {
+        const b = make('button');
+        b.append(make('b', '', o.label), make('small', '', o.note));
+        b.addEventListener('click', (e) => { e.stopPropagation(); play('pick'); resolve(o); });
+        return b;
+      });
+      list.append(...this.options);
+      this.face.replaceChildren(this.stage.likeness('atzara'));
+      this.line.append(list);
+      this.line.hidden = false;
+      this.options[0].focus();
+    });
+    this.options = [];
+    list.remove();
+    this.line.classList.remove('asking');
+    this.line.hidden = true;
+    this.skipper.hidden = false;
+    return chosen;
+  }
+  private pick(): void {
+    const { input } = this, on = input.take('down') || input.take('right'), back = input.take('up') || input.take('left'), at = this.options.indexOf(document.activeElement as HTMLButtonElement);
+    if (on || back) { this.options[(at + (on ? 1 : this.options.length - 1) + this.options.length) % this.options.length].focus(); play('pick'); }
+    if (input.take('confirm') && at >= 0) this.options[at].click();
+  }
+
   private put(who: Actor, at: Point, moving: boolean): void {
     if (who === 'atzara') { this.world.player.x = at.x; this.world.player.y = at.y; this.world.moving = moving; } else this.stage.move(who, at, moving);
   }
   private spot(who: Actor): Point { return who === 'atzara' ? this.world.player : this.stage.whereIs(who); }
-  private look(who: Actor, at: Point): void {
-    const from = this.spot(who), angle = Math.atan2(at.y - from.y, at.x - from.x);
+  /** Come a teatro: chi sta fermo di profilo si volta un poco verso il pubblico. */
+  private look(who: Actor, at: Point, walking = false): void {
+    const from = this.spot(who);
+    let angle = Math.atan2(at.y - from.y, at.x - from.x);
+    if (!walking && Math.abs(Math.sin(angle)) < 0.38) angle = Math.cos(angle) > 0 ? (who === 'atzara' ? angle : 0.5) : Math.PI - (who === 'atzara' ? Math.PI / 4 : 0.5);
     if (who === 'atzara') this.world.facing = FACINGS[(Math.round(angle / (Math.PI / 4)) + 8) % 8]; else this.stage.turn(who, angle);
   }
 
   private async play(s: Step): Promise<void> {
-    const { stage, skipped } = this;
+    const { stage, world, skipped } = this;
     if ('narr' in s) await this.speak(s.narr);
-    else if ('say' in s) await this.speak(s.text, s.say);
+    else if ('say' in s) await this.speak(s.text, s.say, s.as);
+    else if ('choose' in s) for (const step of (await this.ask(s.choose, s.options)).then) await this.play(step);
     else if ('wait' in s) await this.wait(s.wait);
     else if ('title' in s) {
       if (skipped) return;
@@ -142,22 +184,26 @@ export class Director {
       if (ms) await this.wait(ms);
     }
     else if ('enter' in s) {
-      if (s.enter === 'atzara') { this.put('atzara', s.at, false); stage.heroShown = true; this.world.facing = 'up'; } else stage.enter(s.enter, s.at, s.dark);
+      if (s.enter === 'atzara') { this.put('atzara', s.at, false); stage.heroShown = true; this.world.facing = 'up'; } else stage.enter(s.enter, s.at, s.as);
       if (s.look) this.look(s.enter, s.look);
     }
     else if ('walk' in s) {
-      this.look(s.walk, s.to);
+      this.look(s.walk, s.to, true);
       if (skipped) { this.put(s.walk, s.to, false); return; }
       const over = new Promise<void>((done) => { this.walks.push({ who: s.walk, from: { ...this.spot(s.walk) }, to: s.to, ms: s.ms, at: 0, done }); });
       if (!s.along) await over;
     }
     else if ('look' in s) this.look(s.look, s.at);
     else if ('leave' in s) { if (s.leave === 'atzara') stage.heroShown = false; else { this.walks = this.walks.filter((w) => w.who !== s.leave); stage.leave(s.leave as Extra); } }
+    else if ('foes' in s) stage.crowd = s.foes;
     else if ('prop' in s) stage.prop(s.prop, s.on);
-    else if ('lid' in s) stage.twin = s.lid;
+    else if ('glow' in s) stage.shine(s.glow, s.fire ? 'fuoco' : 'oro');
+    else if ('remember' in s) world.hero.remember(s.remember);
+    else if ('forget' in s) { world.hero.forget(s.forget); world.settle(); }
+    else if ('learn' in s) world.hero.learn(s.learn);
     else if (skipped) return;
     else if ('fx' in s) stage.flash(s.fx, s.at);
-    else if ('swarm' in s) stage.swarm(s.swarm, s.to, s.ms / this.speed);
+    else if ('swarm' in s) stage.swarm(s.swarm, s.to, s.ms / this.speed, s.gold);
     else if ('sound' in s) play(s.sound);
     else if ('shake' in s) stage.shake(s.shake);
     else music(s.music);

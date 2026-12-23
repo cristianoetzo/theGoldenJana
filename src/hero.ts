@@ -1,4 +1,4 @@
-import { FOES, GEAR, GIFTS, HERO, ITEMS, SLOTS, type FoeKind, type GearId, type GiftId, type ItemId, type Slot } from './tuning';
+import { FOES, GEAR, GIFTS, HERO, ITEMS, MEMORIES, SLOTS, type FoeKind, type MemoryId, type SongId, type GearId, type GiftId, type ItemId, type Slot } from './tuning';
 
 /** Quanto vale Atzara adesso: livello, doni ed equipaggiamento insieme. */
 export interface Stats { hp: number; thread: number; power: number; sword: number; armor: number; bp: number }
@@ -6,7 +6,7 @@ export type Bag = Record<ItemId, number>;
 export interface Loot { items: ItemId[]; gear: GearId[] }
 
 /** Quello che di Atzara va ricordato. */
-export interface HeroData { level: number; xp: number; pending: number; gifts: Record<GiftId, number>; bag: Bag; owned: GearId[]; worn: Partial<Record<Slot, GearId>> }
+export interface HeroData { level: number; xp: number; pending: number; gifts: Record<GiftId, number>; bag: Bag; owned: GearId[]; worn: Partial<Record<Slot, GearId>>; memories: MemoryId[]; songs: SongId[] }
 
 /** Atzara tra uno scontro e l'altro: cresce, raccoglie e indossa. */
 export class Hero implements HeroData {
@@ -19,10 +19,12 @@ export class Hero implements HeroData {
   readonly bag: Bag = { pane: 1, mirto: 0 };
   readonly owned: GearId[] = [];
   readonly worn: Partial<Record<Slot, GearId>> = {};
+  memories: MemoryId[] = (Object.keys(MEMORIES) as MemoryId[]).filter((m) => MEMORIES[m].first);
+  songs: SongId[] = [];
 
   static from(data: HeroData): Hero {
     const h = new Hero();
-    Object.assign(h, { level: data.level, xp: data.xp, pending: data.pending });
+    Object.assign(h, { level: data.level, xp: data.xp, pending: data.pending, memories: [...data.memories], songs: [...data.songs] });
     Object.assign(h.gifts, data.gifts); Object.assign(h.bag, data.bag); Object.assign(h.worn, data.worn);
     h.owned.push(...data.owned);
     return h;
@@ -37,10 +39,8 @@ export class Hero implements HeroData {
       thread: HERO.thread + up * HERO.growth.thread + this.gifts.filo * GIFTS.filo.amount,
       power: 1 + up * HERO.growth.power + this.gifts.forza * GIFTS.forza.amount, sword: 1, armor: 0, bp: 0,
     };
-    for (const slot of SLOTS) {
-      const worn = this.worn[slot];
-      if (worn) for (const [k, v] of Object.entries(GEAR[worn].gives) as [keyof Stats, number][]) s[k] += v;
-    }
+    for (const { gives } of [...SLOTS.flatMap((slot) => { const worn = this.worn[slot]; return worn ? [GEAR[worn]] : []; }), ...this.memories.map((m) => MEMORIES[m])])
+      for (const [k, v] of Object.entries(gives) as [keyof Stats, number][]) s[k] += v;
     return s;
   }
 
@@ -62,6 +62,10 @@ export class Hero implements HeroData {
       this.worn[GEAR[id].slot] ??= id;
     }
   }
+
+  remember(id: MemoryId): void { if (!this.memories.includes(id)) this.memories.push(id); }
+  forget(id: MemoryId): void { this.memories = this.memories.filter((m) => m !== id); }
+  learn(id: SongId): void { if (!this.songs.includes(id)) this.songs.push(id); }
 
   /** Indossa un pezzo, o lo toglie se è già addosso. */
   wear(id: GearId): void {

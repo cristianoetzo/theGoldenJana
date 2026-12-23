@@ -1,5 +1,5 @@
 import type { HeroData } from './hero';
-import { FOES, GEAR, GIFTS, ITEMS, PLACES, ROOM, SKILLS, SLOTS, type Element, type FoeKind, type GearId, type Point } from './tuning';
+import { FOES, GEAR, GIFTS, ITEMS, MEMORIES, PLACES, ROOM, SKILLS, SLOTS, SONGS, type Element, type FoeKind, type GearId, type Point } from './tuning';
 
 /** Una partita ferma tra uno scontro e l'altro. */
 export interface Save {
@@ -15,7 +15,7 @@ export interface Save {
   seconds: number;
 }
 
-const KEY = 'golden-jana', VERSION = 1;
+const KEY = 'golden-jana', VERSION = 2;
 
 /** Il browser può negare la memoria: in quel caso si gioca lo stesso, senza salvare. */
 export function store(save: Save | null): boolean {
@@ -35,10 +35,10 @@ export function parse(text: string | null): Save | null {
     const place = PLACES[s?.place], known = (map: object, k: unknown) => typeof k === 'string' && Object.hasOwn(map, k);
     const good = s?.version === VERSION && place
       && Number.isFinite(s.player.x) && Number.isFinite(s.player.y) && s.player.x >= 0 && s.player.x <= ROOM.width && s.player.y >= 0 && s.player.y <= ROOM.depth
-      && s.bands.every((i: unknown) => count(i) && i < place.encounters.length) && (s.bands.length > 0 || place.exit)
+      && s.bands.every((i: unknown) => count(i) && i < place.encounters.length)
       && typeof s.opened === 'boolean' && count(s.hp) && s.hp > 0 && count(s.thread) && Number.isFinite(s.seconds)
       && count(h.level) && h.level > 0 && count(h.xp) && count(h.pending) && counts(h.gifts, Object.keys(GIFTS)) && counts(h.bag, Object.keys(ITEMS))
-      && h.owned.every((g: unknown) => known(GEAR, g))
+      && h.owned.every((g: unknown) => known(GEAR, g)) && h.memories.every((m: unknown) => known(MEMORIES, m)) && h.songs.every((m: unknown) => known(SONGS, m))
       && SLOTS.every((slot) => h.worn[slot] === undefined || (h.owned.includes(h.worn[slot]) && GEAR[h.worn[slot] as GearId].slot === slot))
       && s.known.every(([kind, list]: [unknown, unknown[]]) => known(FOES, kind) && list.every((e) => known(SKILLS, e)));
     return good ? s as Save : null;

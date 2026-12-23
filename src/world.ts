@@ -107,7 +107,9 @@ export class World {
       this.on.chest(loot);
       return;
     }
-    if (this.open && exit && distance(p, exit) < WALK.exit) this.enter(PLACES[PLACES.indexOf(this.place) + 1]);
+    if (!this.open || distance(p, exit) >= WALK.exit) return;
+    const next = PLACES[PLACES.indexOf(this.place) + 1];
+    if (next) this.enter(next); else { this.moving = false; this.on.finish(); }
   }
 
   private roam(b: Band, dt: number): void {
@@ -119,7 +121,7 @@ export class World {
     b.vx = d > 1 ? (goal.x - b.x) / d * speed : 0;
     b.vy = d > 1 ? (goal.y - b.y) / d * speed : 0;
     if (d > 1) b.aim = Math.atan2(b.vy, b.vx);
-    move(b, dt, b.foes[0] === 'fly' ? [] : this.solids, ROOM);
+    move(b, dt, b.foes[0] === 'ombra' ? [] : this.solids, ROOM);
   }
 
   /** Dopo una vittoria: il gruppo sparisce, Atzara riprende fiato e, se era l'ultimo, si apre il varco. */
@@ -129,8 +131,8 @@ export class World {
     this.settle();
     this.bands = this.bands.filter((b) => b !== band);
     if (this.bands.length) { if (this.seen[0].last) this.on.rise(); return; }
-    if (!this.place.exit) this.on.finish();
-    else { this.open = true; this.on.open(); }
+    this.open = true;
+    this.on.open();
   }
 
   /** Dopo una sconfitta: si riparte dall'ingresso con le forze intere, i nemici battuti restano battuti. */

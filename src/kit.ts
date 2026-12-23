@@ -62,6 +62,7 @@ export const tex = {
   oak: once(() => pixelTexture(paint.corkOak(2))),
   olive: once(() => [3, 19].map((s) => pixelTexture(paint.olive(s)))),
   cactus: once(() => [2, 9].map((s) => pixelTexture(paint.cactus(s)))),
+  holm: once(() => [1, 8, 15].map((s) => pixelTexture(paint.holmOak(s)))),
   cypress: once(() => pixelTexture(paint.cypress())),
   vine: once(() => [1, 2, 3, 4].map((s) => pixelTexture(paint.vine(s, s > 2)))),
   geranium: once(() => [1, 2].map((s) => pixelTexture(paint.geranium(s)))),
@@ -235,8 +236,8 @@ export class Kit {
   }
 
   /** Ogni luogo ne ha lo stesso numero, così il passaggio non ricompila gli shader. */
-  lamp(x: number, y: number, z: number): void {
-    const l = new THREE.PointLight('#ffb45a', 750, 66, 1.8);
+  lamp(x: number, y: number, z: number, color = '#ffb45a'): void {
+    const l = new THREE.PointLight(color, 750, 66, 1.8);
     l.position.set(x, y, z);
     this.group.add(l);
   }

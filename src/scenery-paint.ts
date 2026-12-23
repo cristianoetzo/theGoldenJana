@@ -1,5 +1,5 @@
 import { Painter, random, type Pt } from './painter';
-import { FOUNTAIN, LOOM, ROOM, VINES } from './tuning';
+import { DOMUS, FOUNTAIN, ROOM, STELE, VINES } from './tuning';
 
 /** Texture di paesaggio, dipinte a pixel. */
 type Rnd = ReturnType<typeof random>;
@@ -345,7 +345,7 @@ export function nuragheGround(): HTMLCanvasElement {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const dx = (x - gx(144)) / 2, dy = (y - gy(66)) / 2, a = Math.atan2(dy, dx);
     const yard = Math.hypot(dx, dy * 1.25) - 88 - Math.sin(a * 5) * 7 - Math.sin(a * 9 + 1) * 4;
-    const path = Math.abs(dx + Math.sin(y / 31) * 6) - 15, home = Math.hypot((x - gx(LOOM.x + 6)) / 2, (y - gy(LOOM.y)) / 2) - 40;
+    const path = Math.abs(dx + Math.sin(y / 31) * 6) - 15, home = Math.hypot((x - gx(DOMUS.x + 4)) / 2, (y - gy(DOMUS.y + 8)) / 2) - 40;
     const off = Math.min(yard, y > gy(100) ? path : 99, home) + r.between(-4, 4);
     if (off < 0) p.px(r.pick(off < -9 ? ['#a08a68', '#ab9672', '#937d5d', '#b5a07c'] : ['#8a7752', '#7d7048', '#937d5d']), [x, y]);
   }
@@ -362,11 +362,35 @@ export function moon(): HTMLCanvasElement {
   return p.toCanvas();
 }
 
-/** Il panno sul telaio: ordito e trama d'oro con una fila di pavoncelle. */
-export function goldCloth(gold: boolean): HTMLCanvasElement {
-  const p = new Painter(30, 34);
-  for (let x = 0; x < 30; x++) for (let y = 0; y < 34; y++) p.px(gold ? ((x + y) % 2 ? '#ffd86a' : '#ffb52e') : x % 3 ? '#3a3038' : '#6b6068', [x, y]);
-  if (gold) for (const x of [3, 12, 21]) { p.poly('#c9261a', [[x, 14], [x + 4, 14], [x + 6, 10], [x + 7, 14], [x + 5, 18], [x + 1, 18]]).px('#fff6d0', [x + 6, 11]); p.line('#c9261a', [x + 2, 18], [x + 2, 21]); }
-  for (const y of [5, 26]) for (let x = 0; x < 30; x++) p.px(gold ? (x % 4 < 2 ? '#c9261a' : '#fff6d0') : '#2a2228', [x, y]);
+/** Il bosco: foglie morte, radici, un sentiero appena visibile fino alla stele. */
+export function woodGround(): HTMLCanvasElement {
+  const { w: W, h: H } = GROUND, p = new Painter(W, H), r = random(71);
+  p.rect('#36452f', 0, 0, W, H);
+  speckle(p, r, ['#2c3a2a', '#435639', '#4f4a30', '#3a3324', '#5b5a38'], W * H / 4, 0, 0, W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const dx = (x - gx(144)) / 2, dy = (y - gy(74)) / 2, a = Math.atan2(dy, dx), glade = Math.hypot(dx, dy * 1.3) - 74 - Math.sin(a * 6) * 6;
+    const off = Math.min(glade, Math.abs(dx + Math.sin(y / 27) * 8) - 13) + r.between(-5, 5);
+    if (off < 0) p.px(r.pick(off < -10 ? ['#6b5f45', '#76694c', '#5f5540', '#5c6442'] : ['#544d36', '#4b4a32', '#46502f']), [x, y]);
+  }
+  for (let i = 0; i < 2600; i++) { const x = r.between(0, W), y = r.between(0, H); p.px(r.pick(['#8a6a34', '#a3823f', '#6f4a2a', '#7d8a48']), [x, y], [x + 1, y], [x + 1, y + 1]); } // foglie
+  for (let ring = 0; ring < 3; ring++) for (let a = 0; a < 6.28; a += 0.03) p.px('#9fb8a4', [gx(STELE.x) + Math.cos(a) * (60 + ring * 22), gy(STELE.y + 8) + Math.sin(a) * (30 + ring * 11)]);
+  return p.toCanvas();
+}
+
+/** Leccio: tronco alto e chioma scura che si chiude in alto. */
+export function holmOak(seed: number): HTMLCanvasElement {
+  const p = new Painter(150, 230), r = random(seed), lean = r.between(-8, 8);
+  p.poly('#4a4038', [[62, 229], [68, 150], [70 + lean, 80], [82 + lean, 80], [86, 150], [96, 229]]).poly('#4a4038', [[70 + lean, 110], [40, 74], [45, 70], [78 + lean, 98]]).poly('#4a4038', [[78 + lean, 112], [112, 76], [108, 70], [74 + lean, 98]]);
+  for (let i = 0; i < 700; i++) { const y = r.between(84, 228), x = 76 + lean * (1 - (y - 80) / 150) + r.between(-9, 11); p.px(r.pick(['#6a5d50', '#332b26', '#7c7060', '#5b6b48']), [x, y], [x, y + 1], [x + 0.4, y + 2]); }
+  const tones = ['#16241d', '#20342a', '#2d4736', '#3d5d42', '#557a50', '#7a9c62'];
+  for (const [x, y, rx, ry, n] of [[75, 74, 62, 30, 3200], [36, 62, 34, 26, 1700], [114, 60, 34, 27, 1700], [75, 34, 52, 30, 3000]]) foliage(p, r, x, y, rx, ry, tones, n, 2);
+  return p.toCanvas();
+}
+
+/** La stele: una spirale circondata da sette stelle, come sul pendente. */
+export function spiral(): HTMLCanvasElement {
+  const p = new Painter(40, 52);
+  for (let t = 0; t < 15.6; t += 0.05) { const d = 1 + t * 0.72; p.px('#dffcf2', [20 + Math.cos(t) * d, 27 + Math.sin(t) * d]); }
+  for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 - Math.PI / 2, x = 20 + Math.cos(a) * 17, y = 27 + Math.sin(a) * 20; p.px('#dffcf2', [x, y], [x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]); }
   return p.toCanvas();
 }
