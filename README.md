@@ -12,7 +12,6 @@ GDR arcade in pixel art per browser, ambientato in Sardegna. Atzara, una jana de
 | Frustata: colpisce e ricarica il filo | J | X |
 | Lancio: lega un nemico o aggancia una pietra | K | A |
 | Schivata | L | B |
-| Inquadratura: frontale o isometrica | V | Y |
 | Pausa | Esc | Start |
 | Audio | M | |
 
@@ -34,4 +33,5 @@ I numeri che cambiano la sensazione del gioco (velocità, portata, tempi, ondate
 - `src/sim.ts`: le regole del combattimento, senza grafica.
 - `src/stage.ts`: disegna la simulazione con three.js (luci, ombre, sfocatura, telecamera).
 - `src/scenery.ts` e `src/scenery-paint.ts`: il paesaggio e le sue texture.
-- `src/sprites.ts`: Atzara e i nemici, dipinti a pixel dal codice.
+- `src/figures.ts`: Atzara e i nemici, modellati a tutto tondo dal codice.
+- `src/bake.ts`: fotografa i modelli in otto direzioni e li riduce a pixel art.
