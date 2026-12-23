@@ -76,6 +76,16 @@ function threads(k: Kit, list: [V, V, number?][], color = '#fff6d8', parent?: TH
   return lines;
 }
 
+/** Gli stessi fili, ma grossi come cordicelle: quelli che si devono vedere da lontano. */
+function strings(k: Kit, list: [V, V, number][], radius: number, parent?: THREE.Object3D): THREE.MeshBasicMaterial {
+  const look = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffffff').multiplyScalar(1.7), fog: false, transparent: true });
+  for (const [a, b, sag] of list) {
+    const curve = new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => { const t = i / 8; return new THREE.Vector3(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * sag, a[2] + (b[2] - a[2]) * t); }));
+    (parent ?? k.group).add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, radius, 5), look));
+  }
+  return look;
+}
+
 /** Colline basse e azzurre: la costa dell'isola grande. */
 function coast(k: Kit, far: [number, number][], tones: string[][]): void {
   for (const [i, [back, y]] of far.entries()) {
@@ -104,7 +114,7 @@ export function buildPorto(): Scenery {
   blown.visible = false;
   const fleet: [number, number, string, string, number, number][] = [[-64, -34, '#2f6f94', '#c2583e', 1.05, 0.1], [58, -30, '#b8483a', '#3f7a94', 1.05, -0.14], [-120, -72, '#3f8a72', '#d9a23e', 1, 0.2], [-28, -98, '#d0a03a', '#c2583e', 0.95, -0.1], [92, -92, '#2f6f94', '#d9a23e', 1, 0.12], [168, -52, '#8a4a7a', '#c2583e', 1, -0.2], [30, -148, '#b8483a', '#3f7a94', 0.9, 0.1]];
   for (const [x, back, hull, band, size, yaw] of fleet) for (const full of [false, true]) { const b = boat(k, x, -1.4, edge + back, { paint: hull, band, size, yaw, parent: full ? blown : still }); b.limp.visible = !full; b.full.visible = full; }
-  threads(k, fleet.map(([x, back, , , size]) => [[x + 14 * size, 55 * size, edge + back], [ex + 60, 128, edge - 60], 10]), '#fff6d8', still);
+  strings(k, fleet.map(([x, back, , , size]) => [[x + 14 * size, 55 * size, edge + back], [ex + 58, 56, edge - 16], x > 100 ? 4 : 14]), 0.5, still);
 
   // ---- le case dei pescatori, a sinistra, e la torre spagnola ----
   k.house({ x0: -222, x1: -152, z: edge + 26, depth: 44, height: 40, rise: 15, seed: 51, openings: [{ kind: 'door', x: 44, y: 0, w: 12, h: 22 }, { kind: 'window', x: 14, y: 15, w: 10, h: 12 }] });
@@ -149,7 +159,7 @@ export function buildPorto(): Scenery {
 }
 
 export function buildSpiaggia(): Scenery {
-  const k = new Kit(127), { r } = k, { chest, exit } = place('spiaggia'), gx = worldX(exit.x);
+  const k = new Kit(127), { chest, exit } = place('spiaggia'), gx = worldX(exit.x);
   k.nearFrom = 26;
   // il mare gira attorno alla spiaggia, a sinistra e a destra della scogliera
   const wet = (x: number, y: number) => Math.min(x + 40 + Math.sin(y / 17) * 7, 328 - x + Math.sin(y / 21 + 1) * 8);
@@ -158,7 +168,7 @@ export function buildSpiaggia(): Scenery {
 
   // ---- la scogliera rosa e la bocca della grotta ----
   const GRANITE = ['#c89a86', '#b88a78', '#d4aa94', '#a87c6c', '#c2a090'];
-  k.box(mat.dark(), 60, 54, 2, gx, 0, edge - 34);
+  { const hole = k.add(new THREE.Mesh(new THREE.PlaneGeometry(64, 58), new THREE.MeshBasicMaterial({ color: '#1c1018' })), gx, 27, edge - 34); hole.castShadow = false; }
   k.cave(-150, edge - 14, 150, edge - 14, 118, 20, GRANITE, (x, y) => Math.abs(x - gx) < 27 - y * 0.24 && y < 46);
   k.cave(-176, edge - 6, -130, edge - 22, 62, 17, GRANITE); k.cave(130, edge - 22, 180, edge - 4, 62, 17, GRANITE);
   for (const s of [-1, 1]) for (const [y, size] of [[0, 12], [14, 11], [28, 11]]) k.rock(gx + s * (30 - y * 0.2), edge - 2, size, y, GRANITE);
@@ -169,18 +179,18 @@ export function buildSpiaggia(): Scenery {
   HULLS.forEach((h, i) => { const [hull, band, yaw, roll] = looks[i], low = i > 1; boat(k, worldX(h.x), -0.8, worldZ(h.y), { paint: hull, band, yaw, roll, size: low ? 0.86 : 1.12, mast: !low }); });
   boat(k, -SIDE - 74, -1.4, -30, { paint: '#d0a03a', band: '#c2583e', yaw: 0.2 }); boat(k, SIDE + 74, -1.4, -24, { paint: '#2f6f94', band: '#d9a23e', yaw: -0.2 }); boat(k, -SIDE - 122, -1.4, 26, { paint: '#b8483a', band: '#3f7a94', yaw: -0.1 }); boat(k, SIDE + 128, -1.4, 30, { paint: '#3f8a72', band: '#c2583e', yaw: 0.14 });
   const tops: V[] = [...HULLS.slice(0, 2).map((h, i): V => [worldX(h.x) + 15, 60, worldZ(h.y) + (i ? -4 : 4)]), [-SIDE - 60, 54, -30], [SIDE + 88, 54, -24], [-SIDE - 108, 54, 26], [SIDE + 142, 54, 30]];
-  const strung = threads(k, tops.flatMap((t, i): [V, V, number][] => [0, 1, 2].map((n) => [[t[0] - n * 6, t[1] - n * 7, t[2]], [gx - 14 + ((i * 3 + n) * 7) % 28, 14 + ((i + n) * 11) % 26, edge - 26], 9 + n * 5])));
+  const strung = strings(k, tops.flatMap((t, i): [V, V, number][] => [0, 1, 2].map((n) => [[t[0] - n * 6, t[1] - n * 7, t[2]], [gx - 14 + ((i * 3 + n) * 7) % 28, 14 + ((i + n) * 11) % 26, edge - 26], 9 + n * 5])), 0.3);
 
   for (const [x, z, s] of [[-60, -8, 4], [96, 0, 5], [-SIDE - 6, 34, 8], [SIDE + 8, -56, 9], [-SIDE - 4, -52, 8], [20, front + 30, 6], [-80, front + 32, 7]] as V[]) k.rock(x, z, s, 0, GRANITE);
   k.basket(-46, 10, 0.9); k.barrel(104, -20, 1); k.jar(-100, -18, 1);
   k.scatter(paint.tuft(1), 46, (x, z) => Math.abs(x) > 96 && Math.abs(x) < SIDE - 4 && z < 60);
   k.scatter(paint.flowers(9, '#f4e8ff', '#ffd06a'), 14, (x, z) => Math.abs(x) > 100 && Math.abs(x) < SIDE - 4 && z < 50);
   for (const [x, z] of [[-134, -70], [128, -64], [-122, 74], [134, 78]]) k.bush(x, 0, z, 0.62, 0.2);
-  k.haze('mist', [[-190, 20, -40, 260, 40], [190, 20, -40, 260, 40], [0, 16, edge - 10, 90, 34]], 0.4, '#fff0ea');
+  k.haze('mist', [[-190, 20, -40, 260, 40], [190, 20, -40, 260, 40]], 0.4, '#fff0ea');
   k.haze('beam', [[-90, 90, -80, 50, 210], [70, 90, -70, 44, 200]], 0.1);
-  k.lamp(gx, 22, edge + 6, '#ffe6a0'); k.lamp(-120, 24, -20, '#ffd0a0'); k.lamp(120, 24, -20, '#ffd0a0');
+  k.lamp(gx, 30, edge + 44, '#ffe6b0'); k.lamp(-120, 24, -20, '#ffd0a0'); k.lamp(120, 24, -20, '#ffd0a0');
   k.chest(worldX(chest.x), worldZ(chest.y));
-  return k.finish({ pitch: 0.42, aim: 23 }, (time) => { (strung.material as THREE.LineBasicMaterial).opacity = 0.62 + Math.sin(time * 1.4) * 0.22; });
+  return k.finish({ pitch: 0.42, aim: 23 }, (time) => { strung.opacity = 0.7 + Math.sin(time * 1.4) * 0.22; });
 }
 
 export function buildGrotta(): Scenery {
@@ -192,7 +202,7 @@ export function buildGrotta(): Scenery {
   k.cave(-210, edge - 16, 210, edge - 16, 118, 19, LIME, (x, y) => (Math.abs(x - ex) < 22 && y < 40) || (Math.abs(x - lx) < 30 && y > 58 && y < 104));
   for (const s of [-1, 1]) k.cave(s * (SIDE + 28), edge + 4, s * (SIDE + 58), front + 6, 84, 21, LIME);
   // l'apertura sul mare, in alto, dietro il telaio
-  const sky = k.add(new THREE.Mesh(new THREE.PlaneGeometry(74, 62), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffe9c0').multiplyScalar(1.25) })), lx, 82, edge - 52);
+  const sky = k.add(new THREE.Mesh(new THREE.PlaneGeometry(74, 62), new THREE.MeshBasicMaterial({ color: new THREE.Color('#e8b488').multiplyScalar(0.72) })), lx, 82, edge - 52);
   sky.castShadow = false;
   for (let i = 0; i < 26; i++) { // stalattiti, e qualche stalagmite ai lati
     const x = r.between(-176, 176), h = r.between(16, 46), far = edge + r.between(2, 18);

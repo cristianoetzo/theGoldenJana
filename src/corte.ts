@@ -107,6 +107,11 @@ export function buildCorte(): Scenery {
   pitch.position.set(fx, 9.9, fz);
   k.group.add(pitch);
   k.props.nera = pitch;
+  // il villaggio come appare nella visione di Sa Filonzana: travi bruciate e pietre cadute
+  const ruin = k.props.rovina = k.add(new THREE.Group(), 0, 0, 0), burnt = new THREE.MeshLambertMaterial({ map: mat.wood().map, color: '#4a3a3c' });
+  for (const [x, z, long, lean, yaw] of [[-104, -62, 62, 0.5, 0.3], [-86, -58, 54, -0.7, -0.2], [-128, -30, 48, 0.24, 0.9], [92, -62, 66, -0.46, -0.3], [112, -58, 50, 0.8, 0.2], [58, 16, 44, 0.08, 0.6], [-52, 34, 40, 0.06, -0.5], [128, 6, 46, 0.3, -0.9]]) { const b = k.box(burnt, long, 5, 5, x, 3 + Math.abs(Math.sin(lean)) * long / 2, z, ruin); b.rotation.set(0, yaw, lean); }
+  for (const [x, z, s] of [[-96, -52, 13], [-112, -46, 9], [-78, -48, 8], [102, -50, 14], [86, -46, 9], [122, -44, 8], [48, 26, 7], [-60, 42, 6], [70, 8, 5], [-34, -40, 6], [30, -44, 7]]) k.rock(x, z, s, 0, ['#8a8078', '#746a66', '#9a8e84'], ruin);
+  ruin.visible = false;
   jets.visible = false;
   const flow = (time: number) => {
     for (let i = 0; i < jets.count; i++) {

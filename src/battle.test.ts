@@ -176,3 +176,32 @@ describe('Luce Gentile e S\'Abba Muda', () => {
     expect(fed('difesa')).toBeGreaterThan(0);
   });
 });
+
+describe('Filo del Destino', () => {
+  const fight = (foes: FoeKind[], random = () => 0.5) => { const b = new Battle(foes, { hp: 300, thread: 90, stats: { ...new Hero().stats, hp: 400, thread: 90 }, bag: { pane: 0, mirto: 0 }, songs: ['liberta'] }, random, new Map(), undefined, 1); b.begin(); return b; };
+
+  it('mostra la mossa di ogni nemico, e quella mossa arriva davvero', () => {
+    for (const roll of [0.1, 0.5]) { // sotto tangles la pupia annoda, sopra colpisce
+      const b = fight(['pupia'], () => roll), before = b.act('destino', 0, 0), [plans] = find(before, 'fate').map((e) => e.plans);
+      const events = [...before, ...b.act('difesa', 0, 0)];
+      expect(plans).toEqual([roll < 0.25 ? 'nodo' : 'colpo']);
+      expect(find(events, 'tangle').length > 0).toBe(roll < 0.25);
+    }
+  });
+  it('il primo colpo va a vuoto, i successivi no', () => {
+    const b = fight(['cavuru']), { hp } = b, events = [...b.act('destino', 0, 0)];
+    while (!find(events, 'dodge').length) events.push(...b.act('difesa', 0, 0));
+    expect(b.hp).toBe(hp);
+    for (let i = 0; i < 3; i++) events.push(...b.act('difesa', 0, 0));
+    expect(find(events, 'dodge')).toHaveLength(1);
+    expect(b.hp).toBeLessThan(hp);
+  });
+  it('dopo tre giri i nemici tornano imprevedibili', () => {
+    const b = fight(['cavuru']), events = [...b.act('destino', 0, 0)];
+    for (let i = 0; i < 4; i++) events.push(...b.act('difesa', 0, 0));
+    expect(find(events, 'fate').at(-1)).toEqual({ type: 'fate', left: 0, plans: [null] });
+  });
+  it('senza il Canto della Libertà non si può usare', () => {
+    expect(start('ombra').b.knows('destino')).toBe(false);
+  });
+});

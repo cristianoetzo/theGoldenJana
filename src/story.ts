@@ -2,7 +2,7 @@ import type { SoundName } from './sfx';
 import { DOMUS, FOUNTAIN, PLACES, STELE, type Element, type FoeKind, type FriendId, type MemoryId, type Mood, type Place, type Point, type SongId } from './tuning';
 
 /** Chi compare nelle scene oltre ad Atzara: persone della storia e i nemici che parlano. */
-export type Extra = 'elene' | 'padre' | 'gavinu' | 'jana' | 'madre' | 'efis' | 'luxia' | 'gorru' | 'bastianu' | 'mascherato' | 'mascherata' | 'liberato' | 'grazia' | 'rosa' | 'antoni' | Extract<FoeKind, 'erchitu' | 'mangiadora' | 'mere' | 'suta' | 'mamuthone' | 'issohadore' | 'guvernadore' | 'caratza' | 'maimone' | 'abba' | 'pana'>;
+export type Extra = 'elene' | 'padre' | 'gavinu' | 'jana' | 'madre' | 'efis' | 'luxia' | 'gorru' | 'bastianu' | 'mascherato' | 'mascherata' | 'liberato' | 'grazia' | 'rosa' | 'antoni' | 'mariedda' | 'barore' | Extract<FoeKind, 'erchitu' | 'mangiadora' | 'mere' | 'suta' | 'mamuthone' | 'issohadore' | 'guvernadore' | 'caratza' | 'maimone' | 'abba' | 'pana' | 'pupia' | 'filonzana' | 'telargiu'>;
 export type Actor = Extra | 'atzara';
 /** Una voce senza volto. */
 export const FACELESS = 'voce';
@@ -46,7 +46,7 @@ export type Step =
   | { join: FriendId }
   | { sound: SoundName }
   | { shake: number }
-  | { music: 'notte' | 'casa' | 'canto' | 'miniera' | 'gorru' | 'festa' | 'canzone' | 'laghetto' | null };
+  | { music: 'notte' | 'casa' | 'canto' | 'miniera' | 'gorru' | 'festa' | 'canzone' | 'laghetto' | 'isola' | null };
 
 export type Scene = Step[];
 export type Moment = 'arrive' | 'echo' | 'rise' | 'rise2' | 'clear' | 'end';
@@ -55,11 +55,12 @@ export const VOICES: Record<Voice, string> = {
   atzara: 'Atzara', elene: 'Nonna Elene', padre: 'Il padre', gavinu: 'Tziu Gavinu', jana: 'La Jana dei ricordi', madre: 'Una voce di donna', erchitu: 'Su Erchitu', mangiadora: 'Sa Mangiadora de Memorias', voce: 'Una voce di bambina',
   efis: 'Efis', luxia: 'Luxia', gorru: 'Gorru', mere: 'Su Mere', suta: 'Sa Cosa de Suta',
   rosa: 'Tzia Rosa', antoni: 'Antoni', maimone: 'Su Maimone', abba: 'S\'Abba Muda', pana: 'Una lavandaia',
+  mariedda: 'Mariedda', barore: 'Tziu Barore', pupia: 'Una pupia', filonzana: 'Sa Filonzana', telargiu: 'Su Telargiu',
   bastianu: 'Bastianu', grazia: 'Grazia', mascherato: 'Un uomo mascherato', mascherata: 'Una donna mascherata', liberato: 'Un uomo senza maschera', mamuthone: 'Un Mamuthone', issohadore: 'Un Issohadore', guvernadore: 'Su Guvernadore', caratza: 'Sa Caratza',
 };
 
 const shot = (x: number, y: number, high: number, far: number, pitch: number, ms?: number): Step => ({ shot: { at: { x, y }, high, far, pitch }, ms });
-const [villaggio, vigna, nuraghe, bosco, campo, galleria, sala, piazza, vicoli, santuario, filari, laghetto, pozzo] = PLACES;
+const [villaggio, vigna, nuraghe, bosco, campo, galleria, sala, piazza, vicoli, santuario, filari, laghetto, pozzo, porto, spiaggia, grotta] = PLACES;
 const hearth = { x: 206, y: 118 }, ring = nuraghe.encounters.at(-1)!, den = bosco.encounters.at(-1)!;
 const STRANGER = 'Un viandante';
 
@@ -930,6 +931,216 @@ const POOL_END: Scene = [
   { fade: 'nero', ms: 1200 }, { music: null },
 ];
 
+// ---- Capitolo V: l'isola senza vento ----
+
+const CHILD = 'Una bambina', FISHER = 'Un vecchio pescatore', FAR = 'Una voce lontana';
+const PORT_ARRIVE: Scene = [
+  { fade: 'nero', ms: 0 }, { prop: 'ferme', on: true }, { prop: 'gonfie', on: false }, { prop: 'aquilone', on: false }, { foes: false }, { music: null },
+  { enter: 'atzara', at: { x: 144, y: 58 }, look: { x: 144, y: 0 } }, { enter: 'bastianu', at: { x: 122, y: 62 }, look: { x: 144, y: 0 } },
+  { enter: 'mariedda', at: { x: 196, y: 92 }, look: { x: 150, y: 80 } }, { enter: 'barore', at: { x: 226, y: 98 }, look: { x: 160, y: 80 } },
+  shot(144, -50, 46, 430, 0.12, 0), { fade: 'scena', ms: 1600 }, { music: 'isola' }, shot(146, 20, 30, 330, 0.2, 6500), { wait: 2200 },
+  { title: 'L\'isola senza vento', sub: 'Capitolo V · Il Canto della Libertà' },
+  { narr: 'Il nipote di Tzia Rosa li portò in barca fino all\'isola. Vicino al porto il vento sparì all\'improvviso, e dovettero remare per tre ore.' },
+  shot(166, 72, 18, 225, 0.32, 2400), { walk: 'atzara', to: { x: 148, y: 88 }, ms: 1400, along: true }, { walk: 'bastianu', to: { x: 122, y: 94 }, ms: 1500 }, { look: 'atzara', at: { x: 196, y: 92 } }, { look: 'bastianu', at: { x: 196, y: 92 } },
+  { say: 'bastianu', text: 'Non salirò mai più su una barca. Mai più in tutta la mia vita.' },
+  { say: 'mariedda', as: CHILD, text: 'Allora resterai qui per sempre. Da quest\'isola le barche non partono più.' },
+  { say: 'atzara', text: 'Perché non partono più?' },
+  { say: 'barore', as: FISHER, text: 'Perché manca il vento, da un mese. Abbiamo provato a remare, ma la corrente ci riporta sempre qui. Io sono Barore, e questa è mia nipote Mariedda.' },
+  { say: 'mariedda', text: 'Anche il mio aquilone non vola più. Io corro, corro, e lui cade.' }, { wait: 500 },
+  { look: 'atzara', at: { x: 230, y: -20 } }, { look: 'bastianu', at: { x: 230, y: -20 } }, shot(196, 6, 52, 300, 0.12, 2600), { wait: 1600 },
+  { say: 'atzara', text: 'Che cosa sono quei fili bianchi attaccati alle barche?' },
+  { say: 'barore', text: 'Sono i fili di Sa Filonzana, una vecchia che vive in una grotta dall\'altra parte dell\'isola. Lei fila la vita delle persone: ogni filo è una vita. Quando lo taglia, quella persona muore.' }, { sound: 'heart' }, { wait: 700 },
+  shot(170, 78, 18, 215, 0.32, 1800), { look: 'atzara', at: { x: 226, y: 98 } }, { look: 'bastianu', at: { x: 226, y: 98 } },
+  { say: 'bastianu', text: 'È una storia per spaventare i bambini, vero?' },
+  { say: 'barore', text: 'Lo pensavo anch\'io. Poi sono arrivate le pupias, le sue bambole di filo. Se qualcuno prova a partire, loro lo riportano indietro.' },
+  { sound: 'swarm' }, { shake: 2 }, { look: 'mariedda', at: { x: 40, y: 100 } }, { say: 'mariedda', text: 'Eccole! Stanno arrivando!' },
+  { leave: 'mariedda' }, { leave: 'barore' }, { foes: true }, { sound: 'warn' }, shot(144, 96, 22, 260, 0.3, 1400),
+  { walk: 'atzara', to: porto.start, ms: 1000, along: true }, { walk: 'bastianu', to: { x: porto.start.x - 16, y: porto.start.y + 6 }, ms: 1000 }, { look: 'atzara', at: { x: 144, y: 0 } },
+];
+
+const PORT_CLEAR: Scene = [
+  { fade: 'nero', ms: 350 },
+  { enter: 'atzara', at: { x: 134, y: 98 }, look: { x: 190, y: 92 } }, { enter: 'bastianu', at: { x: 110, y: 104 }, look: { x: 190, y: 92 } }, { enter: 'mariedda', at: { x: 180, y: 92 }, look: { x: 134, y: 98 } }, { enter: 'barore', at: { x: 208, y: 96 }, look: { x: 134, y: 98 } },
+  shot(158, 82, 19, 225, 0.32, 0), { music: 'isola' }, { fade: 'scena', ms: 500 }, { wait: 500 },
+  { say: 'bastianu', text: 'Dentro non c\'era nessuno. Erano fatte solo di filo.' },
+  { say: 'atzara', text: 'Tziu Barore, perché Sa Filonzana ha fermato il vento?' },
+  { say: 'barore', text: 'Non lo sa nessuno. Prima non faceva male a nessuno. Noi le portavamo la lana, e lei ci diceva che tempo avrebbe fatto in mare.' },
+  { say: 'atzara', text: 'Allora vado a chiederglielo. Dov\'è la sua grotta?' },
+  { say: 'barore', text: 'Oltre la torre c\'è la spiaggia delle vele. La grotta è lì, in mezzo agli scogli. Ma se ti dice quando morirai, tu non ascoltarla.' }, { wait: 500 },
+  { look: 'mariedda', at: { x: 134, y: 98 } }, { say: 'mariedda', text: 'Se torna il vento, mi aiuti a far volare l\'aquilone?' },
+  { say: 'atzara', text: 'Te lo prometto. Tu tienilo pronto.' },
+  { look: 'atzara', at: { x: 270, y: 10 } }, { look: 'bastianu', at: { x: 270, y: 10 } }, shot(220, 30, 30, 300, 0.22, 2400), { wait: 1200 },
+];
+
+const SHORE_ARRIVE: Scene = [
+  { fade: 'nero', ms: 0 }, { foes: false }, { music: null },
+  { enter: 'atzara', at: { x: 144, y: 192 } }, { enter: 'bastianu', at: { x: 122, y: 198 } },
+  shot(144, -10, 52, 400, 0.14, 0), { fade: 'scena', ms: 1500 }, { music: 'isola' }, shot(144, 50, 30, 330, 0.24, 6000), { wait: 1800 },
+  { narr: 'Sulla spiaggia c\'erano decine di barche ferme. Dagli alberi partivano lunghi fili bianchi, che entravano tutti nella stessa grotta.' },
+  { walk: 'atzara', to: { x: 146, y: 126 }, ms: 1900, along: true }, { walk: 'bastianu', to: { x: 120, y: 132 }, ms: 2000 }, shot(136, 104, 20, 235, 0.3, 1600),
+  { say: 'bastianu', text: 'Non sono rotte. Sono solo ferme, come se dormissero.' },
+  { look: 'atzara', at: { x: 120, y: 132 } }, { say: 'atzara', text: 'Bastianu, non muoverti. Hai un filo attaccato alla giacca.' },
+  { look: 'bastianu', at: { x: 146, y: 126 } }, { say: 'bastianu', text: 'Toglilo! Toglilo subito!' }, { sound: 'pick' }, { fx: 'filo', at: { x: 120, y: 130 } }, { wait: 800 },
+  { sound: 'swarm' }, { look: 'atzara', at: { x: 144, y: 0 } }, { look: 'bastianu', at: { x: 144, y: 0 } }, shot(144, 10, 26, 250, 0.22, 2400), { wait: 900 },
+  { say: 'voce', as: FAR, text: 'Benvenuta, Atzara. Sapevo che saresti arrivata oggi. So anche che tornerai indietro.' },
+  { say: 'atzara', text: 'Allora si sbaglia. Io non torno indietro.' },
+  { foes: true }, { sound: 'warn' }, shot(142, 110, 22, 260, 0.3, 1400), { walk: 'atzara', to: spiaggia.start, ms: 900, along: true }, { walk: 'bastianu', to: { x: spiaggia.start.x - 16, y: spiaggia.start.y + 6 }, ms: 900 }, { look: 'atzara', at: { x: 144, y: 0 } },
+];
+
+const SHORE_ECHO: Scene = [
+  { fade: 'nero', ms: 350 }, { foes: false },
+  { enter: 'atzara', at: { x: 192, y: 92 }, look: { x: 250, y: 72 } }, { enter: 'bastianu', at: { x: 170, y: 100 }, look: { x: 250, y: 72 } },
+  shot(220, 74, 20, 225, 0.3, 0), { music: null }, { fade: 'scena', ms: 500 },
+  { sound: 'song' }, { swarm: { x: 192, y: 90 }, to: spiaggia.echo!, ms: 1500, gold: true }, { wait: 1200 },
+  { glow: { x: 246, y: 72 } }, { enter: 'madre', at: { x: 232, y: 78 }, look: { x: 268, y: 72 }, as: { ghost: true } }, { enter: 'filonzana', at: { x: 262, y: 70 }, look: { x: 232, y: 78 }, as: { ghost: true } }, { wait: 900 },
+  { narr: 'Eco del Passato. Atzara vide sua madre sulla spiaggia, pochi mesi prima della sua nascita. Parlava con una vecchia che filava.' },
+  { say: 'madre', as: MOTHER, text: 'Tu vedi il destino di tutti. Dimmi solo questo: mia figlia sarà felice?' },
+  { say: 'filonzana', text: 'Non lo so. Vedo il filo di ogni persona, dall\'inizio alla fine. Ma il filo di tua figlia cambia sempre direzione, e non riesco a leggerlo.' }, { wait: 600 },
+  { say: 'madre', as: MOTHER, text: 'Allora sarà lei a decidere la sua vita. È la notizia più bella che potevi darmi.' },
+  { say: 'filonzana', text: 'A me invece fa paura.' }, { sound: 'wind' }, { wait: 700 },
+  { swarm: { x: 232, y: 74 }, to: { x: 192, y: 90 }, ms: 1800, gold: true }, { leave: 'madre' }, { leave: 'filonzana' }, { glow: null }, { wait: 1500 },
+  { say: 'bastianu', text: 'Hai sentito? Non riesce a vedere il tuo futuro. Allora prima mentiva: non sa se tornerai indietro.' },
+  { say: 'atzara', text: 'Mia madre era contenta di questo. Voleva che fossi io a scegliere.' },
+];
+
+const SHORE_CLEAR: Scene = [
+  { fade: 'nero', ms: 350 },
+  { enter: 'atzara', at: { x: 150, y: 74 }, look: { x: 144, y: 0 } }, { enter: 'bastianu', at: { x: 124, y: 82 }, look: { x: 144, y: 0 } },
+  shot(142, 50, 22, 250, 0.26, 0), { music: 'isola' }, { fade: 'scena', ms: 500 }, { wait: 600 },
+  { say: 'bastianu', text: 'Atzara, e se avesse ragione lei? Se fosse già tutto deciso?' },
+  { look: 'atzara', at: { x: 124, y: 82 } }, { say: 'atzara', text: 'Allora era già deciso anche che io venissi qui a fermarla.' }, { wait: 500 },
+  { look: 'bastianu', at: { x: 150, y: 74 } }, { say: 'bastianu', text: 'Bella risposta! Me la scrivo, così la metto in una canzone.' },
+  { look: 'atzara', at: { x: 144, y: 0 } }, { say: 'atzara', text: 'Entriamo. E attento a non toccare i fili: ognuno può essere la vita di qualcuno.' },
+];
+
+const LOOM_ARRIVE: Scene = [
+  { fade: 'nero', ms: 0 }, { prop: 'telaio', on: true }, { prop: 'rottame', on: false }, { prop: 'spenta', on: true }, { prop: 'canto', on: false }, { foes: false }, { music: null },
+  { enter: 'atzara', at: { x: 144, y: 192 } }, { enter: 'bastianu', at: { x: 122, y: 198 } },
+  shot(144, -30, 62, 330, 0.1, 0), { fade: 'scena', ms: 1500 }, { music: 'isola' }, shot(144, 30, 38, 330, 0.22, 6500), { wait: 2400 },
+  { narr: 'Nella grotta c\'erano migliaia di fili tesi, dal pavimento al soffitto. In fondo c\'era un telaio enorme, che si muoveva da solo.' },
+  { walk: 'atzara', to: { x: 146, y: 136 }, ms: 1700, along: true }, { walk: 'bastianu', to: { x: 120, y: 142 }, ms: 1800 }, shot(134, 110, 20, 240, 0.3, 1600),
+  { say: 'bastianu', text: 'Quanti fili! Ognuno è una persona?' },
+  { say: 'atzara', text: 'Sì. Guarda questi, vicini tra loro: sembrano una famiglia.' }, { wait: 500 },
+  { look: 'atzara', at: { x: 144, y: 0 } }, { look: 'bastianu', at: { x: 144, y: 0 } }, { sound: 'swarm' }, { wait: 500 },
+  { say: 'voce', as: FAR, text: 'Non toccate niente. Le mie pupias vi accompagneranno fuori.' },
+  { say: 'atzara', text: 'Prima dobbiamo parlare del vento.' },
+  { foes: true }, { sound: 'warn' }, shot(140, 110, 22, 260, 0.3, 1400), { walk: 'atzara', to: grotta.start, ms: 800, along: true }, { walk: 'bastianu', to: { x: grotta.start.x - 16, y: grotta.start.y + 6 }, ms: 800 }, { look: 'atzara', at: { x: 144, y: 0 } },
+];
+
+const LOOM_RISE: Scene = [
+  { fade: 'nero', ms: 350 }, { foes: false },
+  { enter: 'atzara', at: { x: 118, y: 102 }, look: { x: 170, y: 62 } }, { enter: 'bastianu', at: { x: 94, y: 110 }, look: { x: 170, y: 62 } }, { enter: 'filonzana', at: { x: 172, y: 62 }, look: { x: 144, y: 0 } },
+  shot(144, 44, 34, 320, 0.22, 0), { music: null }, { fade: 'scena', ms: 600 }, { wait: 900 }, { look: 'filonzana', at: { x: 118, y: 102 } }, { sound: 'bells' }, { wait: 700 },
+  { title: 'Sa Filonzana', sub: 'La vecchia che fila il destino' }, { music: 'gorru' }, shot(144, 74, 24, 250, 0.26, 1600),
+  { say: 'atzara', text: 'Sull\'isola le persone sono prigioniere. Perché ha fermato il vento?' },
+  { say: 'filonzana', text: 'Per salvarle. Un mese fa ho guardato il futuro, e ogni filo finiva nello stesso punto: nell\'Ombra. Se niente si muove, il futuro non arriva.' },
+  { say: 'atzara', text: 'Ma così nessuno vive davvero.' },
+  { say: 'filonzana', text: 'Tu non capisci, perché non hai visto. Adesso ti faccio vedere tre cose che succederanno.' }, { sound: 'song' }, { fx: 'filo', at: { x: 118, y: 100 } }, { wait: 900 },
+  // prima visione: il villaggio
+  { fade: 'nero', ms: 700 }, { leave: 'atzara' }, { leave: 'bastianu' }, { leave: 'filonzana' }, { music: null },
+  { set: 'villaggio', mood: 'rossa' }, { foes: false }, { prop: 'nera', on: true }, { prop: 'getti', on: false }, { prop: 'rovina', on: true }, { glow: { x: 60, y: 40 }, fire: true },
+  shot(144, 30, 44, 400, 0.22, 0), shot(144, 70, 26, 300, 0.28, 7000), { sound: 'wind' }, { fade: 'scena', ms: 900 }, { wait: 900 },
+  { fx: 'ombra', at: { x: 110, y: 90 } }, { fx: 'ombra', at: { x: 196, y: 110 } }, { narr: 'La prima visione: Arcu de Luna distrutta dall\'Ombra. Le case erano vuote, e non era rimasto nessuno.' }, { glow: null },
+  // seconda visione: Bastianu
+  { fade: 'nero', ms: 700 }, { set: 'vigna', mood: 'rossa' }, { foes: false },
+  { enter: 'bastianu', at: { x: 158, y: 104 }, as: { lying: true } }, { enter: 'atzara', at: { x: 106, y: 92 }, look: { x: 158, y: 104 } }, shot(138, 86, 14, 190, 0.38, 0), { fade: 'scena', ms: 900 }, { sound: 'heart' }, { wait: 900 },
+  { narr: 'La seconda visione: Bastianu era a terra e non si muoveva. Si era messo davanti ad Atzara per proteggerla.' },
+  { fade: 'nero', ms: 700 }, { leave: 'bastianu' }, { leave: 'atzara' },
+  // terza visione: dimenticata
+  { set: 'villaggio', mood: 'alba' }, { foes: false }, { prop: 'nera', on: false }, { prop: 'getti', on: true }, { prop: 'rovina', on: false },
+  { enter: 'atzara', at: { x: 116, y: 112 }, look: { x: 190, y: 100 } }, { enter: 'padre', at: { x: 186, y: 98 }, look: { x: 116, y: 112 } }, { enter: 'elene', at: { x: 208, y: 96 }, look: { x: 116, y: 112 } }, shot(158, 88, 18, 220, 0.32, 0), { fade: 'scena', ms: 900 }, { wait: 700 },
+  { narr: 'La terza visione: il villaggio era salvo. Atzara non invecchiava più, e viveva per sempre.' },
+  { say: 'padre', text: 'Chi è quella ragazza? Mi guarda come se mi conoscesse.' },
+  { say: 'elene', text: 'Non lo so. Non l\'ho mai vista.' }, { sound: 'heart' }, { wait: 1000 },
+  { fade: 'nero', ms: 700 }, { leave: 'atzara' }, { leave: 'padre' }, { leave: 'elene' },
+  { set: 'grotta' }, { foes: false }, { prop: 'telaio', on: true }, { prop: 'rottame', on: false }, { prop: 'spenta', on: true }, { prop: 'canto', on: false },
+  { enter: 'atzara', at: { x: 118, y: 102 }, look: { x: 172, y: 62 } }, { enter: 'bastianu', at: { x: 94, y: 110 }, look: { x: 118, y: 102 } }, { enter: 'filonzana', at: { x: 172, y: 62 }, look: { x: 118, y: 102 } },
+  shot(140, 78, 20, 225, 0.28, 0), { fade: 'scena', ms: 700 }, { wait: 500 },
+  { say: 'bastianu', text: 'Atzara, sei pallida. Che cosa hai visto?' },
+  { say: 'filonzana', text: 'Ha visto la verità. Il futuro è già scritto. Torna a casa, ragazza, e resta con tuo padre finché puoi.' }, { wait: 500 },
+  { say: 'atzara', text: 'No. Io non ci credo. Il futuro lo decidiamo noi.' }, { music: 'gorru' },
+  { say: 'filonzana', text: 'L\'hanno detto in tanti. Ho ancora qui i loro fili, tagliati.' }, { sound: 'warn' }, { shake: 5 }, { wait: 400 },
+];
+
+const keepFuture: Scene = [
+  { say: 'atzara', text: 'No. Il futuro è di Bastianu, non mio. Non posso decidere io per lui.' }, { wait: 500 },
+  { look: 'bastianu', at: { x: 118, y: 98 } }, { say: 'bastianu', text: 'Grazie. Se un giorno mi metterò davanti a te, sarà perché l\'ho scelto io.' }, { wait: 400 },
+  { remember: 'amico' }, { glow: { x: 110, y: 100 } }, { sound: 'light' }, { fx: 'boost', at: { x: 118, y: 98 } }, { wait: 1000 }, { glow: null },
+];
+const cutFuture: Scene = [
+  { say: 'atzara', text: 'Lo tagli, per favore. Non voglio che muoia per colpa mia.' },
+  { say: 'bastianu', text: 'Aspetta! Quello è il mio filo. Non mi hai nemmeno chiesto che cosa ne penso!' },
+  { sound: 'pick' }, { fx: 'break', at: { x: 192, y: 64 } }, { wait: 800 },
+  { when: 'fuoco', then: [{ swarm: { x: 118, y: 96 }, to: { x: 144, y: 14 }, ms: 2000, gold: true }, { forget: 'fuoco' }, { wait: 1300 }, { say: 'atzara', text: 'La nonna mi raccontava delle storie, la sera. Dove eravamo? Non me lo ricordo più.' }], otherwise: [{ wait: 600 }, { say: 'filonzana', text: 'Il ricordo che volevo l\'hai già perso, ragazza. Il telaio non prende niente.' }] },
+  { say: 'filonzana', text: 'Il filo è tagliato. Ma guarda: ne sta già crescendo un altro.' }, { wait: 500 },
+];
+
+const LOOM_RISE2: Scene = [
+  { fade: 'nero', ms: 350 }, { foes: false },
+  { enter: 'atzara', at: { x: 118, y: 98 }, look: { x: 192, y: 66 } }, { enter: 'bastianu', at: { x: 94, y: 108 }, look: { x: 192, y: 66 } }, { enter: 'filonzana', at: { x: 192, y: 64 }, look: { x: 118, y: 98 } },
+  shot(150, 74, 24, 250, 0.26, 0), { music: null }, { fade: 'scena', ms: 500 }, { wait: 500 },
+  { say: 'filonzana', text: 'Mi hai battuta. Questo sul telaio non c\'era.' },
+  { say: 'atzara', text: 'Allora vede che può sbagliare anche lei?' }, { wait: 500 },
+  { say: 'filonzana', text: 'Forse. Hai visto morire il tuo amico. Io posso tagliare quel pezzo di futuro. Il telaio, in cambio, vuole un tuo ricordo.' }, { sound: 'heart' }, { wait: 800 },
+  { choose: 'Atzara fa tagliare il futuro di Bastianu?', options: [
+    { label: 'No, non accetta', note: 'Bastianu deciderà da solo, ma quella visione può ancora avverarsi.', then: keepFuture },
+    { label: 'Sì, accetta', note: 'Quella visione sparisce, ma Atzara può perdere il ricordo delle storie della nonna.', then: cutFuture },
+  ] },
+  { sound: 'crash' }, { shake: 7 }, { look: 'atzara', at: { x: 144, y: 10 } }, { look: 'bastianu', at: { x: 144, y: 10 } }, { look: 'filonzana', at: { x: 144, y: 10 } }, shot(144, 26, 40, 310, 0.2, 1700), { wait: 1000 },
+  { say: 'filonzana', text: 'Il telaio si muove da solo! Fermati! Sono io che ti comando!' },
+  { sound: 'bellow' }, { fx: 'ombra', at: { x: 146, y: 46 } }, { enter: 'telargiu', at: { x: 146, y: 44 }, look: { x: 136, y: 98 } }, { prop: 'telaio', on: false }, { wait: 1200 },
+  { title: 'Su Telargiu', sub: 'Il telaio che scrive il futuro' }, { music: 'gorru' },
+  { say: 'filonzana', text: 'È l\'Ombra. È entrata nel telaio, e mi ha mostrato solo il futuro che voleva lei. Io le ho creduto.' },
+  { say: 'bastianu', text: 'Quindi le tre visioni potrebbero essere false!' },
+  shot(130, 74, 22, 235, 0.28, 1500), { say: 'atzara', text: 'Vere o false, possiamo cambiarle. Rompiamo quel telaio!' },
+  { prop: 'spenta', on: false }, { prop: 'canto', on: true }, { sound: 'song' }, { glow: { x: 118, y: 94 } }, { swarm: { x: 70, y: 16 }, to: { x: 118, y: 94 }, ms: 2400, gold: true }, { fx: 'filo', at: { x: 118, y: 98 } }, { wait: 1800 },
+  { narr: 'Un filo d\'oro si staccò dagli altri e si legò da solo al polso di Atzara.' },
+  { learn: 'liberta' }, { title: 'Il Canto della Libertà', sub: 'Nuova abilità · Filo del Destino' },
+  { say: 'atzara', text: 'Vedo le mosse del telaio prima che le faccia. Per un attimo vedo il futuro!' }, { glow: null }, { leave: 'filonzana' }, { sound: 'warn' }, { shake: 6 }, { wait: 400 },
+];
+
+const LOOM_CLEAR: Scene = [
+  { fade: 'nero', ms: 350 }, { foes: false }, { prop: 'telaio', on: false }, { prop: 'rottame', on: false }, { enter: 'telargiu', at: { x: 144, y: 34 }, look: { x: 136, y: 98 } },
+  { enter: 'atzara', at: { x: 122, y: 92 }, look: { x: 144, y: 10 } }, { enter: 'bastianu', at: { x: 96, y: 104 }, look: { x: 144, y: 10 } }, { enter: 'filonzana', at: { x: 184, y: 78 }, look: { x: 144, y: 10 } },
+  shot(142, 40, 36, 300, 0.22, 0), { music: null }, { fade: 'scena', ms: 600 }, { wait: 800 },
+  { sound: 'crash' }, { shake: 9 }, { fx: 'break', at: { x: 144, y: 34 } }, { leave: 'telargiu' }, { prop: 'rottame', on: true }, { swarm: { x: 144, y: 16 }, to: { x: 144, y: -60 }, ms: 2400, gold: true }, { wait: 1500 },
+  { sound: 'wind' }, { fx: 'vento', at: { x: 144, y: 60 } }, { narr: 'Il telaio si spezzò. Dopo un mese, nella grotta entrò di nuovo il vento.' }, { music: 'casa' },
+  shot(148, 74, 20, 230, 0.28, 2000), { look: 'atzara', at: { x: 184, y: 78 } }, { look: 'bastianu', at: { x: 184, y: 78 } }, { look: 'filonzana', at: { x: 122, y: 92 } },
+  { say: 'filonzana', text: 'Per la prima volta non so che cosa succederà domani.' },
+  { say: 'atzara', text: 'Ha paura?' },
+  { say: 'filonzana', text: 'Tanta. Ma sento anche il profumo del mare, e me l\'ero dimenticato. Grazie, ragazza.' }, { wait: 600 },
+  { say: 'atzara', text: 'Il filo che ho al polso non si toglie.' },
+  { say: 'filonzana', text: 'Resterà con te. Ogni tanto ti mostrerà un momento del futuro. Ma ricorda: quello che vedi può ancora cambiare.' }, { sound: 'heart' }, { wait: 700 },
+  { look: 'atzara', at: { x: 262, y: 28 } }, { look: 'bastianu', at: { x: 262, y: 28 } }, shot(232, 44, 26, 250, 0.26, 1900), { sound: 'swarm' }, { wait: 700 },
+  { say: 'bastianu', text: 'I fili sono caduti davanti all\'uscita. Non riusciamo a passare.' },
+  { say: 'filonzana', text: 'Sono le ultime pupias, e non mi ascoltano più. Usa il filo che hai al polso: vedrai che cosa vogliono fare.' },
+];
+
+const PORT_END: Scene = [
+  { fade: 'nero', ms: 500 }, { set: 'porto', mood: 'vele' }, { foes: false }, { prop: 'ferme', on: false }, { prop: 'gonfie', on: true }, { prop: 'aquilone', on: true },
+  { enter: 'atzara', at: { x: 128, y: 98 }, look: { x: 144, y: 0 } }, { enter: 'bastianu', at: { x: 104, y: 104 }, look: { x: 144, y: 0 } }, { enter: 'mariedda', at: { x: 154, y: 86 }, look: { x: 160, y: 0 } }, { enter: 'barore', at: { x: 188, y: 96 }, look: { x: 144, y: 0 } }, { enter: 'filonzana', at: { x: 222, y: 92 }, look: { x: 150, y: 80 } },
+  shot(144, -50, 60, 430, 0.12, 0), shot(150, 60, 30, 290, 0.24, 6200), { music: 'casa' }, { sound: 'wind' }, { fade: 'scena', ms: 1300 }, { wait: 3300 },
+  { narr: 'Il vento tornò sull\'isola. Le vele si gonfiarono, e le barche cominciarono a partire una dopo l\'altra.' },
+  { say: 'mariedda', text: 'Vola! Atzara, guarda, il mio aquilone vola!' },
+  shot(166, 82, 18, 220, 0.32, 1900), { look: 'barore', at: { x: 128, y: 98 } }, { look: 'atzara', at: { x: 188, y: 96 } }, { look: 'bastianu', at: { x: 188, y: 96 } },
+  { say: 'barore', text: 'Domani esco a pescare. E non chiederò a nessuno come andrà!' },
+  { say: 'filonzana', text: 'Fai bene, perché io non lo so più. Da oggi filo solo la lana. Mariedda, vuoi imparare?' },
+  { look: 'mariedda', at: { x: 222, y: 92 } }, { say: 'mariedda', text: 'Sì! Ma prima devo finire di giocare con l\'aquilone.' }, { wait: 600 },
+  shot(124, 86, 17, 195, 0.32, 1900), { look: 'atzara', at: { x: 104, y: 104 } }, { look: 'bastianu', at: { x: 128, y: 98 } },
+  { when: 'amico', then: [{ say: 'bastianu', text: 'Grazie per non aver scelto al posto mio. Avevo paura, sai? Ma sono contento così.' }, { say: 'atzara', text: 'Anch\'io avevo paura. Cerca solo di restare vivo, va bene?' }],
+    otherwise: [{ say: 'bastianu', text: 'La prossima volta chiedimi che cosa ne penso, prima di tagliare il mio futuro.' }, { say: 'atzara', text: 'Hai ragione. Scusami. Avevo paura di perderti.' }, { say: 'bastianu', text: 'Stasera accendiamo un fuoco, e una storia te la racconto io.' }] },
+  { say: 'bastianu', text: 'E adesso dove andiamo? Dimmi solo che non ci serve una barca.' }, { wait: 400 },
+  { music: null }, { sound: 'heart' }, { glow: { x: 128, y: 94 } }, { fx: 'filo', at: { x: 128, y: 98 } }, { look: 'atzara', at: { x: 144, y: 0 } }, { wait: 1300 },
+  { narr: 'Il filo al polso di Atzara si illuminò. Per un attimo vide delle piccole porte scavate nella roccia. Davanti a una porta c\'era qualcuno che la aspettava.' }, { glow: null }, { music: 'isola' },
+  { say: 'atzara', text: 'Ho visto delle case piccolissime, scavate nella roccia. Sono le case delle Janas.' },
+  { say: 'bastianu', text: 'E si trovano su quest\'isola?' },
+  { say: 'atzara', text: 'No. Dobbiamo tornare in barca.' },
+  { say: 'bastianu', text: 'Lo sapevo. Per questo non mi serviva vedere il futuro.' },
+  shot(144, -50, 76, 430, 0.12, 6000), { sound: 'win' },
+  { title: 'Fine del capitolo V', sub: 'La strada continua verso il santuario dimenticato' },
+  { fade: 'nero', ms: 1200 }, { music: null },
+];
+
 export const STORY: Record<Place['id'], Partial<Record<Moment, Scene>>> = {
   villaggio: { arrive: PROLOGUE, clear: VILLAGE_CLEAR },
   vigna: { arrive: VINE_ARRIVE, clear: VINE_CLEAR },
@@ -944,4 +1155,7 @@ export const STORY: Record<Place['id'], Partial<Record<Moment, Scene>>> = {
   filari: { arrive: ROWS_ARRIVE, clear: ROWS_CLEAR },
   laghetto: { arrive: POOL_ARRIVE, echo: POOL_ECHO, clear: POOL_CLEAR },
   pozzo: { arrive: DEEP_ARRIVE, rise: DEEP_RISE, rise2: DEEP_RISE2, clear: DEEP_CLEAR, end: POOL_END },
+  porto: { arrive: PORT_ARRIVE, clear: PORT_CLEAR },
+  spiaggia: { arrive: SHORE_ARRIVE, echo: SHORE_ECHO, clear: SHORE_CLEAR },
+  grotta: { arrive: LOOM_ARRIVE, rise: LOOM_RISE, rise2: LOOM_RISE2, clear: LOOM_CLEAR, end: PORT_END },
 };
