@@ -5,7 +5,7 @@ import { World, type Band } from './world';
 
 function setup() {
   const log: string[] = [], met: Band[] = [];
-  const world = new World({ arrive: (p) => log.push(p.id), open: () => log.push('varco'), meet: (b) => met.push(b), finish: () => log.push('fine') });
+  const world = new World({ arrive: (p) => log.push(p.id), open: () => log.push('varco'), meet: (b) => met.push(b), finish: () => log.push('fine'), chest: () => log.push('forziere') });
   world.begin();
   return { world, log, met };
 }
@@ -34,6 +34,14 @@ describe('World', () => {
     world.update(16, { x: 0, y: 0 });
     expect(met[0].foes).toEqual(PLACES[0].encounters[0].foes);
   });
+  it('il forziere si apre una volta sola e il suo gioiello si indossa', () => {
+    const { world, log } = setup(), { chest } = world.place;
+    Object.assign(world.player, { x: chest.x + 14, y: chest.y });
+    world.update(16, { x: 0, y: 0 });
+    world.update(16, { x: 0, y: 0 });
+    expect(log).toEqual(['corte', 'forziere']);
+    expect(world.hero.worn.gioiello).toBe(chest.gear);
+  });
   it('liberata la corte si passa alla vigna, liberata la vigna si finisce', () => {
     const { world, log } = setup();
     while (world.bands.length) world.won(world.bands[0], 10, 0);
@@ -47,7 +55,7 @@ describe('World', () => {
 
 describe('luoghi', () => {
   it.each(PLACES)('$id: partenza, gruppi e varco sono liberi', (place) => {
-    for (const p of [place.start, ...place.encounters, ...(place.exit ? [place.exit] : [])])
+    for (const p of [place.start, { x: place.chest.x, y: place.chest.y + 16 }, ...place.encounters, ...(place.exit ? [place.exit] : [])])
       expect(place.solids.filter((s) => Math.abs(p.x - s.x) < s.half + 6 && Math.abs(p.y - s.y) < s.half + 6), `${p.x},${p.y}`).toEqual([]);
   });
 });

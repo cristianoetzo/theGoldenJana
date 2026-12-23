@@ -159,6 +159,7 @@ export function buildCorte(): Scenery {
 
   k.lamp(80, 14, face + 4);
   k.haze('beam', [[-120, 70, -60, 60, 190], [-62, 70, -30, 34, 190], [10, 70, -70, 50, 190]], 0.13);
+  k.chest(worldX(PLACES[0].chest.x), worldZ(PLACES[0].chest.y));
   return k.finish({ pitch: 0.5, aim: 20 }, (time, open) => {
     flow(time);
     leaves.forEach((h, i) => { h.rotation.y = (i ? -1 : 1) * open * 1.75; });

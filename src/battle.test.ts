@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Battle, type Event } from './battle';
+import { Hero } from './hero';
 import { DAMAGE, FOES, HERO, SKILLS, type FoeKind } from './tuning';
 
-const start = (...kinds: FoeKind[]) => { const b = new Battle(kinds, { hp: HERO.hp, thread: HERO.thread }, () => 0.5); return { b, first: b.begin() }; };
+const start = (...kinds: FoeKind[]) => { const { stats, bag } = new Hero(), b = new Battle(kinds, { hp: stats.hp, thread: stats.thread, stats, bag }, () => 0.5); return { b, first: b.begin() }; };
 const find = <T extends Event['type']>(events: Event[], type: T) => events.filter((e): e is Extract<Event, { type: T }> => e.type === type);
 
 describe('turni', () => {
@@ -59,6 +60,16 @@ describe('Boost', () => {
   it('non si spende più di quanto si ha', () => {
     const { b } = start('boss');
     expect(find(b.act('spada', 3, 0), 'skill')[0].boost).toBe(1);
+  });
+});
+
+describe('bisaccia', () => {
+  it('una provvista costa il turno, si consuma e poi finisce', () => {
+    const { b } = start('fly');
+    b.hp = 20;
+    expect(find(b.act('pane', 0, 0), 'heal')[0].amount).toBe(SKILLS.pane.power);
+    expect(b.bag.pane).toBe(0);
+    expect(b.act('pane', 0, 0)).toEqual([]);
   });
 });
 

@@ -1,8 +1,9 @@
-import { BOOST, DAMAGE, FOES, HERO, SKILLS, type Element, type FoeKind, type SkillId } from './tuning';
+import type { Bag, Stats } from './hero';
+import { BOOST, DAMAGE, FOE_GROWTH, FOES, HERO, ITEMS, SKILLS, type ItemId, type Element, type FoeKind, type SkillId } from './tuning';
 
 /** Chi agisce: Atzara oppure il numero di un nemico. */
 export type Who = 'hero' | number;
-export interface Foe { kind: FoeKind; name: string; hp: number; maxHp: number; shield: number; maxShield: number; weak: Element[]; known: Set<Element>; tried: Set<Element>; broken: number; turns: number; charged: boolean; first: boolean }
+export interface Foe { kind: FoeKind; name: string; level: number; hp: number; maxHp: number; shield: number; maxShield: number; weak: Element[]; known: Set<Element>; tried: Set<Element>; broken: number; turns: number; charged: boolean; first: boolean }
 
 /** Quello che è successo, in ordine: la schermata lo racconta un passo alla volta. */
 export type Event =
@@ -15,14 +16,20 @@ export type Event =
   | { type: 'break'; who: number }
   | { type: 'recover'; who: number; shield: number }
   | { type: 'heal'; amount: number; hp: number }
+  | { type: 'spin'; amount: number; thread: number }
   | { type: 'guard' }
   | { type: 'fall'; who: Who }
   | { type: 'end'; won: boolean };
+
+/** Atzara come entra nello scontro. La bisaccia è la sua: quello che usa qui sparisce davvero. */
+export interface Fighter { hp: number; thread: number; stats: Stats; bag: Bag; level?: number }
 
 /** Le regole dello scontro a turni, senza grafica. */
 export class Battle {
   hp: number;
   thread: number;
+  readonly stats: Stats;
+  readonly bag: Bag;
   bp = 0;
   foes: Foe[];
   over = false;
@@ -31,13 +38,16 @@ export class Battle {
   private boosted = false;
   private events: Event[] = [];
 
-  constructor(kinds: readonly FoeKind[], hero: { hp: number; thread: number }, private readonly random: () => number = Math.random, known?: Map<FoeKind, Set<Element>>, tried?: Map<FoeKind, Set<Element>>) {
+  constructor(kinds: readonly FoeKind[], hero: Fighter, private readonly random: () => number = Math.random, known?: Map<FoeKind, Set<Element>>, tried?: Map<FoeKind, Set<Element>>, level = 1) {
     this.hp = hero.hp;
     this.thread = hero.thread;
+    this.stats = hero.stats;
+    this.bag = hero.bag;
+    this.bp = hero.stats.bp;
     this.foes = kinds.map((kind) => {
-      const s = FOES[kind];
+      const s = FOES[kind], hp = Math.round(s.hp * (1 + (level - 1) * FOE_GROWTH.hp));
       const memory = (m?: Map<FoeKind, Set<Element>>) => { if (!m) return new Set<Element>(); if (!m.has(kind)) m.set(kind, new Set()); return m.get(kind)!; };
-      return { kind, name: s.name, hp: s.hp, maxHp: s.hp, shield: s.shield, maxShield: s.shield, weak: s.weak, known: memory(known), tried: memory(tried), broken: 0, turns: 0, charged: false, first: false };
+      return { kind, name: s.name, level, hp, maxHp: hp, shield: s.shield, maxShield: s.shield, weak: s.weak, known: memory(known), tried: memory(tried), broken: 0, turns: 0, charged: false, first: false };
     });
   }
 
@@ -49,7 +59,7 @@ export class Battle {
   /** Quanto Boost si può spendere adesso su questa abilità. */
   maxBoost(id: SkillId): number { return SKILLS[id].boost === 'none' ? 0 : Math.min(BOOST.spend, this.bp); }
 
-  canUse(id: SkillId): boolean { return this.thread >= SKILLS[id].cost; }
+  canUse(id: SkillId): boolean { return id in ITEMS ? this.bag[id as ItemId] > 0 : this.thread >= SKILLS[id].cost; }
 
   /** Il turno di Atzara, poi quelli dei nemici fino al suo prossimo. */
   act(id: SkillId, boost: number, target: number): Event[] {
@@ -62,14 +72,20 @@ export class Battle {
       this.boosted = spent > 0;
       this.guarding = false;
       this.events.push({ type: 'skill', skill: id, boost: spent, targets, thread: this.thread, bp: this.bp });
-      const force = skill.boost === 'power' ? 1 + spent * BOOST.power : 1, hits = skill.hits + (skill.boost === 'hits' ? spent : 0);
+      const force = skill.boost === 'power' ? 1 + spent * BOOST.power : 1, might = this.stats.power * (id === 'spada' ? this.stats.sword : 1), hits = skill.hits + (skill.boost === 'hits' ? spent : 0);
       if (id === 'difesa') { this.guarding = true; this.events.push({ type: 'guard' }); }
-      if (id === 'erbe') {
-        const amount = Math.min(HERO.hp - this.hp, Math.round(skill.power * force));
+      if (id in ITEMS) this.bag[id as ItemId]--;
+      if (id === 'erbe' || id === 'pane') {
+        const amount = Math.min(this.stats.hp - this.hp, Math.round(skill.power * force));
         this.hp += amount;
         this.events.push({ type: 'heal', amount, hp: this.hp });
       }
-      for (let n = 0; n < hits; n++) for (const i of targets) if (this.foes[i].hp > 0) this.strikeFoe(i, skill.power * force, skill.element!, n);
+      if (id === 'mirto') {
+        const amount = Math.min(this.stats.thread - this.thread, skill.power);
+        this.thread += amount;
+        this.events.push({ type: 'spin', amount, thread: this.thread });
+      }
+      for (let n = 0; n < hits; n++) for (const i of targets) if (this.foes[i].hp > 0) this.strikeFoe(i, skill.power * force * might, skill.element!, n);
       if (!this.alive.length) return this.finish(true);
       this.advance();
     });
@@ -120,7 +136,7 @@ export class Battle {
     const strong = heavy !== undefined && f.charged;
     f.charged = false;
     this.events.push({ type: 'strike', who: i, heavy: strong });
-    const amount = this.roll((strong ? heavy : attack) * (this.guarding ? DAMAGE.guard : 1));
+    const amount = this.roll((strong ? heavy : attack) * (1 + (f.level - 1) * FOE_GROWTH.attack) * (1 - this.stats.armor) * (this.guarding ? DAMAGE.guard : 1));
     this.hp = Math.max(0, this.hp - amount);
     this.events.push({ type: 'hit', who: 'hero', amount, hp: this.hp, weak: false, shield: 0, hit: 0 });
   }

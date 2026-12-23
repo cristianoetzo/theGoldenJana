@@ -76,6 +76,8 @@ export interface Scenery {
   pitch: number;
   /** Quanto in alto guarda la telecamera: di più dove conta il panorama. */
   aim: number;
+  /** Coperchio del forziere, che ruota sul retro. */
+  lid: THREE.Object3D | null;
   /** open va da 0 a 1 mentre il varco si apre. */
   animate(time: number, open: number): void;
 }
@@ -90,6 +92,7 @@ export class Kit {
   nearFrom = Infinity;
   private readonly near = new THREE.Group();
   readonly r;
+  private lid: THREE.Object3D | null = null;
   private blocks: Block[] = [];
   private stands = new Map<string, { map: THREE.Texture; w: number; h: number; flip: boolean; near: boolean; at: THREE.Matrix4[] }>();
   private dummy = new THREE.Object3D();
@@ -280,6 +283,20 @@ export class Kit {
     this.box(wood, 1.1, 3.4, 11, 10, 8, 0, c);
   }
 
+  /** Cassapanca sarda: legno scuro, rosone intagliato, coperchio che si apre. */
+  chest(x: number, z: number): void {
+    const c = this.add(new THREE.Group(), x, 0, z), wood = new THREE.MeshLambertMaterial({ map: mat.wood().map, color: '#d79a63' }), gold = new THREE.MeshLambertMaterial({ color: '#e0a83c' });
+    this.box(wood, 17, 8, 9, 0, 1.4, 0, c);
+    this.box(mat.dark(), 15.4, 0.4, 7.4, 0, 9.2, 0, c);
+    for (const s of [-1, 1]) for (const d of [-1, 1]) this.box(mat.wood(), 2, 2, 2, s * 7.2, 0, d * 3.4, c);
+    for (const s of [-1, 1]) this.box(mat.iron(), 1.3, 8.2, 9.4, s * 6, 1.4, 0, c);
+    for (const [w, h] of [[6, 1.2], [1.2, 6], [4, 4]]) this.box(gold, w, h, 0.5, 0, 5.4 - h / 2, 4.5, c);
+    const lid = this.lid = this.add(new THREE.Group(), 0, 9.4, -4.5, c);
+    this.box(wood, 18, 2.2, 10, 0, 0, 4.7, lid);
+    for (const s of [-1, 1]) this.box(mat.iron(), 1.3, 2.5, 10.3, s * 6, 0, 4.7, lid);
+    this.box(gold, 2.6, 3, 0.6, 0, -1.6, 9.8, lid);
+  }
+
   rock(x: number, z: number, size: number, y = 0): void {
     const g = new THREE.DodecahedronGeometry(size, 1), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) { const k = 1 + Math.sin(p.getX(i) * 7 / size + p.getY(i) * 5 / size + size) * 0.09; p.setXYZ(i, p.getX(i) * k * 1.25, p.getY(i) * k * 0.8, p.getZ(i) * k); }
@@ -401,6 +418,6 @@ export class Kit {
     const motes = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(dust, 3)),
       new THREE.PointsMaterial({ color: '#ffe2a0', size: 1.1, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.group.add(motes);
-    return { group: this.group, near: this.near, motes, ...view, animate };
+    return { group: this.group, near: this.near, lid: this.lid, motes, ...view, animate };
   }
 }

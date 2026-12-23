@@ -1,17 +1,12 @@
 import type { Battle, Event, Who } from './battle';
+import { make } from './dom';
 import { icon } from './icons';
 import type { Input } from './input';
 import { play } from './sfx';
 import type { Stage } from './stage';
-import { BOOST, HERO, SKILLS, type SkillId } from './tuning';
+import { BOOST, HERO, ITEMS, SKILLS, type ItemId, type SkillId } from './tuning';
 
 const IDS = Object.keys(SKILLS) as SkillId[];
-const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] => {
-  const e = document.createElement(tag);
-  e.className = className;
-  if (text) e.textContent = text;
-  return e;
-};
 
 interface Tag { box: HTMLButtonElement; shield: HTMLElement; badge: HTMLElement; weak: HTMLElement; bar: HTMLElement; shieldNow: number; brokenNow: boolean }
 
@@ -42,13 +37,14 @@ export class BattleView {
   private readonly call = make('p', 'call');
   private readonly floats = make('div', 'floats');
   private rows: HTMLButtonElement[] = [];
+  private level = 1;
 
   constructor(private readonly over: HTMLElement, private readonly deck: HTMLElement, private readonly stage: Stage, private readonly input: Input) {
     this.order.setAttribute('aria-label', 'Ordine dei turni');
     this.call.setAttribute('aria-live', 'polite');
     this.less.setAttribute('aria-label', 'Meno Boost'); this.more.setAttribute('aria-label', 'Più Boost');
     IDS.forEach((id, i) => {
-      const s = SKILLS[id], row = make('button', 'skill');
+      const s = SKILLS[id], row = make('button', id in ITEMS ? 'skill half' : 'skill');
       row.append(icon(id), make('span', 'name', s.name), make('span', 'cost', s.cost ? String(s.cost) : ''));
       row.addEventListener('click', () => { if (!this.choosing) return; if (this.skill === i && matchMedia('(hover: hover)').matches) this.confirm(); else { this.skill = i; this.refresh(); } });
       row.addEventListener('mousedown', (e) => e.preventDefault()); // il fuoco resta alla tastiera
@@ -68,8 +64,9 @@ export class BattleView {
   }
 
   /** Mostra lo scontro e si risolve quando finisce: vero se vinto. */
-  async fight(battle: Battle): Promise<boolean> {
+  async fight(battle: Battle, level: number): Promise<boolean> {
     this.battle = battle;
+    this.level = level;
     this.skill = this.boost = 0;
     this.target = 0;
     this.stage.enterFight(battle.foes);
@@ -81,7 +78,7 @@ export class BattleView {
       badge.append(icon('scudo'), shield);
       const row = make('span', 'row');
       row.append(badge, weak);
-      box.append(make('span', 'name', f.name), life, row);
+      box.append(make('span', 'name', `${f.name} · Liv. ${f.level}`), life, row);
       box.addEventListener('mousedown', (e) => e.preventDefault());
       box.addEventListener('click', () => { if (this.choosing && f.hp > 0) { this.target = i; this.refresh(); } });
       this.over.append(box);
@@ -90,7 +87,9 @@ export class BattleView {
     this.over.hidden = this.deck.hidden = false;
     battle.foes.forEach((_, i) => this.refreshTag(i));
     this.shownHp = battle.hp; this.shownThread = battle.thread;
+    this.bp = battle.bp;
     this.setStatus(battle.hp, battle.thread);
+    this.refresh();
     const finished = new Promise<boolean>((resolve) => { this.done = resolve; });
     const opening = battle.begin();
     await this.wait(650);
@@ -140,7 +139,7 @@ export class BattleView {
   private confirm(): void {
     if (!this.choosing) return;
     const id = IDS[this.skill];
-    if (!this.battle.canUse(id)) { play('empty'); this.say('Non c\'è abbastanza filo'); return; }
+    if (!this.battle.canUse(id)) { play('empty'); this.say(id in ITEMS ? 'La bisaccia ne è vuota' : 'Non c\'è abbastanza filo'); return; }
     this.choosing = false;
     const events = this.battle.act(id, this.boost, this.target);
     this.refresh();
@@ -149,7 +148,7 @@ export class BattleView {
 
   private refresh(): void {
     const id = IDS[this.skill], s = SKILLS[id];
-    this.rows.forEach((r, i) => { r.classList.toggle('on', i === this.skill); r.classList.toggle('poor', !this.battle.canUse(IDS[i])); r.setAttribute('aria-pressed', String(i === this.skill)); });
+    this.rows.forEach((r, i) => { r.classList.toggle('on', i === this.skill); r.classList.toggle('poor', !this.battle.canUse(IDS[i])); r.setAttribute('aria-pressed', String(i === this.skill)); if (IDS[i] in ITEMS) r.querySelector('.cost')!.textContent = `×${this.battle.bag[IDS[i] as ItemId]}`; });
     this.text.textContent = s.text;
     this.pips.replaceChildren(...Array.from({ length: BOOST.max }, (_, i) => make('i', i < this.bp ? (i >= this.bp - this.boost ? 'spent' : 'full') : '')));
     this.pips.setAttribute('aria-label', `${this.bp} punti Boost, ${this.boost} da spendere`);
@@ -176,7 +175,7 @@ export class BattleView {
       row.append(make('span', 'label', name), track, make('b', '', `${now}/${max}`));
       return row;
     };
-    this.status.replaceChildren(make('strong', '', HERO.name), bar('Vita', hp, HERO.hp, 'hp'), bar('Filo', thread, HERO.thread, 'thread'));
+    this.status.replaceChildren(make('strong', '', `${HERO.name} · Liv. ${this.level}`), bar('Vita', hp, this.battle.stats.hp, 'hp'), bar('Filo', thread, this.battle.stats.thread, 'thread'));
   }
 
   private setOrder(now: Who[], next: Who[]): void {
@@ -286,6 +285,14 @@ export class BattleView {
         this.float('hero', `+${e.amount}`, 'cure');
         this.shownHp = e.hp;
         this.setStatus(e.hp, this.shownThread);
+        await this.wait(600);
+      } else if (e.type === 'spin') {
+        await this.wait(stage.heroPlay('heal'));
+        stage.effect('boost', 'hero'); stage.burst('hero', 'gold', 20);
+        play('heal');
+        this.float('hero', `+${e.amount} filo`, 'cure');
+        this.shownThread = e.thread;
+        this.setStatus(this.shownHp, e.thread);
         await this.wait(600);
       } else if (e.type === 'guard') { stage.effect('break', 'hero'); play('parry'); await this.wait(420); }
       else if (e.type === 'fall') {

@@ -3,16 +3,17 @@
 <head>
 <meta charset="utf-8">
 <title>The Golden Jana</title>
-<meta name="claude:search" content="Prova giocabile di The Golden Jana, un GDR in pixel art ambientato in Sardegna, in stile HD-2D. Si esplorano una corte di pietra e una vigna al tramonto con Atzara, una jana in abito tradizionale, e si combatte a turni: punti deboli, scudi da rompere (Break) e Boost. Da tastiera, gamepad, mouse o dito.">
+<meta name="claude:search" content="Prova giocabile di The Golden Jana, un GDR in pixel art ambientato in Sardegna, in stile HD-2D. Si esplorano una corte di pietra e una vigna al tramonto con Atzara, una jana in abito tradizionale, e si combatte a turni: punti deboli, scudi da rompere (Break) e Boost. Si sale di livello, si raccolgono provviste e gioielli sardi. Da tastiera, gamepad, mouse o dito.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 </head>
 <body>
 <main>
-  <div id="stage">
+  <div id="stage" tabindex="-1">
     <div id="game"></div>
     <div id="field">
       <p id="goal" aria-live="polite"></p>
       <p id="life"></p>
+      <button id="bag-open" type="button">Bisaccia</button>
     </div>
     <div id="battle" hidden></div>
     <p id="curtain" aria-live="polite"></p>
@@ -23,12 +24,14 @@
       <button id="panel-button" type="button">Gioca</button>
       <p id="panel-hint">Tocca un nemico per affrontarlo. Trova il suo punto debole e rompi lo scudo.</p>
     </section>
+    <section id="sheet" role="dialog" aria-label="Premi e bisaccia" hidden></section>
     <section id="deck" aria-label="Comandi di battaglia" hidden></section>
   </div>
   <dl id="keys">
     <div><dt>WASD o frecce</dt><dd>Muoversi, scegliere</dd></div>
     <div><dt>Invio o J</dt><dd>Confermare</dd></div>
     <div><dt>Q, E</dt><dd>Boost</dd></div>
+    <div><dt>B</dt><dd>Bisaccia</dd></div>
     <div><dt>Esc</dt><dd>Pausa</dd></div>
     <div><dt>M</dt><dd>Audio</dd></div>
     <div><dt>Mouse o dito</dt><dd>Funzionano ovunque</dd></div>

@@ -1,11 +1,12 @@
+import { Hero, type Loot } from './hero';
 import { move, type Mover, type Solid } from './physics';
-import { HERO, PLACES, ROAM, ROOM, WALK, type Encounter, type Place, type Point } from './tuning';
+import { HERO, ITEMS, PLACES, ROAM, ROOM, SKILLS, WALK, type ItemId, type Encounter, type Place, type Point } from './tuning';
 
 /** Otto direzioni in senso orario, a partire da destra. */
 export const FACINGS = ['right', 'down-right', 'down', 'down-left', 'left', 'up-left', 'up', 'up-right'] as const;
 export type Facing = typeof FACINGS[number];
 export interface Band extends Mover { foes: Encounter['foes']; home: Point; phase: number; aim: number; chasing: boolean }
-export interface WorldEvents { arrive(place: Place): void; open(): void; meet(band: Band): void; finish(): void }
+export interface WorldEvents { arrive(place: Place): void; open(): void; meet(band: Band): void; finish(): void; chest(loot: Loot): void }
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -18,18 +19,35 @@ export class World {
   moving = false;
   open = false;
   started = false;
+  hero = new Hero();
   hp = HERO.hp;
   thread = HERO.thread;
+  /** Il forziere di questo luogo è già stato aperto. */
+  opened = false;
   private solids: Solid[] = [];
 
   constructor(private readonly on: WorldEvents) {}
 
-  begin(): void { this.started = true; this.hp = HERO.hp; this.thread = HERO.thread; this.enter(PLACES[0]); }
+  begin(): void { this.started = true; this.hero = new Hero(); this.restore(); this.enter(PLACES[0]); }
+
+  private restore(): void { const { hp, thread } = this.hero.stats; this.hp = hp; this.thread = thread; }
+
+  /** Dopo un cambio di equipaggiamento vita e filo non superano il nuovo massimo. */
+  settle(): void { const { hp, thread } = this.hero.stats; this.hp = Math.min(this.hp, hp); this.thread = Math.min(this.thread, thread); }
+
+  /** Usa una provvista fuori dagli scontri. Falso se non serve o non ce n'è. */
+  use(id: ItemId): boolean {
+    const key = ITEMS[id].heals, max = this.hero.stats[key];
+    if (this.hero.bag[id] < 1 || this[key] >= max) return false;
+    this.hero.bag[id]--;
+    this[key] = Math.min(max, this[key] + SKILLS[id].power);
+    return true;
+  }
 
   private enter(place: Place): void {
     this.place = place;
-    this.solids = place.solids;
-    this.open = this.moving = false;
+    this.solids = [...place.solids, { ...place.chest, half: 7 }];
+    this.open = this.moving = this.opened = false;
     this.facing = 'up';
     Object.assign(this.player, place.start, { vx: 0, vy: 0 });
     this.bands = place.encounters.map((e, i) => ({ x: e.x, y: e.y, vx: 0, vy: 0, half: 5, foes: e.foes, home: { x: e.x, y: e.y }, phase: i * 2.3, aim: Math.PI / 2, chasing: false }));
@@ -49,7 +67,15 @@ export class World {
       this.roam(b, dt);
       if (distance(b, p) < WALK.touch) { this.moving = false; this.on.meet(b); return; }
     }
-    const { exit } = this.place;
+    const { exit, chest } = this.place;
+    if (!this.opened && distance(p, chest) < WALK.chest) {
+      this.opened = true;
+      this.moving = false;
+      const loot: Loot = { items: [...chest.items], gear: [chest.gear] };
+      this.hero.take(loot);
+      this.on.chest(loot);
+      return;
+    }
     if (this.open && exit && distance(p, exit) < WALK.exit) this.enter(PLACES[PLACES.indexOf(this.place) + 1]);
   }
 
@@ -67,8 +93,9 @@ export class World {
 
   /** Dopo una vittoria: il gruppo sparisce, Atzara riprende fiato e, se era l'ultimo, si apre il varco. */
   won(band: Band, hp: number, thread: number): void {
-    this.hp = Math.min(HERO.hp, hp + HERO.restHp);
-    this.thread = Math.min(HERO.thread, thread + HERO.restThread);
+    this.hp = hp + HERO.restHp;
+    this.thread = thread + HERO.restThread;
+    this.settle();
     this.bands = this.bands.filter((b) => b !== band);
     if (this.bands.length) return;
     if (!this.place.exit) this.on.finish();
@@ -77,8 +104,7 @@ export class World {
 
   /** Dopo una sconfitta: si riparte dall'ingresso con le forze intere, i nemici battuti restano battuti. */
   lost(): void {
-    this.hp = HERO.hp;
-    this.thread = HERO.thread;
+    this.restore();
     Object.assign(this.player, this.place.start, { vx: 0, vy: 0 });
     for (const b of this.bands) Object.assign(b, b.home);
   }

@@ -1,12 +1,12 @@
 import type { Point } from './tuning';
 
-export type Action = 'confirm' | 'up' | 'down' | 'left' | 'right' | 'more' | 'less' | 'pause' | 'mute';
+export type Action = 'confirm' | 'up' | 'down' | 'left' | 'right' | 'more' | 'less' | 'pause' | 'mute' | 'bag';
 
 const KEYS: Record<string, Action> = {
-  KeyJ: 'confirm', Enter: 'confirm', Space: 'confirm', KeyE: 'more', KeyQ: 'less', Escape: 'pause', KeyM: 'mute',
+  KeyJ: 'confirm', Enter: 'confirm', Space: 'confirm', KeyE: 'more', KeyQ: 'less', Escape: 'pause', KeyM: 'mute', KeyB: 'bag', KeyI: 'bag',
   KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
 };
-const PAD: [number, Action][] = [[0, 'confirm'], [12, 'up'], [13, 'down'], [14, 'left'], [15, 'right'], [5, 'more'], [4, 'less'], [9, 'pause']];
+const PAD: [number, Action][] = [[0, 'confirm'], [12, 'up'], [13, 'down'], [14, 'left'], [15, 'right'], [5, 'more'], [4, 'less'], [9, 'pause'], [3, 'bag']];
 const MOVES: Partial<Record<Action, [number, number]>> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 /** Un tasto premuto poco prima del momento giusto vale lo stesso. */
 const BUFFER = 130;
@@ -22,7 +22,7 @@ export class Input {
     addEventListener('keydown', (e) => {
       const action = KEYS[e.code];
       if (!action || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.target instanceof HTMLButtonElement && action === 'confirm') return; // il pulsante fa già da sé
+      if (e.target instanceof HTMLButtonElement && action === 'confirm' && e.code !== 'KeyJ') return; // il pulsante fa già da sé
       e.preventDefault();
       if (MOVES[action]) this.held.add(e.code);
       if (!e.repeat || MOVES[action]) this.pressedAt.set(action, performance.now());
