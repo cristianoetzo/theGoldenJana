@@ -18,7 +18,7 @@ export class Input {
   /** Punto dello schermo tenuto premuto, per camminare con mouse o dito. */
   pointer: Point | null = null;
 
-  constructor(surface: HTMLElement) {
+  constructor(private readonly surface: HTMLElement) {
     addEventListener('keydown', (e) => {
       const action = KEYS[e.code];
       if (!action || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -59,7 +59,7 @@ export class Input {
     for (const code of this.held) { const m = MOVES[KEYS[code]]!; x += m[0]; y += m[1]; }
     x = Math.sign(x); y = Math.sign(y);
     if (!x && !y && this.pointer) {
-      x = (this.pointer.x - from.x) * 16 / 9; y = (this.pointer.y - from.y) * 1.8; // la terra è vista di scorcio
+      x = (this.pointer.x - from.x) * this.surface.clientWidth / this.surface.clientHeight; y = (this.pointer.y - from.y) * 1.8; // la terra è vista di scorcio
       if (Math.hypot(x, y) < 0.05) return { x: 0, y: 0 };
     }
     const pad = this.pad();
