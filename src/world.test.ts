@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import { move } from './physics';
+import { HERO, PLACES, ROOM } from './tuning';
+import { World, type Band } from './world';
+
+function setup() {
+  const log: string[] = [], met: Band[] = [];
+  const world = new World({ arrive: (p) => log.push(p.id), open: () => log.push('varco'), meet: (b) => met.push(b), finish: () => log.push('fine') });
+  world.begin();
+  return { world, log, met };
+}
+
+describe('move', () => {
+  it('si ferma contro un ostacolo e scivola sull\'altro asse', () => {
+    const m = { x: 50, y: 50, vx: 100, vy: 20, half: 5 };
+    expect(move(m, 200, [{ x: 70, y: 50, half: 10 }], ROOM)).toBe(true);
+    expect([m.x, m.y]).toEqual([55, 54]);
+  });
+  it('non esce dalla stanza', () => {
+    const m = { x: 10, y: 50, vx: -500, vy: 0, half: 5 };
+    move(m, 100, [], ROOM);
+    expect(m.x).toBe(5);
+  });
+});
+
+describe('World', () => {
+  it('guarda in quattro direzioni', () => {
+    const { world } = setup();
+    for (const [x, y, facing] of [[1, 0, 'right'], [0, 1, 'down'], [-1, 0, 'left'], [-0.7, -0.7, 'left'], [0, -1, 'up'], [0.7, -0.7, 'up']] as const) { world.update(16, { x, y }); expect(world.facing).toBe(facing); }
+  });
+  it('toccare un gruppo apre lo scontro', () => {
+    const { world, met } = setup();
+    Object.assign(world.player, { x: world.bands[0].x + 6, y: world.bands[0].y });
+    world.update(16, { x: 0, y: 0 });
+    expect(met[0].foes).toEqual(PLACES[0].encounters[0].foes);
+  });
+  it('liberata la corte si passa alla vigna, liberata la vigna si finisce', () => {
+    const { world, log } = setup();
+    while (world.bands.length) world.won(world.bands[0], 10, 0);
+    expect(world.hp).toBe(Math.min(HERO.hp, 10 + HERO.restHp));
+    Object.assign(world.player, PLACES[0].exit);
+    world.update(16, { x: 0, y: 0 });
+    while (world.bands.length) world.won(world.bands[0], 10, 0);
+    expect(log).toEqual(['corte', 'varco', 'vigna', 'fine']);
+  });
+});
+
+describe('luoghi', () => {
+  it.each(PLACES)('$id: partenza, gruppi e varco sono liberi', (place) => {
+    for (const p of [place.start, ...place.encounters, ...(place.exit ? [place.exit] : [])])
+      expect(place.solids.filter((s) => Math.abs(p.x - s.x) < s.half + 6 && Math.abs(p.y - s.y) < s.half + 6), `${p.x},${p.y}`).toEqual([]);
+  });
+});

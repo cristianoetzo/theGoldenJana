@@ -6,7 +6,6 @@ type Paint = string | ((u: number, v: number, p: THREE.Vector3) => string);
 
 const material = new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide, shininess: 6, specular: '#1c1a18' });
 const shiny = new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide, shininess: 50, specular: '#a8a294' });
-const cloth = new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true, shininess: 2, specular: '#000000' });
 
 export function surface(at: (u: number, v: number) => V3, paint: Paint, nu: number, nv: number, metal = false): THREE.Mesh {
   const position: number[] = [], color: number[] = [], index: number[] = [], c = new THREE.Color(), p = new THREE.Vector3();
@@ -45,17 +44,6 @@ export function limb(a: V3, b: V3, ra: number, rb: number, paint: Paint, metal =
     const p = from.clone().addScaledVector(axis, v).addScaledVector(side, Math.cos(t) * r).addScaledVector(up, Math.sin(t) * r);
     return [p.x, p.y, p.z];
   }, paint, 24, 40, metal);
-}
-
-/** Stoffa piegata: facce piane tra punti dati, come lino inamidato. */
-export function folded(points: Record<string, V3>, faces: string[], color: string): THREE.Mesh {
-  const position: number[] = [], colors: number[] = [], c = new THREE.Color(color);
-  for (const face of faces) for (const name of face.split(' ')) { position.push(...points[name]); colors.push(c.r, c.g, c.b); }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  g.computeVertexNormals();
-  return new THREE.Mesh(g, cloth);
 }
 
 /** Schiarisce o scurisce un colore. */

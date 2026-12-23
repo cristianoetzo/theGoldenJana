@@ -3,30 +3,35 @@
 <head>
 <meta charset="utf-8">
 <title>The Golden Jana</title>
-<meta name="claude:search" content="Stanza di prova del combattimento di The Golden Jana, un GDR arcade in pixel art ambientato in Sardegna. Si guida Atzara, una jana in abito tradizionale, che frusta, lega e schiva mosche e diavoletti con un filo d'oro. Gioco d'azione in stile HD-2D: figure in pixel in una scena 3D al tramonto, da tastiera o gamepad.">
+<meta name="claude:search" content="Prova giocabile di The Golden Jana, un GDR in pixel art ambientato in Sardegna, in stile HD-2D. Si esplorano una corte di pietra e una vigna al tramonto con Atzara, una jana in abito tradizionale, e si combatte a turni: punti deboli, scudi da rompere (Break) e Boost. Da tastiera, gamepad, mouse o dito.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 </head>
 <body>
 <main>
   <div id="stage">
     <div id="game"></div>
-    <canvas id="hud" width="114" height="32" aria-hidden="true"></canvas>
-    <p id="wave" aria-live="polite"></p>
+    <div id="field">
+      <p id="goal" aria-live="polite"></p>
+      <p id="life"></p>
+    </div>
+    <div id="battle" hidden></div>
+    <p id="curtain" aria-live="polite"></p>
     <section id="panel">
-      <canvas id="portrait" width="190" height="236" role="img" aria-label="Atzara, la jana, con il copricapo bianco, la giacca rossa, la gonna nera bordata di verde e lo scettro d'argento"></canvas>
+      <canvas id="portrait" width="220" height="272" role="img" aria-label="Atzara in guardia: velo bianco, giacca rossa ricamata, gonna nera a fiori, fascia verde e spada"></canvas>
       <h1 id="panel-title">The Golden Jana</h1>
-      <p id="panel-text">Atzara contro cinque ondate, con tre cuori e un filo d'oro.</p>
+      <p id="panel-text">Libera la corte, poi passa dall'arco e salva la vigna.</p>
       <button id="panel-button" type="button">Gioca</button>
-      <p id="panel-hint">Servono una tastiera o un gamepad.</p>
+      <p id="panel-hint">Tocca un nemico per affrontarlo. Trova il suo punto debole e rompi lo scudo.</p>
     </section>
+    <section id="deck" aria-label="Comandi di battaglia" hidden></section>
   </div>
   <dl id="keys">
-    <div><dt>WASD o frecce</dt><dd>Muoversi</dd></div>
-    <div><dt>J</dt><dd>Frustata, ricarica il filo</dd></div>
-    <div><dt>K</dt><dd>Lancio: lega o aggancia le pietre</dd></div>
-    <div><dt>L</dt><dd>Schivata</dd></div>
+    <div><dt>WASD o frecce</dt><dd>Muoversi, scegliere</dd></div>
+    <div><dt>Invio o J</dt><dd>Confermare</dd></div>
+    <div><dt>Q, E</dt><dd>Boost</dd></div>
     <div><dt>Esc</dt><dd>Pausa</dd></div>
     <div><dt>M</dt><dd>Audio</dd></div>
+    <div><dt>Mouse o dito</dt><dd>Funzionano ovunque</dd></div>
   </dl>
 </main>
 <script type="module" src="/src/main.ts"></script>

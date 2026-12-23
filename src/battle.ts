@@ -1,0 +1,152 @@
+import { BOOST, DAMAGE, FOES, HERO, SKILLS, type Element, type FoeKind, type SkillId } from './tuning';
+
+/** Chi agisce: Atzara oppure il numero di un nemico. */
+export type Who = 'hero' | number;
+export interface Foe { kind: FoeKind; name: string; hp: number; maxHp: number; shield: number; maxShield: number; weak: Element[]; known: Set<Element>; tried: Set<Element>; broken: number; turns: number; charged: boolean; first: boolean }
+
+/** Quello che è successo, in ordine: la schermata lo racconta un passo alla volta. */
+export type Event =
+  | { type: 'round'; order: Who[]; next: Who[]; bp: number }
+  | { type: 'turn'; who: Who; order: Who[]; next: Who[] }
+  | { type: 'skill'; skill: SkillId; boost: number; targets: number[]; thread: number; bp: number }
+  | { type: 'strike'; who: number; heavy: boolean }
+  | { type: 'charge'; who: number }
+  | { type: 'hit'; who: Who; amount: number; hp: number; weak: boolean; shield: number; element?: Element; hit: number }
+  | { type: 'break'; who: number }
+  | { type: 'recover'; who: number; shield: number }
+  | { type: 'heal'; amount: number; hp: number }
+  | { type: 'guard' }
+  | { type: 'fall'; who: Who }
+  | { type: 'end'; won: boolean };
+
+/** Le regole dello scontro a turni, senza grafica. */
+export class Battle {
+  hp: number;
+  thread: number;
+  bp = 0;
+  foes: Foe[];
+  over = false;
+  private queue: Who[] = [];
+  private guarding = false;
+  private boosted = false;
+  private events: Event[] = [];
+
+  constructor(kinds: readonly FoeKind[], hero: { hp: number; thread: number }, private readonly random: () => number = Math.random, known?: Map<FoeKind, Set<Element>>, tried?: Map<FoeKind, Set<Element>>) {
+    this.hp = hero.hp;
+    this.thread = hero.thread;
+    this.foes = kinds.map((kind) => {
+      const s = FOES[kind];
+      const memory = (m?: Map<FoeKind, Set<Element>>) => { if (!m) return new Set<Element>(); if (!m.has(kind)) m.set(kind, new Set()); return m.get(kind)!; };
+      return { kind, name: s.name, hp: s.hp, maxHp: s.hp, shield: s.shield, maxShield: s.shield, weak: s.weak, known: memory(known), tried: memory(tried), broken: 0, turns: 0, charged: false, first: false };
+    });
+  }
+
+  /** Fa scorrere i turni fino al primo di Atzara. */
+  begin(): Event[] { return this.collect(() => this.advance()); }
+
+  get alive(): number[] { return this.foes.flatMap((f, i) => (f.hp > 0 ? [i] : [])); }
+
+  /** Quanto Boost si può spendere adesso su questa abilità. */
+  maxBoost(id: SkillId): number { return SKILLS[id].boost === 'none' ? 0 : Math.min(BOOST.spend, this.bp); }
+
+  canUse(id: SkillId): boolean { return this.thread >= SKILLS[id].cost; }
+
+  /** Il turno di Atzara, poi quelli dei nemici fino al suo prossimo. */
+  act(id: SkillId, boost: number, target: number): Event[] {
+    if (this.over || !this.canUse(id)) return [];
+    return this.collect(() => {
+      const skill = SKILLS[id], spent = Math.max(0, Math.min(boost, this.maxBoost(id)));
+      const targets = !skill.element ? [] : skill.all ? this.alive : [this.foes[target]?.hp > 0 ? target : this.alive[0]];
+      this.thread -= skill.cost;
+      this.bp -= spent;
+      this.boosted = spent > 0;
+      this.guarding = false;
+      this.events.push({ type: 'skill', skill: id, boost: spent, targets, thread: this.thread, bp: this.bp });
+      const force = skill.boost === 'power' ? 1 + spent * BOOST.power : 1, hits = skill.hits + (skill.boost === 'hits' ? spent : 0);
+      if (id === 'difesa') { this.guarding = true; this.events.push({ type: 'guard' }); }
+      if (id === 'erbe') {
+        const amount = Math.min(HERO.hp - this.hp, Math.round(skill.power * force));
+        this.hp += amount;
+        this.events.push({ type: 'heal', amount, hp: this.hp });
+      }
+      for (let n = 0; n < hits; n++) for (const i of targets) if (this.foes[i].hp > 0) this.strikeFoe(i, skill.power * force, skill.element!, n);
+      if (!this.alive.length) return this.finish(true);
+      this.advance();
+    });
+  }
+
+  // ---- turni ----
+
+  private collect(run: () => void): Event[] { this.events = []; run(); return this.events; }
+
+  /** Ordine del prossimo giro: prima chi si è difeso o si è appena ripreso, poi per velocità. */
+  private lineup(upcoming: boolean): Who[] {
+    const wait = upcoming ? 1 : 0;
+    const list = this.foes.flatMap((f, i) => (f.hp > 0 && f.broken <= wait ? [{ who: i as Who, first: f.first || (upcoming && f.broken === 1), speed: FOES[f.kind].speed }] : []));
+    list.push({ who: 'hero', first: this.guarding, speed: HERO.speed });
+    return list.sort((a, b) => Number(b.first) - Number(a.first) || b.speed - a.speed).map((e) => e.who);
+  }
+
+  private startRound(): void {
+    this.foes.forEach((f, i) => {
+      f.first = false;
+      if (f.hp <= 0 || f.broken === 0 || --f.broken > 0) return;
+      f.shield = f.maxShield;
+      f.first = true;
+      this.events.push({ type: 'recover', who: i, shield: f.shield });
+    });
+    if (!this.boosted) this.bp = Math.min(BOOST.max, this.bp + 1);
+    this.boosted = false;
+    this.queue = this.lineup(false);
+    this.events.push({ type: 'round', order: [...this.queue], next: this.lineup(true), bp: this.bp });
+  }
+
+  private advance(): void {
+    for (;;) {
+      if (!this.queue.length) this.startRound();
+      const who = this.queue.shift()!;
+      if (who !== 'hero' && (this.foes[who].hp <= 0 || this.foes[who].broken > 0)) continue;
+      this.events.push({ type: 'turn', who, order: [who, ...this.queue.filter((w) => w === 'hero' || (this.foes[w].hp > 0 && !this.foes[w].broken))], next: this.lineup(true) });
+      if (who === 'hero') return;
+      this.foeTurn(who);
+      if (this.hp <= 0) return this.finish(false);
+    }
+  }
+
+  private foeTurn(i: number): void {
+    const f = this.foes[i], { attack, heavy } = FOES[f.kind];
+    f.turns++;
+    if (heavy && !f.charged && f.turns % 3 === 0) { f.charged = true; this.events.push({ type: 'charge', who: i }); return; }
+    const strong = heavy !== undefined && f.charged;
+    f.charged = false;
+    this.events.push({ type: 'strike', who: i, heavy: strong });
+    const amount = this.roll((strong ? heavy : attack) * (this.guarding ? DAMAGE.guard : 1));
+    this.hp = Math.max(0, this.hp - amount);
+    this.events.push({ type: 'hit', who: 'hero', amount, hp: this.hp, weak: false, shield: 0, hit: 0 });
+  }
+
+  private roll(power: number): number { return Math.max(1, Math.round(power * (1 + (this.random() * 2 - 1) * DAMAGE.spread))); }
+
+  private strikeFoe(i: number, power: number, element: Element, hit: number): void {
+    const f = this.foes[i], weak = f.weak.includes(element);
+    f.tried.add(element);
+    if (weak) f.known.add(element);
+    const amount = this.roll(power * (weak ? DAMAGE.weak : 1) * (f.broken ? DAMAGE.broken : 1));
+    f.hp = Math.max(0, f.hp - amount);
+    const cracks = weak && !f.broken && f.shield > 0;
+    if (cracks) f.shield--;
+    this.events.push({ type: 'hit', who: i, amount, hp: f.hp, weak, shield: f.shield, element, hit });
+    if (f.hp <= 0) { this.events.push({ type: 'fall', who: i }); return; }
+    if (cracks && f.shield === 0) { // Break: perde il resto di questo giro e tutto il prossimo
+      f.broken = 2;
+      f.charged = false;
+      this.events.push({ type: 'break', who: i });
+    }
+  }
+
+  private finish(won: boolean): void {
+    this.over = true;
+    if (!won) this.events.push({ type: 'fall', who: 'hero' });
+    this.events.push({ type: 'end', won });
+  }
+}

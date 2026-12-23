@@ -1,0 +1,310 @@
+import type { Battle, Event, Who } from './battle';
+import { icon } from './icons';
+import type { Input } from './input';
+import { play } from './sfx';
+import type { Stage } from './stage';
+import { BOOST, HERO, SKILLS, type SkillId } from './tuning';
+
+const IDS = Object.keys(SKILLS) as SkillId[];
+const make = <K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] => {
+  const e = document.createElement(tag);
+  e.className = className;
+  if (text) e.textContent = text;
+  return e;
+};
+
+interface Tag { box: HTMLButtonElement; shield: HTMLElement; badge: HTMLElement; weak: HTMLElement; bar: HTMLElement; shieldNow: number; brokenNow: boolean }
+
+/** La schermata di battaglia: comandi, ordine dei turni, scudi e punti deboli. Racconta gli eventi delle regole uno alla volta. */
+export class BattleView {
+  /** Oltre 1 accelera il racconto, per le prove automatiche. */
+  speed = 1;
+  choosing = false;
+  private battle!: Battle;
+  private skill = 0;
+  private boost = 0;
+  private target = 0;
+  private bp = 0;
+  /** Quello che si vede: le regole sono già avanti di qualche evento. */
+  private shownHp = 0;
+  private shownThread = 0;
+  private tags: Tag[] = [];
+  private faces = new Map<string, HTMLCanvasElement>();
+  private done: (won: boolean) => void = () => {};
+  private readonly order = make('ol', 'order');
+  private readonly menu = make('div', 'menu');
+  private readonly text = make('p', 'about');
+  private readonly pips = make('div', 'pips');
+  private readonly less = make('button', 'step', '−');
+  private readonly more = make('button', 'step', '+');
+  private readonly go = make('button', 'go', 'Agisci');
+  private readonly status = make('div', 'status');
+  private readonly call = make('p', 'call');
+  private readonly floats = make('div', 'floats');
+  private rows: HTMLButtonElement[] = [];
+
+  constructor(private readonly over: HTMLElement, private readonly deck: HTMLElement, private readonly stage: Stage, private readonly input: Input) {
+    this.order.setAttribute('aria-label', 'Ordine dei turni');
+    this.call.setAttribute('aria-live', 'polite');
+    this.less.setAttribute('aria-label', 'Meno Boost'); this.more.setAttribute('aria-label', 'Più Boost');
+    IDS.forEach((id, i) => {
+      const s = SKILLS[id], row = make('button', 'skill');
+      row.append(icon(id), make('span', 'name', s.name), make('span', 'cost', s.cost ? String(s.cost) : ''));
+      row.addEventListener('click', () => { if (!this.choosing) return; if (this.skill === i && matchMedia('(hover: hover)').matches) this.confirm(); else { this.skill = i; this.refresh(); } });
+      row.addEventListener('mousedown', (e) => e.preventDefault()); // il fuoco resta alla tastiera
+      this.rows.push(row);
+      this.menu.append(row);
+    });
+    const boost = make('div', 'boost');
+    boost.append(make('span', 'label', 'Boost'), this.less, this.pips, this.more);
+    const middle = make('div', 'middle');
+    middle.append(this.text, boost, this.go);
+    this.deck.append(this.menu, middle, this.status);
+    this.less.addEventListener('click', () => this.addBoost(-1));
+    this.more.addEventListener('click', () => this.addBoost(1));
+    this.go.addEventListener('click', () => this.confirm());
+    for (const b of [this.less, this.more, this.go]) b.addEventListener('mousedown', (e) => e.preventDefault());
+    this.over.append(this.order, this.floats, this.call);
+  }
+
+  /** Mostra lo scontro e si risolve quando finisce: vero se vinto. */
+  async fight(battle: Battle): Promise<boolean> {
+    this.battle = battle;
+    this.skill = this.boost = 0;
+    this.target = 0;
+    this.stage.enterFight(battle.foes);
+    for (const t of this.tags) t.box.remove();
+    this.tags = battle.foes.map((f, i) => {
+      const box = make('button', 'foe'), badge = make('span', 'badge'), shield = make('b'), weak = make('span', 'weak'), bar = make('i');
+      const life = make('span', 'life');
+      life.append(bar);
+      badge.append(icon('scudo'), shield);
+      const row = make('span', 'row');
+      row.append(badge, weak);
+      box.append(make('span', 'name', f.name), life, row);
+      box.addEventListener('mousedown', (e) => e.preventDefault());
+      box.addEventListener('click', () => { if (this.choosing && f.hp > 0) { this.target = i; this.refresh(); } });
+      this.over.append(box);
+      return { box, shield, badge, weak, bar, shieldNow: f.shield, brokenNow: false };
+    });
+    this.over.hidden = this.deck.hidden = false;
+    battle.foes.forEach((_, i) => this.refreshTag(i));
+    this.shownHp = battle.hp; this.shownThread = battle.thread;
+    this.setStatus(battle.hp, battle.thread);
+    const finished = new Promise<boolean>((resolve) => { this.done = resolve; });
+    const opening = battle.begin();
+    await this.wait(650);
+    void this.tell(opening);
+    return finished;
+  }
+
+  close(): void {
+    this.over.hidden = this.deck.hidden = true;
+    this.choosing = false;
+    this.floats.replaceChildren();
+  }
+
+  private wait(ms: number): Promise<void> { return new Promise((r) => setTimeout(r, ms / this.speed)); }
+
+  // ---- comandi ----
+
+  /** Da chiamare a ogni fotogramma. */
+  update(): void {
+    this.tags.forEach((t, i) => {
+      const p = this.stage.project(i, 'foot');
+      t.box.style.left = `${p.x * 100}%`; t.box.style.top = `${p.y * 100}%`;
+    });
+    const step = (key: 'up' | 'down' | 'left' | 'right') => this.input.take(key);
+    const up = step('up'), down = step('down'), left = step('left'), right = step('right'), more = this.input.take('more'), less = this.input.take('less'), confirm = this.input.take('confirm');
+    if (!this.choosing) return;
+    if (up || down) { this.skill = (this.skill + (down ? 1 : IDS.length - 1)) % IDS.length; this.boost = Math.min(this.boost, this.battle.maxBoost(IDS[this.skill])); play('pick'); this.refresh(); }
+    if (left || right) {
+      const alive = this.battle.alive, at = alive.indexOf(this.target);
+      this.target = alive[(at + (right ? 1 : alive.length - 1)) % alive.length];
+      play('pick'); this.refresh();
+    }
+    if (more || less) this.addBoost(more ? 1 : -1);
+    if (confirm) this.confirm();
+  }
+
+  private addBoost(n: number): void {
+    if (!this.choosing) return;
+    const next = Math.max(0, Math.min(this.battle.maxBoost(IDS[this.skill]), this.boost + n));
+    if (next === this.boost) { play('empty'); return; }
+    this.boost = next;
+    play(n > 0 ? 'boost' : 'pick');
+    if (n > 0) this.stage.effect('boost', 'hero');
+    this.refresh();
+  }
+
+  private confirm(): void {
+    if (!this.choosing) return;
+    const id = IDS[this.skill];
+    if (!this.battle.canUse(id)) { play('empty'); this.say('Non c\'è abbastanza filo'); return; }
+    this.choosing = false;
+    const events = this.battle.act(id, this.boost, this.target);
+    this.refresh();
+    void this.tell(events);
+  }
+
+  private refresh(): void {
+    const id = IDS[this.skill], s = SKILLS[id];
+    this.rows.forEach((r, i) => { r.classList.toggle('on', i === this.skill); r.classList.toggle('poor', !this.battle.canUse(IDS[i])); r.setAttribute('aria-pressed', String(i === this.skill)); });
+    this.text.textContent = s.text;
+    this.pips.replaceChildren(...Array.from({ length: BOOST.max }, (_, i) => make('i', i < this.bp ? (i >= this.bp - this.boost ? 'spent' : 'full') : '')));
+    this.pips.setAttribute('aria-label', `${this.bp} punti Boost, ${this.boost} da spendere`);
+    this.deck.classList.toggle('waiting', !this.choosing);
+    for (const b of [...this.rows, this.less, this.more, this.go]) b.disabled = !this.choosing;
+    this.stage.setAura(this.choosing ? this.boost : 0);
+    const aimed = (i: number) => this.choosing && !!s.element && (s.all || i === this.target);
+    this.tags.forEach((t, i) => t.box.classList.toggle('aimed', aimed(i) && this.battle.foes[i].hp > 0));
+  }
+
+  private refreshTag(i: number): void {
+    const f = this.battle.foes[i], t = this.tags[i];
+    t.shield.textContent = t.brokenNow ? '' : String(t.shieldNow);
+    t.badge.replaceChildren(icon(t.brokenNow ? 'rotto' : 'scudo', t.brokenNow ? 'Scudo rotto' : 'Scudo'), t.shield);
+    t.box.classList.toggle('broken', t.brokenNow);
+    t.weak.replaceChildren(...f.weak.map((w) => (f.known.has(w) ? icon(w, `Debole a ${SKILLS[w].name}`) : icon('ignoto', 'Punto debole da scoprire'))));
+  }
+
+  private setStatus(hp: number, thread: number): void {
+    const bar = (name: string, now: number, max: number, kind: string) => {
+      const row = make('div', `gauge ${kind}`), track = make('span', 'track'), fill = make('i');
+      fill.style.width = `${now / max * 100}%`;
+      track.append(fill);
+      row.append(make('span', 'label', name), track, make('b', '', `${now}/${max}`));
+      return row;
+    };
+    this.status.replaceChildren(make('strong', '', HERO.name), bar('Vita', hp, HERO.hp, 'hp'), bar('Filo', thread, HERO.thread, 'thread'));
+  }
+
+  private setOrder(now: Who[], next: Who[]): void {
+    const chip = (who: Who, first: boolean) => {
+      const kind = who === 'hero' ? 'hero' : this.battle.foes[who].kind;
+      let face = this.faces.get(kind);
+      if (!face) this.faces.set(kind, face = this.stage.face(kind));
+      const c = document.createElement('canvas'), li = make('li', `${who === 'hero' ? 'ours' : ''} ${first ? 'now' : ''}`);
+      c.width = face.width; c.height = face.height;
+      c.getContext('2d')!.drawImage(face, 0, 0);
+      li.append(c);
+      li.setAttribute('aria-label', who === 'hero' ? HERO.name : this.battle.foes[who].name);
+      return li;
+    };
+    this.order.replaceChildren(...now.map((w, i) => chip(w, i === 0)), make('li', 'gap', 'poi'), ...next.map((w) => chip(w, false)));
+  }
+
+  private say(text: string): void {
+    this.call.textContent = text;
+    this.call.getAnimations().forEach((a) => a.cancel());
+    this.call.animate([{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: 1500 / this.speed, fill: 'forwards' });
+  }
+
+  private float(who: Who, text: string, kind: string): void {
+    const p = this.stage.project(who, 'chest'), f = make('span', kind, text);
+    f.style.left = `${p.x * 100 + (Math.random() - 0.5) * 4}%`; f.style.top = `${p.y * 100 - 3}%`;
+    this.floats.append(f);
+    f.animate([{ transform: 'translate(-50%, 0) scale(1.7)', opacity: 1 }, { transform: 'translate(-50%, -30%) scale(1)', opacity: 1, offset: 0.18 }, { transform: 'translate(-50%, -70%) scale(1)', opacity: 1, offset: 0.7 }, { transform: 'translate(-50%, -140%) scale(1)', opacity: 0 }], { duration: 1000 })
+      .finished.then(() => f.remove(), () => f.remove());
+  }
+
+  // ---- racconto ----
+
+  private async tell(events: Event[]): Promise<void> {
+    const { stage, battle } = this;
+    let landed = 0, skill: SkillId = 'spada', boost = 0;
+    for (const e of events) {
+      if (e.type === 'round') { this.bp = e.bp; this.setOrder(e.order, e.next); this.refresh(); }
+      else if (e.type === 'turn') {
+        stage.heroHome(); stage.heroThread(null);
+        this.setOrder(e.order, e.next);
+        if (e.who !== 'hero') { await this.wait(260); continue; }
+        this.boost = 0;
+        if (!(battle.foes[this.target]?.hp > 0)) this.target = battle.alive[0];
+        this.choosing = true;
+        this.input.clear();
+        this.refresh();
+      } else if (e.type === 'skill') {
+        ({ skill, boost } = e);
+        this.bp = e.bp;
+        this.refresh();
+        this.shownThread = e.thread;
+        this.setStatus(this.shownHp, e.thread);
+        this.say(SKILLS[skill].name + (boost ? ` · Boost ${boost}` : ''));
+        if (boost) { stage.effect('boost', 'hero'); stage.setAura(boost); play('boost'); await this.wait(260); }
+        landed = -1;
+      } else if (e.type === 'hit' && e.who === 'hero') {
+        stage.heroHurt();
+        stage.shake(e.amount > 18 ? 5 : 2.6);
+        play('hurt');
+        this.float('hero', String(e.amount), 'pain');
+        this.shownHp = e.hp;
+        this.setStatus(e.hp, this.shownThread);
+        await this.wait(430);
+      } else if (e.type === 'hit') {
+        const i = e.who as number;
+        if (landed !== e.hit) { landed = e.hit; await this.swing(skill, i, boost); }
+        stage.foeHurt(i, e.weak);
+        stage.burst(i, skill === 'vento' ? 'wind' : 'gold', e.weak ? 18 : 9);
+        stage.shake(e.weak ? 2 : 1);
+        play('hit');
+        this.float(i, String(e.amount), e.weak ? 'weak' : 'plain');
+        const t = this.tags[i];
+        t.shieldNow = e.shield;
+        t.bar.style.width = `${e.hp / battle.foes[i].maxHp * 100}%`;
+        this.refreshTag(i);
+        await this.wait(e === events.at(-1) ? 300 : skill === 'vento' ? 60 : 230);
+      } else if (e.type === 'break') {
+        this.tags[e.who].brokenNow = true;
+        this.refreshTag(e.who);
+        stage.setCharging(-1);
+        stage.effect('break', e.who); stage.burst(e.who, 'bone', 26); stage.shake(5);
+        play('break');
+        this.float(e.who, 'BREAK', 'break');
+        await this.wait(800);
+      } else if (e.type === 'recover') {
+        const t = this.tags[e.who];
+        t.brokenNow = false; t.shieldNow = e.shield;
+        this.refreshTag(e.who);
+        await this.wait(200);
+      } else if (e.type === 'strike') {
+        if (e.heavy) { this.say('Vampata infernale'); await this.wait(300); }
+        stage.setCharging(-1);
+        stage.foeLunge(e.who);
+        play('dash');
+        await this.wait(210);
+        if (e.heavy) stage.burst('hero', 'fire', 50);
+      } else if (e.type === 'charge') {
+        stage.setCharging(e.who);
+        this.say('Il capo raccoglie il fuoco: rompi lo scudo!');
+        play('warn');
+        await this.wait(1100);
+      } else if (e.type === 'heal') {
+        await this.wait(stage.heroPlay('heal'));
+        stage.effect('erbe', 'hero'); stage.burst('hero', 'leaf', 20);
+        play('heal');
+        this.float('hero', `+${e.amount}`, 'cure');
+        this.shownHp = e.hp;
+        this.setStatus(e.hp, this.shownThread);
+        await this.wait(600);
+      } else if (e.type === 'guard') { stage.effect('break', 'hero'); play('parry'); await this.wait(420); }
+      else if (e.type === 'fall') {
+        if (e.who === 'hero') { stage.heroFall(); await this.wait(900); } else { stage.foeFall(e.who); this.tags[e.who].box.classList.add('gone'); await this.wait(240); }
+      } else {
+        stage.heroThread(null); stage.heroHome(); stage.setAura(0);
+        play(e.won ? 'win' : 'hurt');
+        this.say(e.won ? 'Vittoria!' : 'Atzara è caduta');
+        await this.wait(1300);
+        this.done(e.won);
+      }
+    }
+  }
+
+  private async swing(skill: SkillId, i: number, boost: number): Promise<void> {
+    const { stage } = this;
+    stage.heroThread(null);
+    if (skill === 'spada') { play('whip'); await this.wait(stage.heroPlay('slash', i)); }
+    else if (skill === 'filo') { const t = stage.heroPlay('thread'); await this.wait(t * 0.85); play('throw'); stage.heroThread(i); await this.wait(t * 0.15); }
+    else if (skill === 'luce' || skill === 'vento') { await this.wait(stage.heroPlay('cast')); play(skill === 'luce' ? 'light' : 'wind'); stage.effect(skill, i, boost); if (SKILLS[skill].all) for (const o of this.battle.foes.keys()) if (o !== i && !this.tags[o].box.classList.contains('gone')) stage.effect(skill, o, boost); await this.wait(280); }
+  }
+}
