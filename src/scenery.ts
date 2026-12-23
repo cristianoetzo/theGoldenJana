@@ -18,17 +18,17 @@ export function pixelTexture(canvas: HTMLCanvasElement): THREE.CanvasTexture {
   return t;
 }
 
-/** Illumina le figure piatte come il terreno: così la luce non cambia quando gira la telecamera. */
+/** Illumina le figure piatte come il terreno su cui poggiano. */
 function upright(g: THREE.PlaneGeometry): THREE.PlaneGeometry {
   const n = g.attributes.normal;
   for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0);
   return g;
 }
 
-/** Figura piatta in piedi, con i piedi nell'origine. Si gira verso la telecamera insieme alle altre. */
-export function billboard(texture: THREE.Texture, width: number, height: number): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshLambertMaterial> {
-  const geometry = new THREE.PlaneGeometry(width * PIXEL, height * PIXEL * 1.1); // un po' più alta: la telecamera guarda dall'alto e schiaccia
-  geometry.translate(0, height * PIXEL * 0.55, 0);
+/** Figura piatta in piedi rivolta alla telecamera, con i piedi nell'origine; sink sono i pixel sotto i piedi. */
+export function billboard(texture: THREE.Texture, width: number, height: number, pixel = PIXEL, sink = 0): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshLambertMaterial> {
+  const geometry = new THREE.PlaneGeometry(width * pixel, height * pixel * 1.1); // un po' più alta: la telecamera guarda dall'alto e schiaccia
+  geometry.translate(0, (height / 2 - sink) * pixel * 1.1, 0);
   const mesh = new THREE.Mesh(upright(geometry), new THREE.MeshLambertMaterial({ map: texture, alphaTest: 0.5, shadowSide: THREE.DoubleSide }));
   mesh.castShadow = true;
   return mesh;
@@ -36,10 +36,10 @@ export function billboard(texture: THREE.Texture, width: number, height: number)
 
 const LOWER = 24; // dislivello tra la stanza e il paese
 
-export interface Scenery { group: THREE.Group; turn(yaw: number): void; motes: THREE.Points }
+export interface Scenery { group: THREE.Group; motes: THREE.Points }
 
-export function buildScenery(hookTexture: THREE.Texture): Scenery {
-  const group = new THREE.Group(), facing: THREE.Object3D[] = [], r = random(21);
+export function buildScenery(): Scenery {
+  const group = new THREE.Group(), r = random(21);
   const lambert = (map: THREE.Texture, color = '#ffffff') => new THREE.MeshLambertMaterial({ map, color });
   const stone = pixelTexture(paint.stoneTile());
 
@@ -146,7 +146,6 @@ export function buildScenery(hookTexture: THREE.Texture): Scenery {
     const m = billboard(canvas, w, h);
     m.position.set(x, y, z);
     m.scale.set(flip ? -scale : scale, scale, scale);
-    facing.push(m);
     group.add(m);
   };
   const rosemary = [3, 11, 23].map((s) => pixelTexture(paint.bush('rosemary', s)));
@@ -154,14 +153,31 @@ export function buildScenery(hookTexture: THREE.Texture): Scenery {
   const broom = [7, 31].map((s) => pixelTexture(paint.bush('broom', s)));
   const oaks = [2, 13].map((s) => pixelTexture(paint.corkOak(s)));
   BUSHES.forEach((b, i) => stand(rosemary[i % 3], 72, 56, worldX(b.x), 0, worldZ(b.y) + 4, 0.8, i % 2 === 0));
-  HOOKS.forEach((h) => stand(hookTexture, 30, 36, worldX(h.x), 0, worldZ(h.y) + 3, 1.15));
+  // pietre fitte con l'anello d'oro
+  const ring = new THREE.MeshPhongMaterial({ color: '#f0b030', emissive: '#7a4a00', specular: '#fff0b0', shininess: 60 }), lichen = [new THREE.Color('#c3cad2'), new THREE.Color('#98a0aa'), new THREE.Color('#8f9f62')];
+  HOOKS.forEach((h, n) => {
+    const g = new THREE.CylinderGeometry(4.8, 8.6, 24, 10, 7), p = g.attributes.position, tint: number[] = [];
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i), a = Math.atan2(p.getX(i), p.getZ(i)), k = 1 + Math.sin(a * 3 + n) * 0.07 + Math.sin(y * 0.9 + a * 2 + n * 2) * 0.06;
+      p.setXYZ(i, p.getX(i) * k, y > 11 ? y + Math.cos(a + n) * 1.2 : y, p.getZ(i) * k * 0.72);
+      const c = lichen[y < -8 || (y > 10 && r.next() > 0.65) ? 2 : i % 5 === 0 ? 1 : 0];
+      tint.push(c.r, c.g, c.b);
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3));
+    g.computeVertexNormals();
+    const menhir = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: stone, vertexColors: true, flatShading: true }));
+    menhir.position.set(worldX(h.x), 11, worldZ(h.y));
+    const hoop = new THREE.Mesh(new THREE.TorusGeometry(3.6, 0.95, 10, 24), ring);
+    hoop.position.set(worldX(h.x), 12.5, worldZ(h.y) + 5.8);
+    hoop.rotation.x = -0.12;
+    for (const m of [menhir, hoop]) m.castShadow = m.receiveShadow = true;
+    group.add(menhir, hoop);
+  });
   for (const [x, z, s] of [[-66, -26, 1.15], [32, -34, 1.25], [168, -40, 1.2], [-168, -34, 1.1], [-262, -30, 1.3], [48, -190, 1.5], [-70, -200, 1.6], [170, -200, 1.6], [-180, -210, 1.5]]) stand(r.pick(oaks), 140, 150, x, LOWER, back + z, s, r.next() > 0.5);
   for (let x = -250; x < 260; x += r.between(22, 46)) stand(r.pick([...myrtle, ...broom]), 72, 56, x, LOWER, back - r.between(13, 20), r.between(0.5, 0.8), r.next() > 0.5);
   for (const s of [-1, 1]) for (let z = back + 14; z < -back + 30; z += r.between(20, 34)) if (z < -44 || z > 50) stand(r.pick([...myrtle, ...broom]), 72, 56, s * (side + r.between(26, 44)), 0, z, r.between(0.7, 1), r.next() > 0.5);
   // primo piano, sfocato: ginestre e mirto davanti alla stanza
   for (let x = -230; x < 240; x += r.between(24, 40)) stand(r.pick([broom[0], broom[1], myrtle[0], myrtle[1]]), 72, 56, x, 0, -back + r.between(26, 48), r.between(0.95, 1.35), r.next() > 0.5);
-  for (const [x, z, s] of [[-300, -50, 1.4], [-330, 40, 1.5], [-390, -10, 1.7], [-290, 96, 1.2], [-420, 80, 1.7]]) stand(r.pick(oaks), 140, 150, x, 0, z, s);
-  for (let i = 0; i < 26; i++) stand(r.pick([...myrtle, ...broom]), 72, 56, r.between(-400, -215), 0, r.between(-80, 130), r.between(0.7, 1.1));
   const jar = pixelTexture(paint.jar());
   for (const [x, z] of [[-70, -36], [-62, -32], [26, -60], [-150, -40]]) stand(jar, 24, 30, x, LOWER, back + z, 0.8);
 
@@ -176,12 +192,18 @@ export function buildScenery(hookTexture: THREE.Texture): Scenery {
         return { x, z, s: r.between(0.5, 1) * (z > -back ? 1.5 : 1) };
       }
     });
-    mesh.userData.spots = spots;
+    spots.forEach((s, i) => {
+      dummy.position.set(s.x, 0, s.z); dummy.scale.setScalar(s.s); dummy.rotation.set(0, 0, 0); dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    });
     mesh.receiveShadow = true;
     group.add(mesh);
-    return mesh;
   };
-  const fields = [scatter(pixelTexture(paint.tuft(1)), 150), scatter(pixelTexture(paint.tuft(2)), 150), scatter(pixelTexture(paint.flowers(3, '#fffaf0', '#f2c14e')), 34), scatter(pixelTexture(paint.flowers(4, '#f39ab5', '#ffe08a')), 22), scatter(pixelTexture(paint.flowers(6, '#ffd44a', '#c9761c')), 22)];
+  scatter(pixelTexture(paint.tuft(1)), 150);
+  scatter(pixelTexture(paint.tuft(2)), 150);
+  scatter(pixelTexture(paint.flowers(3, '#fffaf0', '#f2c14e')), 34);
+  scatter(pixelTexture(paint.flowers(4, '#f39ab5', '#ffe08a')), 22);
+  scatter(pixelTexture(paint.flowers(6, '#ffd44a', '#c9761c')), 22);
 
   // ---- raggi di sole e pulviscolo ----
   const beam = document.createElement('canvas');
@@ -201,17 +223,5 @@ export function buildScenery(hookTexture: THREE.Texture): Scenery {
     new THREE.PointsMaterial({ color: '#ffe2a0', size: 1.1, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }));
   group.add(motes);
 
-  return {
-    group, motes,
-    turn(yaw) {
-      for (const f of facing) f.rotation.y = yaw;
-      for (const mesh of fields) {
-        (mesh.userData.spots as { x: number; z: number; s: number }[]).forEach((s, i) => {
-          dummy.position.set(s.x, 0, s.z); dummy.scale.setScalar(s.s); dummy.rotation.set(0, yaw, 0); dummy.updateMatrix();
-          mesh.setMatrixAt(i, dummy.matrix);
-        });
-        mesh.instanceMatrix.needsUpdate = true;
-      }
-    },
-  };
+  return { group, motes };
 }
