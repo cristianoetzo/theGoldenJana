@@ -199,7 +199,7 @@ export class Sim {
 
   // ---- filo d'oro ----
 
-  hand(): Point { return { x: this.player.x + Math.cos(this.facing) * 5, y: this.player.y + Math.sin(this.facing) * 5 }; }
+  private hand(): Point { return { x: this.player.x + Math.cos(this.facing) * 5, y: this.player.y + Math.sin(this.facing) * 5 }; }
 
   private throwThread(): void {
     if (!this.reel.spend(THROW.cost)) { this.reelShake = 260; this.fx.sound('empty'); return; }
