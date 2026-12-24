@@ -11,7 +11,9 @@ import { buildBosco } from './bosco';
 import { buildCorte } from './corte';
 import { buildPiazza, buildSantuario, buildVicoli } from './maschere';
 import { buildCampo, buildGalleria, buildSala } from './miniera';
-import { argia, bard, bat, bells, boar, boy, bronze, CANDLES, crab, deep, eater, elder, fisher, fly, freed, giant, girl, governor, herder, idol, jana, king, loom, luminous, masked, master, miner, mother, nameless, nightmare, owl, ox, penitent, piper, pupia, reeds, roper, rosa, vintner, herbalist, shade, shepherd, sister, sorrow, sorter, spinner, veiled, visage, wanderer, washer, water } from './figures';
+import { argia, bat, boar, boy, bronze, CANDLES, crab, deep, eater, fly, giant, governor, idol, king, loom, nameless, nightmare, owl, ox, penitent, pupia, reeds, shade, sorrow, spinner, visage, water } from './figures';
+import { bard, bells, elder, fisher, freed, girl, herbalist, herder, jana, luminous, masked, master, miner, mother, piper, roper, rosa, shepherd, sister, sorter, veiled, vintner, wanderer, washer } from './folk';
+import { BLINK, WALK } from './people';
 import { buildCaverne, buildCuore, buildSentiero } from './montagna';
 import { billboard, pixelTexture, worldX, worldZ, type Scenery } from './kit';
 import { buildAltopiano, buildIpogeo, buildNecropoli } from './domus';
@@ -55,12 +57,12 @@ const CAST: Record<Kind, { size: { width: number; height: number }; foot: number
   macedda: { size: { width: 330, height: 300 }, foot: 34, sink: 14, detail: 2.55, pixel: 0.235, top: 58 },
   numene: { size: { width: 268, height: 336 }, foot: 30, sink: 15, detail: 2.4, pixel: 0.205, top: 61 },
   lumina: { size: { width: 110, height: 190 }, foot: 16, sink: 8, detail: 2.5, pixel: 0.145, top: 26 },
-  larentu: { size: { width: 124, height: 214 }, foot: 20, sink: 10, detail: 2.75, pixel: 0.25, top: 50 },
+  larentu: { size: { width: 136, height: 214 }, foot: 20, sink: 10, detail: 2.75, pixel: 0.25, top: 50 },
   pupia: { size: { width: 124, height: 250 }, foot: 16, sink: 8, detail: 2.7, pixel: 0.25, top: 46 },
   cavuru: { size: { width: 210, height: 176 }, foot: 34, sink: 20, detail: 2.4, pixel: 0.235, top: 38 },
   filonzana: { size: { width: 262, height: 314 }, foot: 30, sink: 15, detail: 2.6, pixel: 0.235, top: 62 },
   telargiu: { size: { width: 290, height: 334 }, foot: 30, sink: 16, detail: 2.3, pixel: 0.23, top: 66 },
-  mariedda: { size: { width: 112, height: 196 }, foot: 18, sink: 9, detail: 2.7, pixel: 0.175, top: 32 },
+  mariedda: { size: { width: 116, height: 196 }, foot: 18, sink: 9, detail: 2.7, pixel: 0.175, top: 32 },
   barore: { size: { width: 124, height: 210 }, foot: 20, sink: 10, detail: 2.75, pixel: 0.25, top: 48 },
   pana: { size: { width: 112, height: 196 }, foot: 18, sink: 9, detail: 2.7, pixel: 0.25, top: 46 },
   annegau: { size: { width: 132, height: 232 }, foot: 22, sink: 11, detail: 2.55, pixel: 0.25, top: 52 },
@@ -138,6 +140,8 @@ const FLIES = new Set<Kind>(['ombra', 'pipistrello', 'pupia', 'caratza', 'rifles
 
 /** Le Janas sono minuscole: stanno a mezz'aria e fanno luce. */
 const TINY = new Set<Kind>(['jana', 'lumina']);
+/** Chi ha un volto vivo: ogni tanto sbatte gli occhi. */
+const BLINKS = new Set<Kind>(['elene', 'padre', 'gavinu', 'jana', 'madre', 'efis', 'luxia', 'bastianu', 'liberato', 'antoni', 'grazia', 'rosa', 'bisente', 'filumena', 'mariedda', 'barore', 'lumina', 'larentu', 'cantadore']);
 /** Chi ha solo due pose le alterna sempre, a questo ritmo. */
 const BEATS: Partial<Record<Kind, number>> = { ombra: 3, pupia: 1.7, ammutadori: 2, pipistrello: 11, macedda: 13, stria: 3.4 };
 
@@ -540,7 +544,7 @@ export class Stage {
 
   private pose(board: Board, kind: Kind, angle: number, phase: number, moving: boolean): void {
     const turn = Math.round(Math.atan2(Math.cos(angle), Math.sin(angle)) / (Math.PI * 2) * DIRECTIONS);
-    const beat = BEATS[kind], step = beat ? (Math.floor(phase * beat) % 2 ? '0' : '1') : moving ? String(1 + Math.floor(phase * 7) % 4) : '0';
+    const beat = BEATS[kind], step = beat ? (Math.floor(phase * beat) % 2 ? '0' : '1') : moving ? String(1 + Math.floor(phase * 13) % WALK) : BLINKS.has(kind) && phase % 3.7 > 3.58 ? String(BLINK) : '0';
     const d = (turn + DIRECTIONS) % DIRECTIONS;
     board.userData.yaw = d ? d / DIRECTIONS * Math.PI * 2 : -0.35;
     board.material.map = this.frame(kind, step, d);
