@@ -140,6 +140,7 @@ export class Director {
     this.line.classList.remove('asking');
     this.line.hidden = true;
     this.skipper.hidden = false;
+    scrollTo({ top: 0 }); // sugli schermi bassi le risposte fanno scorrere la pagina
     return chosen;
   }
   private pick(): void {

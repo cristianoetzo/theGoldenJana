@@ -224,8 +224,8 @@ function man(step: number, role?: 'viandante' | 'minatore' | 'mere'): THREE.Grou
 }
 
 /** Le Janas e la madre: veste lunga, corpetto ricamato, velo e capelli sciolti. */
-const lady = (skirt: string, trim: string, veil: string, hair: string, pendant = '#dfe6f2') => (step: number): THREE.Group => {
-  const all = new THREE.Group(), skin = '#ecc4a0', sway = [0, 1, 0, -1][step % 4] * (step ? 1 : 0);
+const lady = (skirt: string, trim: string, veil: string, hair: string, pendant = '#dfe6f2', skin = '#ecc4a0') => (step: number): THREE.Group => {
+  const all = new THREE.Group(), sway = [0, 1, 0, -1][step % 4] * (step ? 1 : 0);
   all.add(robe(36, 6.6, 14.5, 13, (u, v) => (v > 0.88 ? trim : Math.sin(u * 82) > 0.45 ? tone(skirt, 1.35) : skirt)));
   all.add(ball([0, 42, 0], [7.4, 9.4, 5.6], (_u, _v, p) => (p.z > 0 && Math.abs(p.x) < 2.4 ? '#fbf4e6' : p.z > 0 && Math.abs(p.x) < 3.4 ? trim : tone(skirt, 0.8))), limb([0, 48, 0], [0, 52, 0.6], 2.4, 2.2, skin));
   for (const s of [-1, 1]) all.add(limb([s * 7, 47, 0], [s * 10.6, 38, 3 + sway * s], 3, 3.2, '#fbf4e6'), limb([s * 10.6, 38, 3 + sway * s], [s * 4.4, 34, 8.4], 2.6, 1.7, '#fbf4e6'), ball([s * 3.4, 33.8, 9], [1.6, 1.6, 1.6], skin, 12));
@@ -379,3 +379,96 @@ const gown = lady('#54466a', '#c9a24a', '#e8dccb', '#3a241a', '#c9a24a');
 export const veiled = (step: number) => { const g = gown(step); g.add(mask(57.4, 3.6, '#ece2d2', '#b8646a')); return g; };
 /** Grazia, la sorella di Bastianu. */
 export const sister = lady('#3f6a62', '#ffd06a', '#f6ead6', '#2a1a14', '#ffd06a');
+
+// ---- capitolo IV: il laghetto tra le vigne ----
+
+const drowned = lady('#8fa9b4', '#d4e6ea', '#dbe9ea', '#1f2c36', '#7fd8e0', '#b9ccd0');
+/** Una pana: lava nell'acqua i panni di un bambino, e non alza mai la testa. */
+export function washer(step: number): THREE.Group {
+  const all = drowned(step), wet = '#1f2c36';
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) all.add(limb([s * (3.6 + i * 0.7), 60 - i, 3.4 - i], [s * (4 + i * 1.5), 30 - i * 4 + Math.sin(i * 3 + step) * 1.4, 6.4 - i * 2], 1.5, 0.4, i % 2 ? wet : '#34485a')); // capelli fradici
+  all.add(surface((u, v) => [(u - 0.5) * (9 + v * 3), 34 - v * 15 + Math.cos(u * 9) * 0.7, 10.5 + Math.sin(u * 14 + v * 3) * 1.2], (u, v) => (v > 0.9 ? '#7fd8e0' : Math.sin(u * 14 + v * 3) > 0.4 ? '#ffffff' : '#dfeaf0'), 26, 12)); // il lenzuolino
+  for (let i = 0; i < 5; i++) all.add(ball([-5 + i * 2.4, 14 - (i * 5 + step * 3) % 11, 11], [0.6, 1.1, 0.6], '#9fe8f0', 8, true));
+  return all;
+}
+
+/** S'Annegau: chi è rimasto a cercare qualcuno in fondo all'acqua, e l'acqua gli è cresciuta addosso. */
+export function reeds(step: number): THREE.Group {
+  const all = new THREE.Group(), swing = stride(step);
+  const mud: Paint = (u, v, p) => { // fango scuro, alghe che colano, qualche riflesso d'acqua
+    const weed = Math.sin(p.x * 1.7 + Math.sin(p.y * 0.21 + p.x) * 1.3) * Math.sin(p.y * 0.13 + p.x * 2.3), wet = Math.sin(p.x * 2.9 + p.z * 1.3) * Math.sin(p.y * 1.7 + p.z * 2.1);
+    return wet > 0.86 ? '#8fd0c4' : weed > 0.62 ? '#7a9250' : weed > 0.34 ? '#54684a' : Math.sin(u * 13 + v * 9 + p.y) > 0.75 ? '#26382f' : '#36504a';
+  };
+  for (const s of [-1, 1]) { const z = swing * s * 5, lift = Math.max(0, -swing * s) * 2.5; all.add(limb([s * 4.4, 28, 0], [s * 6, 2 + lift, z + 1], 5.6, 4.4, mud), ball([s * 6, 2 + lift, z + 3], [4.4, 2.4, 5.6], '#26382f', 18)); }
+  all.add(robe(38, 9, 13, 9, mud, 13), ball([0, 41, 0], [12, 13, 9], mud), ball([0, 55, 4], [6.6, 7, 6.4], mud));
+  for (const s of [-1, 1]) all.add(ball([s * 2.6, 56, 9.6], [1.5, 1.2, 0.9], '#c8fff2', 12), limb([s * 10, 47, 1], [s * 16.5, 33, 6 - swing * s * 3], 5, 4, mud), limb([s * 16.5, 33, 6 - swing * s * 3], [s * 16, 18, 12 - swing * s * 4], 4, 5, mud));
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) all.add(limb([s * 16 + (i - 1) * 2.6, 17, 13], [s * 17 + (i - 1) * 3.4, 10, 16], 1.5, 0.6, '#54684a'));
+  for (let i = 0; i < 15; i++) { // canne e giunchi sulla schiena
+    const a = i * 2.4, x = Math.sin(a) * 9, z = -3 - (i % 4) * 1.6, h = 62 + (i * 7) % 17;
+    all.add(limb([x * 0.8, 40, z], [x * 1.5 + Math.sin(i + step) * 0.8, h, z - 3], 0.9, 0.5, i % 3 ? '#8a9a4a' : '#b8a860'));
+    if (i % 3 === 0) all.add(limb([x * 1.45, h - 6, z - 3], [x * 1.52, h + 1, z - 3], 1.6, 1.4, '#6a4024'));
+  }
+  for (let i = 0; i < 9; i++) all.add(ball([Math.sin(i * 2.1) * 9, 30 + (i * 5) % 20, 6.4 + Math.cos(i) * 1.6], [2.4, 0.9, 2.2], i % 3 ? '#7fae4a' : '#e8a0b8', 10)); // ninfee
+  return all;
+}
+
+/** Su Maimone, guardiano dell'acqua: un bronzetto nuragico alto come una casa, con quattro occhi e quattro braccia. */
+export function bronze(): THREE.Group {
+  const all = new THREE.Group();
+  const cast = (u: number, v: number, p: THREE.Vector3) => (Math.sin(p.y * 0.5 + p.x * 0.7) * Math.sin(p.x * 0.4 - p.y * 0.23) > 0.62 ? '#5fae94' : Math.sin(u * 30 + v * 17) > 0.8 ? '#e0b060' : '#a87434');
+  const metal = (a: V3, b: V3, ra: number, rb: number, c: Paint = cast) => all.add(limb(a, b, ra, rb, c, true));
+  for (const s of [-1, 1]) {
+    metal([s * 6, 34, 0], [s * 7, 4, 0], 5.4, 4, (_u, v) => (Math.sin(v * 44) > 0.55 ? '#6a4418' : '#b8843c')); // schinieri a fasce
+    all.add(ball([s * 7, 2.4, 2.6], [4.4, 2.6, 7], cast, 20, true));
+  }
+  all.add(surface((u, v) => { const a = u * Math.PI * 2, r = 9.6 + v * 4; return [Math.sin(a) * r, 46 - v * 20, Math.cos(a) * r * 0.72]; }, (u, v) => (v > 0.88 ? '#e0b060' : Math.sin(u * 82) > 0.2 ? '#8a5a26' : '#b07c38'), 60, 16, true));
+  all.add(ball([0, 53, 0], [12.4, 13, 8], (u, v, p) => (p.z > 0 && Math.sin(p.y * 1.5) > 0.35 && Math.abs(p.x) < 8 ? '#e6bc6c' : cast(u, v, p)), 40, true)); // corazza a strisce
+  metal([0, 62, 0], [0, 69, 0.6], 4, 3.8);
+  all.add(ball([0, 75, 0.6], [6.6, 9, 6.6], cast, 36, true));
+  for (const s of [-1, 1]) for (const y of [77.6, 73.4]) all.add(ball([s * 2.8, y, 6.4], [2, 1.5, 1.2], '#6a4418', 16, true), ball([s * 2.8, y, 7.3], [1.1, 0.9, 0.7], '#a8fff0', 12)); // quattro occhi
+  metal([0, 78, 6.4], [0, 70.6, 8.8], 1, 1.7);
+  metal([-2.2, 68.4, 6.2], [2.2, 68.4, 6.2], 0.6, 0.6, '#4a2c10');
+  all.add(ball([0, 80, 0], [7.6, 6, 7.6], '#c08c40', 30, true)); metal([0, 80, 7], [0, 88, 0], 1.6, 1.2, '#e0b060'); // elmo crestato
+  for (const s of [-1, 1]) {
+    const horn: V3[] = [[s * 5, 83, 1], [s * 13, 88, 3], [s * 19, 99, 5], [s * 20, 113, 4]];
+    horn.slice(1).forEach((p, i) => metal(horn[i], p, 2.6 - i * 0.6, 2 - i * 0.55, '#c89448'));
+    all.add(ball([s * 20, 114.6, 4], [2.6, 2.6, 2.6], '#e6bc6c', 16, true));
+    metal([s * 11, 60, 1], [s * 21, 49, 5], 4.2, 3.4); metal([s * 21, 49, 5], [s * 19, 41, 15], 3.4, 2.6); // braccia basse, con gli scudi
+    all.add(ball([s * 19, 41, 18], [10.4, 10.4, 2.4], (_u, _v, p) => { const d = Math.hypot(p.x - s * 19, p.y - 41); return d < 2.4 ? '#f0cc80' : Math.sin(d * 1.9) > 0.3 ? '#b07c38' : '#5fae94'; }, 40, true), ball([s * 19, 41, 21], [2.4, 2.4, 2], '#f0cc80', 14, true));
+    metal([s * 10, 64, -1], [s * 22, 70, 0], 4, 3.2); metal([s * 22, 70, 0], [s * 26, 82, 4], 3.2, 2.5); // braccia alte, con le spade
+    metal([s * 23.6, 82, 4.6], [s * 29, 84, 4.6], 1.1, 1.1, '#6a4418'); metal([s * 26.3, 83, 4.6], [s * 31, 108, 5], 2, 0.3, '#d8c08a');
+  }
+  return all;
+}
+
+/** S'Abba Muda: l'acqua che non restituisce nessuno. Dentro si muovono i volti di chi è rimasto. */
+export function water(): THREE.Group {
+  const all = new THREE.Group();
+  const deep = (u: number, v: number, p: THREE.Vector3) => { const w = Math.sin(u * 44 + v * 16 + Math.sin(v * 11) * 2); return Math.sin(p.x * 5.1) * Math.sin(p.y * 4.3 + p.z) > 0.965 ? '#ffffff' : w > 0.86 ? '#bff4f4' : w > 0.45 ? '#3f8fae' : p.y < 12 ? '#2a6a8a' : '#173f66'; };
+  all.add(surface((u, v) => { const a = u * Math.PI * 2, r = 13 + Math.sin(v * 5.2) * 4 + v ** 5 * 17 + Math.sin(a * 5 + v * 9) * 1.3; return [Math.sin(a) * r, 74 * (1 - v) + 0.5, Math.cos(a) * r * 0.8]; }, deep, 110, 70, true));
+  all.add(ball([0, 76, 1], [13.4, 15, 11.4], deep, 60, true));
+  const visage = (x: number, y: number, z: number, k: number, pale: string) => { // un volto che affiora
+    all.add(ball([x, y, z], [4.6 * k, 6 * k, 2.6 * k], (_u, _v, p) => { const dx = Math.abs(p.x - x) / k, h = (p.y - y) / k; return Math.abs(h - 1 + ((dx - 1.9) / 1.5) ** 2 * -0.7 + 0.5) < 0.42 && Math.abs(dx - 1.9) < 1.4 ? '#1a3a58' : dx < 0.6 && h < 1 && h > -1.8 ? '#ffffff' : Math.hypot(dx / 4.6, h / 6) > 0.86 ? '#7fc4d0' : pale; }, 40)); // occhi chiusi, e nessuna bocca
+  };
+  visage(0, 77, 10, 1.75, '#dff6f4');
+  for (const [x, y, z, k] of [[-8, 52, 11, 0.95], [7, 44, 12, 1], [-4, 31, 12, 0.85], [11, 25, 12, 0.8], [-13, 19, 13, 0.85]]) visage(x, y, z, k, '#8fc8d0');
+  all.add(surface((u, v) => { // l'onda che le fa da cappuccio, e sta sempre per rompersi
+    const a = (0.16 + u * 0.68) * Math.PI * 2, b = v * Math.PI * 0.62, r = Math.sin(b) * (18 + Math.sin(u * 26) * 1.2);
+    return [Math.sin(a) * r, 78 + Math.cos(b) * 21 + Math.sin(u * 17) * (1 - v) * 1.5, Math.cos(a) * r * 0.9 + (1 - v) * 7 - 1];
+  }, (u, v, p) => (u < 0.05 || u > 0.95 || Math.sin(u * 60 + v * 14) > 0.86 ? '#e8ffff' : Math.sin(u * 60 + v * 14) > 0.4 ? '#4a9ab8' : deep(u, v, p)), 70, 40, true));
+  for (let i = 0; i < 8; i++) { const a = -1.3 + i * 0.37; all.add(ball([Math.sin(a) * 19, 88 + Math.cos(a) * 13 + (i % 3) * 3, 5], [1.5, 2.2, 1.5], '#bff4f4', 10, true)); } // spruzzi
+  for (const s of [-1, 1]) {
+    const arm: V3[] = [[s * 11, 62, 3], [s * 26, 60, 7], [s * 34, 46, 13], [s * 28, 34, 21]];
+    arm.slice(1).forEach((p, i) => all.add(limb(arm[i], p, 6 - i, 5.4 - i, deep, true)));
+    for (let i = 0; i < 4; i++) all.add(limb([s * 28, 34, 21], [s * (20 + i * 5), 24 + Math.abs(i - 1.5) * 1.5, 26], 2, 0.4, '#8fe0e8', true));
+  }
+  return all;
+}
+
+/** Tzia Rosa: vedova, nero su nero, con la cena al braccio. */
+const widow = lady('#1c1822', '#3a3244', '#17141c', '#c8c4c8', '#c8442a', '#cf9c7c');
+export function rosa(step: number): THREE.Group {
+  const all = widow(step);
+  all.add(limb([-11, 37, 5], [-11, 27, 8], 0.6, 0.6, '#8a6a3a'), surface((u, v) => { const a = u * Math.PI * 2, r = 4 + v * 2.4; return [-11 + Math.sin(a) * r, 19 + v * 7, 9 + Math.cos(a) * r]; }, (u, v) => (Math.sin(u * 50) * Math.sin(v * 16) > 0 ? '#c89a52' : '#96703a'), 30, 10), ball([-11, 26, 9], [6, 2.6, 6], (u) => (Math.sin(u * 40) > 0 ? '#f3ead8' : '#c8442a'), 24));
+  return all;
+}

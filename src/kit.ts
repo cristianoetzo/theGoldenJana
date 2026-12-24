@@ -73,6 +73,7 @@ export const tex = {
   holm: once(() => [1, 8, 15].map((s) => pixelTexture(paint.holmOak(s)))),
   cypress: once(() => pixelTexture(paint.cypress())),
   vine: once(() => [1, 2, 3, 4].map((s) => pixelTexture(paint.vine(s, s > 2)))),
+  oldVine: once(() => [1, 2, 3, 4].map((s) => pixelTexture(paint.oldVine(s)))),
   geranium: once(() => [1, 2].map((s) => pixelTexture(paint.geranium(s)))),
   sill: once(() => pixelTexture(paint.geranium(5, 34))),
 };
@@ -410,11 +411,11 @@ export class Kit {
   tree(texture: THREE.Texture, x: number, y: number, z: number, scale: number): void { this.plant(texture, 140, 150, x, y, z, scale, this.r.next() > 0.5); }
 
   /** Filare: un palo di testa, viti fitte e un filo teso. */
-  vines(from: [number, number], to: [number, number], step: number, height: (x: number, z: number) => number, scale = 1): void {
+  vines(from: [number, number], to: [number, number], step: number, height: (x: number, z: number) => number, scale = 1, leaves = tex.vine()): void {
     const n = Math.max(1, Math.round(Math.hypot(to[0] - from[0], to[1] - from[1]) / step));
     for (let i = 0; i <= n; i++) {
       const k = i / n, x = from[0] + (to[0] - from[0]) * k, z = from[1] + (to[1] - from[1]) * k, y = height(x, z);
-      this.plant(this.r.pick(tex.vine()), 60, 62, x + this.r.between(-0.6, 0.6) * scale, y - 0.6, z, scale * this.r.between(0.82, 0.96), this.r.next() > 0.5);
+      this.plant(this.r.pick(leaves), 60, 62, x + this.r.between(-0.6, 0.6) * scale, y - 0.6, z, scale * this.r.between(0.82, 0.96), this.r.next() > 0.5);
       if (i === 0 || i === n || i % 4 === 2) this.block(x, y + 13 * scale, z + (i === n ? 1.4 : -0.4) * scale, 2 * scale, 27 * scale, 2 * scale, 0, 0, '#7d5a38');
     }
   }

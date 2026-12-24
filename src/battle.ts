@@ -1,5 +1,5 @@
 import type { Bag, Stats } from './hero';
-import { BOOST, DAMAGE, FOE_GROWTH, FOES, HAZE_TURNS, FRIENDS, HERO, ITEMS, SKILLS, STONE_ROUNDS, type ItemId, type Element, type FoeKind, type FriendId, type SkillId, type SongId } from './tuning';
+import { BOOST, DAMAGE, FOE_GROWTH, FOES, FREED, HAZE_TURNS, FRIENDS, HERO, ITEMS, SKILLS, STONE_ROUNDS, type ItemId, type Element, type FoeKind, type FriendId, type SkillId, type SongId } from './tuning';
 
 /** Chi agisce: Atzara, un compagno oppure il numero di un nemico. */
 export type Ours = 'hero' | FriendId;
@@ -20,6 +20,9 @@ export type Event =
   /** Gli Occhi della Verità hanno svelato i nemici rimasti; le illusioni cadono, e possono tornare. */
   | { type: 'reveal' }
   | { type: 'illusion'; who: number; hp: number; shield: number }
+  /** Luce Gentile tocca un nemico: calmed ha perso il colpo caricato, freed è libero. */
+  | { type: 'purify'; who: number; shield: number; calmed: boolean; freed: boolean }
+  | { type: 'feed'; who: number; amount: number; hp: number }
   /** La canzone di Bastianu dà un punto Boost. */
   | { type: 'gift'; bp: number }
   | { type: 'recover'; who: number; shield: number }
@@ -105,11 +108,12 @@ export class Battle {
       }
       if (id === 'canzone') { this.bp = Math.min(BOOST.max, this.bp + 1); this.events.push({ type: 'gift', bp: this.bp }); }
       if (id in ITEMS) this.bag[id as ItemId]--;
-      if (id === 'erbe' || id === 'pane' || id === 'ballu') {
+      if (id === 'erbe' || id === 'pane' || id === 'ballu' || id === 'gentile') {
         const amount = Math.min(this.stats.hp - this.hp, Math.round(skill.power * force));
         this.hp += amount;
         this.events.push({ type: 'heal', amount, hp: this.hp });
       }
+      if (id === 'gentile') for (const i of this.alive) this.purify(i);
       if (id === 'mirto') {
         const amount = Math.min(this.stats.thread - this.thread, skill.power);
         this.thread += amount;
@@ -178,6 +182,8 @@ export class Battle {
     const amount = this.roll((strong ? heavy.power : attack) * (1 + (f.level - 1) * FOE_GROWTH.attack) * (1 - this.stats.armor) * this.cover);
     this.hp = Math.max(0, this.hp - amount);
     this.events.push({ type: 'hit', who: 'hero', amount, hp: this.hp, weak: false, shield: 0, hit: 0 });
+    const fed = strong ? Math.min(f.maxHp - f.hp, Math.round((heavy.drains ?? 0) * this.cover)) : 0;
+    if (fed) { f.hp += fed; this.events.push({ type: 'feed', who: i, amount: fed, hp: f.hp }); }
     const lost = strong ? Math.min(this.thread, Math.round((heavy.steals ?? 0) * this.cover)) : 0;
     if (lost) { this.thread -= lost; this.events.push({ type: 'steal', amount: lost, thread: this.thread }); }
   }
@@ -203,6 +209,17 @@ export class Battle {
       f.charged = false;
       this.events.push({ type: 'break', who: i });
     }
+  }
+
+  private purify(i: number): void {
+    const f = this.foes[i], calmed = f.charged, freed = !FOES[f.kind].heavy && f.hp <= f.maxHp * FREED, cracks = !freed && !f.fake && !f.broken && f.shield > 0;
+    if (f.fake) return;
+    f.charged = false;
+    if (freed) f.hp = 0;
+    if (cracks) f.shield--;
+    this.events.push({ type: 'purify', who: i, shield: f.shield, calmed, freed });
+    if (freed) this.events.push({ type: 'fall', who: i });
+    else if (cracks && f.shield === 0) { f.broken = 2; this.events.push({ type: 'break', who: i }); }
   }
 
   private finish(won: boolean): void {

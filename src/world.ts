@@ -45,7 +45,7 @@ export class World {
   constructor(private readonly on: WorldEvents) {}
 
   /** Comincia dal prologo, oppure dal luogo indicato con un'Atzara già cresciuta. */
-  begin(from = 0): void { this.started = true; this.hero = from ? Hero.seasoned(PLACES[from].level > 7 ? 3 : 2) : new Hero(); this.restore(); this.enter(PLACES[from]); }
+  begin(from = 0): void { this.started = true; this.hero = from ? Hero.seasoned(Math.max(2, 1 + PLACES.slice(0, from).filter((p) => p.closes).length)) : new Hero(); this.restore(); this.enter(PLACES[from]); }
 
   /** Il luogo dopo questo. Falso se la storia si ferma qui. */
   next(): boolean { const place = PLACES[PLACES.indexOf(this.place) + 1]; if (place) this.enter(place); return !!place; }

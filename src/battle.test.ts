@@ -149,3 +149,30 @@ describe('Bastianu e Occhi della Verità', () => {
     expect([...b.foes[1].known].sort()).toEqual(['luce', 'zirogna']);
   });
 });
+
+describe('Luce Gentile e S\'Abba Muda', () => {
+  const fight = (foes: FoeKind[]) => { const b = new Battle(foes, { hp: 60, thread: 60, stats: { ...new Hero().stats, hp: 400 }, bag: { pane: 0, mirto: 0 }, songs: ['compassione'] }, () => 0.5, new Map(), undefined, 1); b.begin(); return b; };
+
+  it('cura Atzara, toglie uno scudo a tutti, placa il colpo caricato e libera chi è allo stremo', () => {
+    const b = fight(['pana', 'annegau', 'abba']), [weary, shielded, boss] = b.foes, { hp } = b, shields = [shielded.shield, boss.shield];
+    weary.hp = 5; boss.charged = true; boss.hp = 5;
+    const events = b.act('gentile', 0, 0);
+    expect(events.find((e) => e.type === 'heal')).toMatchObject({ hp: hp + SKILLS.gentile.power });
+    expect(events.filter((e) => e.type === 'purify')).toEqual([
+      { type: 'purify', who: 0, shield: weary.shield, calmed: false, freed: true },
+      { type: 'purify', who: 1, shield: shields[0] - 1, calmed: false, freed: false },
+      { type: 'purify', who: 2, shield: shields[1] - 1, calmed: true, freed: false }, // i guardiani non si liberano così
+    ]);
+    expect(b.alive).toEqual([1, 2]);
+  });
+  it('se libera l\'ultimo nemico lo scontro è vinto', () => {
+    const b = fight(['pana']);
+    b.foes[0].hp = 1;
+    expect(b.act('gentile', 0, 0).at(-1)).toEqual({ type: 'end', won: true });
+  });
+  it('l\'abbraccio di S\'Abba Muda le ridà vita, meno se Atzara si difende', () => {
+    const fed = (move: 'difesa' | 'zirogna') => { const b = fight(['abba']); b.hp = 400; b.foes[0].hp = 100; b.foes[0].charged = true; const e = [...b.act(move, 0, 0), ...(b.over ? [] : b.act(move, 0, 0))].find((x) => x.type === 'feed'); return e?.type === 'feed' ? e.amount : 0; };
+    expect(fed('zirogna')).toBeGreaterThan(fed('difesa'));
+    expect(fed('difesa')).toBeGreaterThan(0);
+  });
+});

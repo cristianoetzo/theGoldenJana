@@ -65,6 +65,7 @@ const TUNES = {
   gorru: { drone: 55, beat: 760, notes: [165, 0, 196, 0, 220, 0, 0, 0, 247, 0, 220, 0, 196, 0, 0, 0] },
   festa: { drone: 73, beat: 300, notes: [294, 0, 349, 330, 294, 0, 262, 0, 294, 349, 392, 349, 330, 0, 262, 0] },
   canzone: { drone: 98, beat: 420, notes: [392, 0, 494, 523, 587, 0, 523, 0, 494, 0, 440, 494, 392, 0, 0, 0] },
+  laghetto: { drone: 87, beat: 560, notes: [349, 0, 0, 440, 0, 392, 0, 0, 330, 0, 349, 0, 262, 0, 0, 0] },
   casa: { drone: 98, beat: 270, notes: [392, 440, 494, 440, 392, 0, 494, 523, 587, 523, 494, 440, 494, 392, 0, 0] },
 };
 let tune: { name: keyof typeof TUNES; timer: number } | null = null;
