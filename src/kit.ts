@@ -21,6 +21,14 @@ export function pixelTexture(canvas: HTMLCanvasElement, repeat = false): THREE.C
   return t;
 }
 
+/** Un punto di luce dai bordi morbidi: i puntini netti più piccoli di un pixel si accendono e spengono quando la telecamera si muove. */
+export function softDot(): THREE.CanvasTexture {
+  const c = document.createElement('canvas'), g = c.getContext('2d')!, shade = (c.width = c.height = 32, g.createRadialGradient(16, 16, 0, 16, 16, 16));
+  shade.addColorStop(0, '#ffffffff'); shade.addColorStop(0.35, '#ffffffb0'); shade.addColorStop(1, '#ffffff00');
+  g.fillStyle = shade; g.fillRect(0, 0, 32, 32);
+  return new THREE.CanvasTexture(c);
+}
+
 /** Illumina le figure piatte come il terreno su cui poggiano. */
 function upright(g: THREE.PlaneGeometry): THREE.PlaneGeometry {
   const n = g.attributes.normal;
@@ -114,6 +122,7 @@ export class Kit {
   private rocks: THREE.BufferGeometry[] = [];
   private shards = new Map<string, THREE.BufferGeometry[]>();
   private stands = new Map<string, { map: THREE.Texture; w: number; h: number; flip: boolean; near: boolean; at: THREE.Matrix4[] }>();
+  private planted = 0;
   private dummy = new THREE.Object3D();
 
   constructor(seed: number) { this.r = random(seed); }
@@ -413,7 +422,8 @@ export class Kit {
     const near = h > 20 && this.inFront(x, z), key = `${texture.uuid}${flip}${near}`;
     let s = this.stands.get(key);
     if (!s) this.stands.set(key, s = { map: texture, w, h, flip, near, at: [] });
-    this.dummy.position.set(x, y, z); this.dummy.rotation.set(0, 0, 0); this.dummy.scale.setScalar(scale); this.dummy.updateMatrix();
+    // due figure piatte alla stessa identica profondità sfarfallano: ognuna sta un soffio più avanti o più indietro delle vicine
+    this.dummy.position.set(x, y, z + (this.planted++ * 0.618 % 1 - 0.5) * 0.7); this.dummy.rotation.set(0, 0, 0); this.dummy.scale.setScalar(scale); this.dummy.updateMatrix();
     s.at.push(this.dummy.matrix.clone());
   }
 

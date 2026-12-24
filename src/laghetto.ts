@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BACK, billboard, Kit, mat, pixelTexture, SIDE, tex, worldX, worldZ, type Scenery } from './kit';
+import { BACK, billboard, Kit, mat, pixelTexture, softDot, SIDE, tex, worldX, worldZ, type Scenery } from './kit';
 import * as paint from './scenery-paint';
 import { HUT, PLACES, POND, SPRING, STUMPS, type Place } from './tuning';
 
@@ -7,6 +7,8 @@ import { HUT, PLACES, POND, SPRING, STUMPS, type Place } from './tuning';
 const front = -BACK, edge = BACK - 4, flat = () => 0;
 const place = (id: Place['id']) => PLACES.find((p) => p.id === id)!;
 const glowing = (map: HTMLCanvasElement, bright: number, opacity = 1) => new THREE.MeshBasicMaterial({ map: pixelTexture(map), color: new THREE.Color('#ffffff').multiplyScalar(bright), transparent: true, opacity, depthWrite: false });
+/** L'acqua con le stelle: sfumata, perché i suoi puntini non tremino quando la telecamera si muove. */
+const starry = (w: number, h: number, seed: number, bright: number, opacity = 1) => { const m = glowing(paint.starWater(w, h, seed), bright, opacity); m.map!.magFilter = THREE.LinearFilter; return m; };
 /** Una figura distesa sul terreno. */
 const lying = (w: number, d: number, m: THREE.Material) => new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), m);
 
@@ -75,11 +77,11 @@ export function buildLaghetto(): Scenery {
 
   // ---- l'acqua: di giorno ci si vedono le stelle ----
   const night = k.props.notte = k.add(new THREE.Group(), 0, 0, 0);
-  const sheet = k.add(lying(rx * 2, rz * 2, glowing(paint.starWater(228, 112, 5), 1.05)), px, 0.5, pz, night);
+  const sheet = k.add(lying(rx * 2, rz * 2, starry(228, 112, 5, 1.05)), px, 0.5, pz, night);
   sheet.castShadow = false; sheet.renderOrder = 1;
   const spots = new Float32Array(46 * 3);
   for (let i = 0; i < 46; i++) { const a = r.between(0, 6.28), d = Math.sqrt(r.next()) * 0.85; spots.set([px + Math.cos(a) * d * rx, 1.4, pz + Math.sin(a) * d * rz], i * 3); }
-  const twinkle = [0, 1].map((n) => { const p = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(spots.filter((_, i) => Math.floor(i / 3) % 2 === n), 3)), new THREE.PointsMaterial({ color: new THREE.Color('#dff0ff').multiplyScalar(2.2), size: 1.9, transparent: true, depthWrite: false })); p.renderOrder = 2; night.add(p); return p; });
+  const twinkle = [0, 1].map((n) => { const p = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(spots.filter((_, i) => Math.floor(i / 3) % 2 === n), 3)), new THREE.PointsMaterial({ color: new THREE.Color('#dff0ff').multiplyScalar(1.7), map: softDot(), size: 4.6, transparent: true, depthWrite: false })); p.renderOrder = 2; night.add(p); return p; });
   // liberate le anime, torna uno stagno qualunque e riflette il cielo che c'è
   const day = k.props.specchio = k.add(new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2).scale(rx * 0.97, 1, rz * 0.97), new THREE.MeshLambertMaterial({ map: pixelTexture(paint.waterTile()), color: '#f0c0a0' })), px, 0.5, pz);
   day.castShadow = day.visible = false;
@@ -109,7 +111,7 @@ export function buildLaghetto(): Scenery {
   k.lamp(px - 26, 16, pz, '#6fa8ff'); k.lamp(px + 28, 16, pz + 4, '#7ad8e8');
   k.chest(worldX(chest.x), worldZ(chest.y));
   return k.finish({ pitch: 0.45, aim: 20 }, (time, open) => {
-    twinkle.forEach((p, i) => { (p.material as THREE.PointsMaterial).opacity = 0.55 + Math.sin(time * 1.9 + i * 2.6) * 0.45; });
+    twinkle.forEach((p, i) => { (p.material as THREE.PointsMaterial).opacity = 0.75 + Math.sin(time * 1.1 + i * 2.6) * 0.2; });
     (stair.material as THREE.MeshBasicMaterial).opacity = open * (0.85 + Math.sin(time * 1.6) * 0.1);
   });
 }
@@ -123,7 +125,7 @@ export function buildPozzo(): Scenery {
   k.box(mat.dark(), 900, 320, 2, 0, -2, edge - 90);
 
   // ---- due dita d'acqua sul pavimento, e dentro le stelle ----
-  const film = k.add(lying(SIDE * 2 + 60, front * 2 + 40, glowing(paint.starWater(348, 216, 9), 0.9, 0.3)), 0, 0.5, 4);
+  const film = k.add(lying(SIDE * 2 + 60, front * 2 + 40, starry(348, 216, 9, 0.9, 0.3)), 0, 0.5, 4);
   film.castShadow = false; film.renderOrder = 1;
 
   // ---- la parete a conci perfetti, chiara e scura ----
@@ -141,7 +143,7 @@ export function buildPozzo(): Scenery {
   light.castShadow = false;
   // la bocca della sorgente, tonda, con la stele della spirale
   for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; for (let y = 0; y < 2; y++) k.block(sx + Math.cos(a + y * 0.17) * 15, y * 3.8 + 1.9, sz + Math.sin(a + y * 0.17) * 12, 5.4, 3.8, 4.6, Math.PI / 2 - a - y * 0.17, 0, r.pick(['#a8b4ae', '#94a29e', '#b8c2ba'])); }
-  const eye = k.add(new THREE.Mesh(new THREE.CircleGeometry(12.6, 20).rotateX(-Math.PI / 2).scale(1, 1, 0.8), glowing(paint.starWater(64, 64, 3), 1.7)), sx, 7, sz);
+  const eye = k.add(new THREE.Mesh(new THREE.CircleGeometry(12.6, 20).rotateX(-Math.PI / 2).scale(1, 1, 0.8), starry(64, 64, 3, 1.7)), sx, 7, sz);
   eye.castShadow = false;
   const pale = new THREE.MeshLambertMaterial({ map: mat.stone().map, color: '#a8c0ba', flatShading: true });
   k.box(pale, 22, 30, 5, sx - 52, 0, edge + 8); k.box(pale, 16, 5, 5, sx - 52, 30, edge + 8);
@@ -164,7 +166,7 @@ export function buildPozzo(): Scenery {
   for (let i = 0; i < 7; i++) k.block(gx, 1.4 + i * 2.6, edge - 8 - i * 5, 36, 2.8, 5.2, 0, 0, '#768888');
   const veil = k.props.velo = k.add(new THREE.Group(), gx, 0, 0), spirits: THREE.Mesh[] = [];
   const shapes = [1, 2, 3, 4].map((s) => glowing(paint.soul(s), 0.72, 0.6));
-  for (let i = 0; i < 11; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(15, 34), shapes[i % 4]); m.position.set(-24 + (i % 6) * 9.6 + (i > 5 ? 5 : 0), 20 + (i % 3) * 2, worldZ(28) - 6 + Math.floor(i / 6) * 9); m.renderOrder = 4; veil.add(m); spirits.push(m); }
+  for (let i = 0; i < 11; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(15, 34), shapes[i % 4]); m.position.set(-24 + (i % 6) * 9.6 + (i > 5 ? 5 : 0), 20 + (i % 3) * 2, worldZ(28) - 6 + Math.floor(i / 6) * 9); m.renderOrder = 4 + i * 0.01; veil.add(m); spirits.push(m); }
 
   for (const [x, z] of [[-122, 30], [122, 40], [120, -40]]) k.jar(x, z, 1);
   for (let x = -220; x < 230; x += 34) if (Math.abs(x) > 30) k.rock(x, front + 46, r.between(8, 13), -3, BASALT);
