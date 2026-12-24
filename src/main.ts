@@ -13,9 +13,9 @@ import { World, type Band } from './world';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const panel = $('panel'), title = $('panel-title'), text = $('panel-text'), hint = $('panel-hint');
-const button = $<HTMLButtonElement>('panel-button'), fresh = $<HTMLButtonElement>('panel-fresh'), chapters = [$<HTMLButtonElement>('panel-chapter'), $<HTMLButtonElement>('panel-chapter-3'), $<HTMLButtonElement>('panel-chapter-4'), $<HTMLButtonElement>('panel-chapter-5')], goal = $('goal'), life = $('life'), field = $('field');
+const button = $<HTMLButtonElement>('panel-button'), fresh = $<HTMLButtonElement>('panel-fresh'), chapters = [$<HTMLButtonElement>('panel-chapter'), $<HTMLButtonElement>('panel-chapter-3'), $<HTMLButtonElement>('panel-chapter-4'), $<HTMLButtonElement>('panel-chapter-5'), $<HTMLButtonElement>('panel-chapter-6')], goal = $('goal'), life = $('life'), field = $('field');
 
-const NUMERALS = ['I', 'II', 'III', 'IV', 'V'];
+const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 let mode: 'start' | 'explore' | 'battle' | 'pause' | 'sheet' | 'scene' | 'chapter' = 'start';
 const input = new Input($('game'));
 const stage = openStage();
@@ -48,8 +48,8 @@ const world = new World({
       const { closes } = world.place, more = PLACES.indexOf(world.place) < PLACES.length - 1, { hero } = world;
       if (!more) Object.assign(world.player, world.place.start); // si può restare, e la partita aspetta il capitolo dopo
       save();
-      const songs = ['Un canto risvegliato', 'Due canti risvegliati', 'Tre canti risvegliati', 'Quattro canti risvegliati', 'Cinque canti risvegliati'][closes! - 1];
-      show(more ? 'chapter' : 'pause', `Fine del capitolo ${NUMERALS[closes! - 1]}`, `${songs} su sette. ${clock(playing)} di gioco, livello ${hero.level}. Atzara conserva ${hero.memories.length === 1 ? 'un ricordo' : `${hero.memories.length} ricordi`}.`, more ? 'Continua' : 'Resta nella grotta', more ? ['', 'Capitolo II: Le miniere dei giganti', 'Capitolo III: La città delle maschere', 'Capitolo IV: Il laghetto tra le vigne', 'Capitolo V: L\'isola senza vento'][closes!] : 'La partita è salvata: riprenderà da qui con il capitolo VI.');
+      const songs = ['Un canto risvegliato', 'Due canti risvegliati', 'Tre canti risvegliati', 'Quattro canti risvegliati', 'Cinque canti risvegliati', 'Sei canti risvegliati'][closes! - 1];
+      show(more ? 'chapter' : 'pause', `Fine del capitolo ${NUMERALS[closes! - 1]}`, `${songs} su sette. ${clock(playing)} di gioco, livello ${hero.level}. Atzara conserva ${hero.memories.length === 1 ? 'un ricordo' : `${hero.memories.length} ricordi`}.`, more ? 'Continua' : 'Resta nel santuario', more ? ['', 'Capitolo II: Le miniere dei giganti', 'Capitolo III: La città delle maschere', 'Capitolo IV: Il laghetto tra le vigne', 'Capitolo V: L\'isola senza vento', 'Capitolo VI: Il santuario dimenticato'][closes!] : 'La partita è salvata: riprenderà da qui con il capitolo VII.');
     });
   },
 });
@@ -183,7 +183,7 @@ button.addEventListener('click', go);
 for (const [i, b] of chapters.entries()) b.addEventListener('click', () => { // salta a un capitolo, con lo stesso avviso se c'è una partita
   if (saved && !b.dataset.sure) { b.dataset.sure = 'yes'; b.textContent = `Cancella la partita e vai al capitolo ${NUMERALS[i + 1]}`; return; }
   saved = null;
-  from = PLACES.findIndex((p) => p.id === (['campo', 'piazza', 'filari', 'porto'] as const)[i]);
+  from = PLACES.findIndex((p) => p.id === (['campo', 'piazza', 'filari', 'porto', 'altopiano'] as const)[i]);
   go();
   from = 0;
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { move } from './physics';
-import { HERO, PLACES, ROOM } from './tuning';
+import { HERO, PLACES, ROOM, WALK } from './tuning';
 import { World, type Band } from './world';
 
 function setup() {
@@ -60,9 +60,9 @@ describe('World', () => {
       if (place.echo) go(place.echo);
       if (place.rubble) { go(place.exit); world.hero.learn(place.rubble.needs); go({ x: place.rubble.x, y: place.rubble.y + place.rubble.half + 7 }); }
       go(place.exit);
-      if (place.closes) expect(world.next()).toBe(place.closes < 5);
+      if (place.closes) expect(world.next()).toBe(place.closes < 6);
     }
-    expect(log).toEqual(['villaggio', 'varco', 'vigna', 'varco', 'nuraghe', 'capo0', 'varco', 'bosco', 'capo0', 'varco', 'fine', 'campo', 'varco', 'galleria', 'varco', 'eco', 'sala', 'capo0', 'capo1', 'varco', 'frana', 'fine', 'piazza', 'varco', 'vicoli', 'varco', 'eco', 'santuario', 'capo0', 'capo1', 'varco', 'frana', 'fine', 'filari', 'varco', 'laghetto', 'varco', 'eco', 'pozzo', 'capo0', 'capo1', 'varco', 'frana', 'fine', 'porto', 'varco', 'spiaggia', 'varco', 'eco', 'grotta', 'capo0', 'capo1', 'varco', 'frana', 'fine']);
+    expect(log).toEqual(['villaggio', 'varco', 'vigna', 'varco', 'nuraghe', 'capo0', 'varco', 'bosco', 'capo0', 'varco', 'fine', 'campo', 'varco', 'galleria', 'varco', 'eco', 'sala', 'capo0', 'capo1', 'varco', 'frana', 'fine', 'piazza', 'varco', 'vicoli', 'varco', 'eco', 'santuario', 'capo0', 'capo1', 'varco', 'frana', 'fine', 'filari', 'varco', 'laghetto', 'varco', 'eco', 'pozzo', 'capo0', 'capo1', 'varco', 'frana', 'fine', 'porto', 'varco', 'spiaggia', 'varco', 'eco', 'grotta', 'capo0', 'capo1', 'varco', 'frana', 'fine', 'altopiano', 'varco', 'necropoli', 'varco', 'eco', 'ipogeo', 'capo0', 'capo1', 'varco', 'frana', 'fine']);
   });
 });
 
@@ -70,5 +70,27 @@ describe('luoghi', () => {
   it.each(PLACES)('$id: partenza, gruppi e varco sono liberi', (place) => {
     for (const p of [place.start, { x: place.chest.x, y: place.chest.y + 16 }, ...place.encounters, place.exit, ...(place.echo ? [place.echo] : [])])
       expect(place.solids.filter((s) => Math.abs(p.x - s.x) < s.half + 6 && Math.abs(p.y - s.y) < s.half + 6), `${p.x},${p.y}`).toEqual([]);
+  });
+
+  it('in ogni luogo Atzara può raggiungere a piedi il forziere, l\'eco, ciò che chiude il varco e l\'uscita', () => {
+    const half = setup().world.player.half, step = 4;
+    for (const p of PLACES) {
+      const walk = (solids: readonly { x: number; y: number; half: number }[]) => {
+        const seen = new Map<string, { x: number; y: number }>(), todo = [{ ...p.start }];
+        while (todo.length) {
+          const a = todo.pop()!, key = `${a.x},${a.y}`;
+          if (seen.has(key) || a.x < half || a.y < half || a.x > ROOM.width - half || a.y > ROOM.depth - half || solids.some((s) => Math.abs(a.x - s.x) < s.half + half && Math.abs(a.y - s.y) < s.half + half)) continue;
+          seen.set(key, a);
+          for (const [x, y] of [[step, 0], [-step, 0], [0, step], [0, -step]]) todo.push({ x: a.x + x, y: a.y + y });
+        }
+        return [...seen.values()];
+      };
+      const fixed = [...p.solids, { ...p.chest, half: 7 }], closed = walk([...fixed, ...(p.rubble ? [p.rubble] : [])]), open = walk(fixed);
+      const near = (spots: { x: number; y: number }[], goal: { x: number; y: number }, reach: number) => spots.some((s) => Math.hypot(s.x - goal.x, s.y - goal.y) < reach);
+      expect(near(closed, p.chest, WALK.chest), `${p.id}: forziere`).toBe(true);
+      if (p.echo) expect(near(closed, p.echo, WALK.exit), `${p.id}: eco`).toBe(true);
+      if (p.rubble) { const r = p.rubble; expect(closed.some((s) => Math.max(Math.abs(s.x - r.x), Math.abs(s.y - r.y)) < r.half + half + 3), `${p.id}: chiusura`).toBe(true); }
+      expect(near(open, p.exit, WALK.exit), `${p.id}: uscita`).toBe(true);
+    }
   });
 });

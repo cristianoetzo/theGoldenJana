@@ -1,12 +1,12 @@
 import type { Bag, Stats } from './hero';
-import { BOOST, DAMAGE, FOE_GROWTH, FOES, FATE_ROUNDS, FREED, HAZE_TURNS, FRIENDS, HERO, ITEMS, SKILLS, STONE_ROUNDS, type ItemId, type Element, type FoeKind, type FriendId, type SkillId, type SongId } from './tuning';
+import { BOOST, DAMAGE, FOE_GROWTH, FOES, FATE_ROUNDS, FREED, LOST_TURNS, HAZE_TURNS, FRIENDS, HERO, ITEMS, SKILLS, STONE_ROUNDS, type ItemId, type Element, type FoeKind, type FriendId, type SkillId, type SongId } from './tuning';
 
 /** Chi agisce: Atzara, un compagno oppure il numero di un nemico. */
 export type Ours = 'hero' | FriendId;
 export type Who = Ours | number;
-export interface Foe { kind: FoeKind; name: string; level: number; hp: number; maxHp: number; shield: number; maxShield: number; weak: Element[]; known: Set<Element>; tried: Set<Element>; broken: number; turns: number; charged: boolean; first: boolean; /** Un'illusione: i colpi la attraversano. */ fake: boolean; /** Se la prossima volta, invece di colpire, annoderà. */ whim: boolean }
+export interface Foe { kind: FoeKind; name: string; level: number; hp: number; maxHp: number; shield: number; maxShield: number; weak: Element[]; known: Set<Element>; tried: Set<Element>; broken: number; turns: number; charged: boolean; first: boolean; /** Un'illusione: i colpi la attraversano. */ fake: boolean; /** Se la prossima volta, invece di colpire, annoderà o farà dimenticare. */ whim: boolean }
 /** Quello che un nemico sta per fare. */
-export type Plan = 'colpo' | 'carica' | 'forte' | 'nodo';
+export type Plan = 'colpo' | 'carica' | 'forte' | 'nodo' | 'oblio';
 
 /** Quello che è successo, in ordine: la schermata lo racconta un passo alla volta. */
 export type Event =
@@ -42,6 +42,12 @@ export type Event =
   | { type: 'dodge'; who: number }
   /** Un nemico annoda Atzara: bp sono i punti Boost che le restano. */
   | { type: 'tangle'; who: number; amount: number; bp: number }
+  /** Dono di Vita: quanta vita Atzara cede. */
+  | { type: 'offer'; amount: number; hp: number }
+  /** Uno scudo cade senza bisogno di un punto debole. */
+  | { type: 'crack'; who: number; shield: number }
+  /** Atzara non ricorda un'abilità; con left a zero le è tornata in mente. */
+  | { type: 'forget'; who: number; skill: SkillId; left: number }
   | { type: 'fall'; who: Who }
   | { type: 'end'; won: boolean };
 
@@ -63,6 +69,8 @@ export class Battle {
   private fate = 0;
   private dodging = false;
   private haze: number;
+  /** L'abilità che Atzara non ricorda, e per quanti suoi turni ancora. */
+  lost: { skill: SkillId; left: number } | null = null;
   /** Di chi è il turno, tra i nostri. */
   actor: Ours = 'hero';
   readonly friends: readonly FriendId[];
@@ -97,7 +105,10 @@ export class Battle {
   /** Le abilità di chi è di turno; quelle dei canti non ancora risvegliati non ci sono. */
   knows(id: SkillId): boolean { const { song, by = 'hero' } = SKILLS[id]; return by === this.actor && (!song || this.songs.includes(song)); }
 
-  canUse(id: SkillId): boolean { return this.knows(id) && (id in ITEMS ? this.bag[id as ItemId] > 0 : this.thread >= SKILLS[id].cost); }
+  /** Quanta vita costa un'abilità. */
+  price(id: SkillId): number { return Math.round(this.stats.hp * (SKILLS[id].life ?? 0)); }
+
+  canUse(id: SkillId): boolean { return this.knows(id) && this.lost?.skill !== id && this.hp > this.price(id) && (id in ITEMS ? this.bag[id as ItemId] > 0 : this.thread >= SKILLS[id].cost); }
 
   /** Il turno di Atzara, poi quelli dei nemici fino al suo prossimo. */
   act(id: SkillId, boost: number, target: number): Event[] {
@@ -109,6 +120,12 @@ export class Battle {
       this.bp -= spent;
       if (mine) { this.boosted = spent > 0; this.guarding = false; }
       this.events.push({ type: 'skill', who: this.actor, skill: id, boost: spent, targets, thread: this.thread, bp: this.bp });
+      if (skill.life) {
+        const amount = this.price(id);
+        this.hp -= amount;
+        this.events.push({ type: 'offer', amount, hp: this.hp });
+        for (const i of targets) this.crack(i);
+      }
       const force = skill.boost === 'power' ? 1 + spent * BOOST.power : 1, might = this.stats.power * (id === 'zirogna' ? this.stats.whip : 1), hits = skill.hits + (skill.boost === 'hits' ? spent : 0);
       if (id === 'difesa') { this.guarding = true; this.events.push({ type: 'guard' }); }
       if (id === 'pietra') { this.stone = STONE_ROUNDS; this.events.push({ type: 'stone', left: this.stone }); }
@@ -134,6 +151,7 @@ export class Battle {
       if (this.foes.every((f) => f.fake || f.hp <= 0)) return this.finish(true);
       const haze = id === 'mirto' ? HAZE_TURNS : Math.max(0, this.haze - Number(mine));
       if (haze !== this.haze || id === 'mirto') this.events.push({ type: 'haze', left: this.haze = haze });
+      if (mine && this.lost) { this.lost.left--; this.events.push({ type: 'forget', who: -1, ...this.lost }); if (!this.lost.left) this.lost = null; }
       this.advance();
     });
   }
@@ -189,6 +207,12 @@ export class Battle {
       this.events.push({ type: 'tangle', who: i, amount, bp: this.bp });
       return;
     }
+    if (plan === 'oblio') {
+      const pool = this.memory;
+      this.lost = { skill: pool[Math.floor(this.random() * pool.length)], left: LOST_TURNS };
+      this.events.push({ type: 'forget', who: i, ...this.lost });
+      return;
+    }
     if (plan === 'carica') {
       f.charged = true;
       this.events.push({ type: 'charge', who: i });
@@ -214,9 +238,11 @@ export class Battle {
     if (f.hp <= 0 || f.broken) return null;
     if (heavy && f.charged) return 'forte';
     if (heavy && (f.turns + 1) % 3 === 0) return 'carica';
-    return f.whim ? 'nodo' : 'colpo';
+    return !f.whim ? 'colpo' : FOES[f.kind].tangles ? 'nodo' : 'oblio';
   }
-  private fancy(kind: FoeKind): boolean { const { tangles } = FOES[kind]; return !!tangles && this.random() < tangles; }
+  /** Le abilità che l'oblio può rubare: quelle che costano filo o vita. */
+  private get memory(): SkillId[] { return (Object.keys(SKILLS) as SkillId[]).filter((id) => { const { cost, life, song, by } = SKILLS[id]; return !by && (cost > 0 || life) && (!song || this.songs.includes(song)); }); }
+  private fancy(kind: FoeKind): boolean { const { tangles, forgets } = FOES[kind], odds = tangles ?? forgets; return !!odds && this.random() < odds; }
   private foretell(): void { this.events.push({ type: 'fate', left: this.fate, plans: this.foes.map((_, i) => (this.fate ? this.plan(i) : null)) }); }
 
   /** Quanto passa di un colpo tra difesa e Cuore di Pietra. */
@@ -240,6 +266,15 @@ export class Battle {
       f.charged = false;
       this.events.push({ type: 'break', who: i });
     }
+  }
+
+  /** Toglie uno scudo a chiunque, punto debole o no. */
+  private crack(i: number): void {
+    const f = this.foes[i];
+    if (f.fake || f.broken || f.shield < 1) return;
+    f.shield--;
+    this.events.push({ type: 'crack', who: i, shield: f.shield });
+    if (!f.shield) { f.broken = 2; f.charged = false; this.events.push({ type: 'break', who: i }); }
   }
 
   private purify(i: number): void {

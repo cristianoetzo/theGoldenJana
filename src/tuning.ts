@@ -15,9 +15,11 @@ export type Element = 'zirogna' | 'filo' | 'luce' | 'vento';
 export type ItemId = 'pane' | 'mirto';
 /** Chi cammina con Atzara. */
 export type FriendId = 'bastianu';
-export type SkillId = Element | 'erbe' | 'difesa' | 'pietra' | 'occhi' | 'gentile' | 'destino' | ItemId | 'nota' | 'ballu' | 'canzone';
+export type SkillId = Element | 'erbe' | 'difesa' | 'pietra' | 'occhi' | 'gentile' | 'destino' | 'dono' | ItemId | 'nota' | 'ballu' | 'canzone';
 export interface Skill {
   name: string; text: string; cost: number;
+  /** Parte della vita piena che costa. */
+  life?: number;
   /** Danno di un colpo, o cura. */
   power: number;
   hits: number;
@@ -41,6 +43,7 @@ export const SKILLS: Record<SkillId, Skill> = {
   occhi: { name: 'Occhi della Verità', text: 'Svela tutti i punti deboli e dissolve le illusioni.', cost: 5, power: 0, hits: 0, boost: 'none', song: 'verita' },
   gentile: { name: 'Luce Gentile', text: 'Cura Atzara, placa i nemici, toglie uno scudo a tutti e libera chi è allo stremo.', cost: 9, power: 32, hits: 0, boost: 'power', song: 'compassione' },
   destino: { name: 'Filo del Destino', text: 'Per tre giri mostra la prossima mossa dei nemici. Il primo colpo in arrivo va a vuoto.', cost: 10, power: 0, hits: 0, boost: 'none', song: 'liberta' },
+  dono: { name: 'Dono di Vita', text: 'Atzara cede un quarto della vita: una luce colpisce tutti e toglie uno scudo in più.', cost: 0, life: 0.25, power: 17, hits: 1, all: true, element: 'luce', boost: 'power', song: 'sacrificio' },
   pane: { name: 'Pane carasau', text: 'Ridà 35 di vita. Consuma una provvista.', cost: 0, power: 35, hits: 0, boost: 'none' },
   nota: { name: 'Nota stonata', text: 'Colpisce un nemico e gli toglie uno scudo, anche senza punto debole.', cost: 0, power: 7, hits: 1, boost: 'none', by: 'bastianu' },
   ballu: { name: 'Ballu tundu', text: 'Il ballo in cerchio ridà vita ad Atzara.', cost: 0, power: 13, hits: 0, boost: 'none', by: 'bastianu' },
@@ -75,7 +78,7 @@ export const ITEMS: Record<ItemId, { heals: 'hp' | 'thread' }> = { pane: { heals
 export type Gives = Partial<{ hp: number; thread: number; power: number; whip: number; armor: number; bp: number }>;
 export type Slot = 'lama' | 'gioiello' | 'veste';
 export const SLOTS: Slot[] = ['lama', 'gioiello', 'veste'];
-export type GearId = 'pattada' | 'ossidiana' | 'votiva' | 'filigrana' | 'coccu' | 'fede' | 'corallo' | 'scialle' | 'mastruca' | 'orbace' | 'argento' | 'basalto' | 'campanaccio' | 'velluto' | 'settecode' | 'corniola' | 'lutto' | 'bronzo' | 'lucia' | 'bisso' | 'arpione';
+export type GearId = 'pattada' | 'ossidiana' | 'votiva' | 'filigrana' | 'coccu' | 'fede' | 'corallo' | 'scialle' | 'mastruca' | 'orbace' | 'argento' | 'basalto' | 'campanaccio' | 'velluto' | 'settecode' | 'corniola' | 'lutto' | 'bronzo' | 'lucia' | 'bisso' | 'arpione' | 'lasu' | 'broccato' | 'filidoro';
 /** chest: si trova solo in un forziere. */
 export const GEAR: Record<GearId, { name: string; slot: Slot; text: string; chest?: boolean; gives: Gives }> = {
   pattada: { name: 'Manico di Pattada', slot: 'lama', text: 'Colpo di zirogna +35%', gives: { whip: 0.35 } },
@@ -98,13 +101,16 @@ export const GEAR: Record<GearId, { name: string; slot: Slot; text: string; ches
   lucia: { name: 'Occhio di Santa Lucia', slot: 'gioiello', text: '+30 vita, +18 filo', chest: true, gives: { hp: 30, thread: 18 } },
   bisso: { name: 'Scialle di bisso', slot: 'veste', text: '+36 vita, danni subiti -23%', chest: true, gives: { hp: 36, armor: 0.23 } },
   arpione: { name: 'Punta d\'arpione', slot: 'lama', text: 'Colpo di zirogna +95%, tutti i danni +20%', chest: true, gives: { whip: 0.95, power: 0.2 } },
+  lasu: { name: 'Lasu d\'oro', slot: 'gioiello', text: '+36 vita, +22 filo', chest: true, gives: { hp: 36, thread: 22 } },
+  broccato: { name: 'Corpetto di broccato', slot: 'veste', text: '+42 vita, danni subiti -26%', chest: true, gives: { hp: 42, armor: 0.26 } },
+  filidoro: { name: 'Zirogna a fili d\'oro', slot: 'lama', text: 'Colpo di zirogna +110%, tutti i danni +23%', chest: true, gives: { whip: 1.1, power: 0.23 } },
   bronzo: { name: 'Punta di bronzo nuragico', slot: 'lama', text: 'Colpo di zirogna +80%, tutti i danni +18%', chest: true, gives: { whip: 0.8, power: 0.18 } },
 };
 
 // ---- Memoria di Atzara ----
 
 /** I ricordi danno forza finché restano: le scelte li fanno nascere o perdere. */
-export type MemoryId = 'fuoco' | 'padre' | 'ninna' | 'jana' | 'gorru' | 'volti' | 'madre' | 'amico';
+export type MemoryId = 'fuoco' | 'padre' | 'ninna' | 'jana' | 'gorru' | 'volti' | 'madre' | 'amico' | 'promessa';
 export const MEMORIES: Record<MemoryId, { name: string; text: string; bonus: string; first?: boolean; gives: Gives }> = {
   fuoco: { name: 'Il fuoco di nonna Elene', text: 'Le storie che nessuno credeva vere.', bonus: '+6 vita', first: true, gives: { hp: 6 } },
   padre: { name: 'Le mani di mio padre', text: 'Odorano di legno di castagno.', bonus: 'danni +3%', first: true, gives: { power: 0.03 } },
@@ -114,15 +120,17 @@ export const MEMORIES: Record<MemoryId, { name: string; text: string; bonus: str
   volti: { name: 'I volti della piazza', text: 'Piangevano tutti, e nessuno si vergognava.', bonus: '+8 vita, +4 filo', gives: { hp: 8, thread: 4 } },
   madre: { name: 'La voce di mia madre', text: 'Mi ha chiamata per nome. Mi è bastato.', bonus: '+6 vita, danni +4%', gives: { hp: 6, power: 0.04 } },
   amico: { name: 'La scelta di Bastianu', text: 'Il suo futuro lo decide lui.', bonus: '+8 vita, +6 filo', gives: { hp: 8, thread: 6 } },
+  promessa: { name: 'La promessa di Bastianu', text: 'Se dimentico, ricorderà lui per tutti e due.', bonus: '+10 vita, danni +4%', gives: { hp: 10, power: 0.04 } },
 };
 /** I sette canti: ogni santuario ne risveglia uno. */
-export type SongId = 'memoria' | 'coraggio' | 'verita' | 'compassione' | 'liberta';
+export type SongId = 'memoria' | 'coraggio' | 'verita' | 'compassione' | 'liberta' | 'sacrificio';
 export const SONGS: Record<SongId, { name: string; skill: string; text: string }> = {
   memoria: { name: 'Il Canto della Memoria', skill: 'Eco del Passato', text: 'mostra frammenti di ciò che è avvenuto in un luogo.' },
   coraggio: { name: 'Il Canto del Coraggio', skill: 'Cuore di Pietra', text: 'resiste ai colpi in battaglia e spezza le frane.' },
   verita: { name: 'Il Canto della Verità', skill: 'Occhi della Verità', text: 'svela i punti deboli, le illusioni e i passaggi nascosti.' },
   compassione: { name: 'Il Canto della Compassione', skill: 'Luce Gentile', text: 'cura Atzara, placa i nemici e lascia andare le anime trattenute.' },
   liberta: { name: 'Il Canto della Libertà', skill: 'Filo del Destino', text: 'prevede le mosse dei nemici, schiva un colpo e trova la strada tra i fili.' },
+  sacrificio: { name: 'Il Canto del Sacrificio', skill: 'Dono di Vita', text: 'cede un po\' di vita per rompere gli scudi, e apre le porte scolpite nella pietra.' },
 };
 
 export const BOOST = { max: 5, spend: 3, power: 0.75 };
@@ -134,9 +142,11 @@ export const STONE_ROUNDS = 3;
 export const FREED = 0.35;
 /** Quanti giri dura il Filo del Destino, compreso quello in cui si usa. */
 export const FATE_ROUNDS = 3;
+/** Per quanti turni Atzara non ricorda un'abilità rubata dall'oblio. */
+export const LOST_TURNS = 2;
 
-export type FoeKind = 'ombra' | 'sirbone' | 'mangiadora' | 'erchitu' | 'pipistrello' | 'argia' | 'mere' | 'suta' | 'mamuthone' | 'issohadore' | 'guvernadore' | 'caratza' | 'riflesso' | 'pana' | 'annegau' | 'maimone' | 'abba' | 'pupia' | 'cavuru' | 'filonzana' | 'telargiu';
-export interface FoeStats { name: string; hp: number; shield: number; weak: Element[]; attack: number; speed: number; /** Il colpo caricato: danno, avviso, nome e filo che porta via. */ heavy?: { power: number; warn: string; name: string; steals?: number; /** Vita che riprende colpendo. */ drains?: number }; /** Con quale probabilità, invece di colpire, annoda Atzara e le toglie punti Boost. */ tangles?: number; xp: number; /** Probabilità di lasciare ogni cosa. */ drops: Record<ItemId | 'gear', number>; /** Un'illusione di questo nemico: gli somiglia in tutto, ma i colpi la attraversano. */ fakes?: FoeKind }
+export type FoeKind = 'ombra' | 'sirbone' | 'mangiadora' | 'erchitu' | 'pipistrello' | 'argia' | 'mere' | 'suta' | 'mamuthone' | 'issohadore' | 'guvernadore' | 'caratza' | 'riflesso' | 'pana' | 'annegau' | 'maimone' | 'abba' | 'pupia' | 'cavuru' | 'filonzana' | 'telargiu' | 'ammutadori' | 'idolo' | 'macedda' | 'numene';
+export interface FoeStats { name: string; hp: number; shield: number; weak: Element[]; attack: number; speed: number; /** Il colpo caricato: danno, avviso, nome e filo che porta via. */ heavy?: { power: number; warn: string; name: string; steals?: number; /** Vita che riprende colpendo. */ drains?: number }; /** Con quale probabilità, invece di colpire, annoda Atzara e le toglie punti Boost. */ tangles?: number; /** Con quale probabilità, invece di colpire, le fa dimenticare un'abilità. */ forgets?: number; xp: number; /** Probabilità di lasciare ogni cosa. */ drops: Record<ItemId | 'gear', number>; /** Un'illusione di questo nemico: gli somiglia in tutto, ma i colpi la attraversano. */ fakes?: FoeKind }
 /** Ogni livello oltre il primo rende i nemici più duri. */
 export const FOE_GROWTH = { hp: 0.12, attack: 0.09 };
 export const FOES: Record<FoeKind, FoeStats> = {
@@ -161,15 +171,19 @@ export const FOES: Record<FoeKind, FoeStats> = {
   cavuru: { name: 'Càvuru de relitu', hp: 74, shield: 5, weak: ['zirogna', 'filo'], attack: 13, speed: 6, xp: 130, drops: { pane: 0.35, mirto: 0.3, gear: 0.2 } },
   filonzana: { name: 'Sa Filonzana', hp: 480, shield: 8, weak: ['luce', 'zirogna'], attack: 17, speed: 11, heavy: { power: 39, warn: 'Apre le forbici: rompi lo scudo!', name: 'Taglio del filo', steals: 10 }, tangles: 0.3, xp: 520, drops: { pane: 1, mirto: 1, gear: 1 } },
   telargiu: { name: 'Su Telargiu', hp: 520, shield: 8, weak: ['vento', 'filo'], attack: 18, speed: 9, heavy: { power: 44, warn: 'Tutti i fili si tendono: schiva con il Filo del Destino!', name: 'Trama finita', steals: 10 }, tangles: 0.35, xp: 640, drops: { pane: 1, mirto: 1, gear: 1 } },
+  ammutadori: { name: 'Ammutadori', hp: 60, shield: 4, weak: ['filo', 'vento'], attack: 12, speed: 12, forgets: 0.25, xp: 140, drops: { pane: 0.3, mirto: 0.35, gear: 0.1 } },
+  idolo: { name: 'Idolo incrinato', hp: 90, shield: 5, weak: ['zirogna', 'luce'], attack: 15, speed: 7, xp: 180, drops: { pane: 0.35, mirto: 0.3, gear: 0.2 } },
+  macedda: { name: 'Sa Musca Macedda', hp: 540, shield: 8, weak: ['vento', 'zirogna'], attack: 19, speed: 13, heavy: { power: 45, warn: 'Il ronzio fa tremare la roccia: rompi lo scudo!', name: 'Pungiglione', drains: 40 }, xp: 720, drops: { pane: 1, mirto: 1, gear: 1 } },
+  numene: { name: 'Sa Chena Nùmene', hp: 590, shield: 9, weak: ['luce', 'filo'], attack: 19, speed: 9, heavy: { power: 48, warn: 'Cerca il tuo nome: spezza i suoi scudi con il Dono di Vita!', name: 'Nome cancellato', steals: 12 }, forgets: 0.35, xp: 860, drops: { pane: 1, mirto: 1, gear: 1 } },
 };
 
 // ---- luoghi ----
 
-export type Mood = 'calma' | 'vele' | 'telaio' | 'filari' | 'laghetto' | 'pozzo' | 'festa' | 'vicoli' | 'santuario' | 'tramonto' | 'notte' | 'alba' | 'rossa' | 'bosco' | 'cava' | 'galleria' | 'abisso';
+export type Mood = 'altopiano' | 'sera' | 'roccia' | 'calma' | 'vele' | 'telaio' | 'filari' | 'laghetto' | 'pozzo' | 'festa' | 'vicoli' | 'santuario' | 'tramonto' | 'notte' | 'alba' | 'rossa' | 'bosco' | 'cava' | 'galleria' | 'abisso';
 /** last: compare solo quando gli altri gruppi del luogo sono battuti; se sono più d'uno, uno alla volta. */
 export interface Encounter extends Point { foes: FoeKind[]; last?: boolean }
 export interface Place {
-  id: 'villaggio' | 'vigna' | 'nuraghe' | 'bosco' | 'campo' | 'galleria' | 'sala' | 'piazza' | 'vicoli' | 'santuario' | 'filari' | 'laghetto' | 'pozzo' | 'porto' | 'spiaggia' | 'grotta';
+  id: 'villaggio' | 'vigna' | 'nuraghe' | 'bosco' | 'campo' | 'galleria' | 'sala' | 'piazza' | 'vicoli' | 'santuario' | 'filari' | 'laghetto' | 'pozzo' | 'porto' | 'spiaggia' | 'grotta' | 'altopiano' | 'necropoli' | 'ipogeo';
   name: string;
   mood: Mood;
   start: Point;
@@ -248,6 +262,13 @@ export const HULLS = [[72, 48], [218, 46], [32, 132], [256, 134]].map(([x, y]) =
 /** Nella grotta: i rocchetti giganti e il telaio in fondo. */
 export const SPOOLS = [[74, 46], [214, 46], [28, 138], [260, 138]].map(([x, y]) => ({ x, y, half: 9 }));
 export const LOOM = [[120, 12], [144, 12], [168, 12]].map(([x, y]) => ({ x, y, half: 12 }));
+
+/** Sull'altopiano: le pietre in piedi, l'ovile di Tziu Larentu e i lastroni di granito. */
+export const MENHIRS = [[96, 40], [192, 40], [60, 62], [228, 64], [38, 128], [250, 130]].map(([x, y]) => ({ x, y, half: 7 }));
+/** Davanti alle case delle Janas: i blocchi caduti e la vasca delle offerte. */
+export const FALLEN = [[70, 44], [220, 46], [30, 134], [258, 136]].map(([x, y]) => ({ x, y, half: 11 }));
+/** Nel santuario: i pilastri con le corna e il focolare scolpito. */
+export const PILLARS_RED = [[78, 48], [210, 48], [40, 134], [248, 134]].map(([x, y]) => ({ x, y, half: 9 }));
 
 export const PLACES: Place[] = [
   {
@@ -391,5 +412,32 @@ export const PLACES: Place[] = [
     exit: { x: 262, y: 20, hint: 'Torna al porto: il vento soffia di nuovo' },
     rubble: { x: 262, y: 28, half: 15, needs: 'liberta', hint: 'Filo del Destino: trova il passaggio tra i fili a destra' },
     closes: 5,
+  },
+  {
+    id: 'altopiano', name: 'L\'altopiano delle pietre', mood: 'altopiano', start: { x: 144, y: 160 }, field: { x: 144, y: 100 },
+    solids: MENHIRS,
+    encounters: [{ x: 62, y: 96, foes: ['ammutadori', 'ammutadori'] }, { x: 230, y: 98, foes: ['idolo', 'ammutadori'] }, { x: 144, y: 48, foes: ['idolo', 'idolo'] }],
+    level: 13,
+    chest: { x: 28, y: 22, gear: 'lasu', items: ['pane', 'mirto'] },
+    exit: { x: 144, y: 8, hint: 'Il sentiero passa tra le due pietre più alte' },
+  },
+  {
+    id: 'necropoli', name: 'Le case delle Janas', mood: 'sera', start: { x: 144, y: 160 }, field: { x: 144, y: 100 },
+    solids: FALLEN,
+    encounters: [{ x: 48, y: 92, foes: ['ammutadori', 'idolo', 'ammutadori'] }, { x: 240, y: 94, foes: ['idolo', 'idolo'] }, { x: 144, y: 38, foes: ['idolo', 'ammutadori', 'idolo'] }],
+    level: 14,
+    chest: { x: 262, y: 24, gear: 'broccato', items: ['pane', 'pane', 'mirto'] },
+    exit: { x: 144, y: 8, hint: 'La porta più grande è accesa: entra' },
+    echo: { x: 30, y: 30 },
+  },
+  {
+    id: 'ipogeo', name: 'Il santuario dimenticato', mood: 'roccia', start: { x: 144, y: 160 }, field: { x: 144, y: 98 },
+    solids: PILLARS_RED,
+    encounters: [{ x: 48, y: 88, foes: ['ammutadori', 'idolo', 'ammutadori'] }, { x: 240, y: 90, foes: ['ammutadori', 'ammutadori', 'ammutadori'] }, { x: 150, y: 64, foes: ['macedda'], last: true }, { x: 144, y: 60, foes: ['numene'], last: true }],
+    level: 15,
+    chest: { x: 26, y: 28, gear: 'filidoro', items: ['pane', 'pane', 'mirto', 'mirto'] },
+    exit: { x: 144, y: 10, hint: 'La porta scolpita è aperta: attraversala' },
+    rubble: { x: 144, y: 16, half: 15, needs: 'sacrificio', hint: 'Canto del Sacrificio: tocca la porta scolpita in fondo' },
+    closes: 6,
   },
 ];
