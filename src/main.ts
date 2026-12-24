@@ -4,7 +4,8 @@ import { BattleView } from './battle-view';
 import { HeroView } from './hero-view';
 import { Input } from './input';
 import { load, store, type Save } from './save';
-import { play, toggleMute, unlockAudio } from './sfx';
+import { PLACE_TUNES, type Tune } from './score';
+import { hushMusic, music, musicOn, play, toggleMusic, toggleMute, unlockAudio } from './sfx';
 import { Director } from './scene';
 import { Stage } from './stage';
 import { BEHIND, STORY, TALKS, type Moment } from './story';
@@ -13,7 +14,7 @@ import { World, type Band } from './world';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const panel = $('panel'), title = $('panel-title'), text = $('panel-text'), hint = $('panel-hint');
-const button = $<HTMLButtonElement>('panel-button'), fresh = $<HTMLButtonElement>('panel-fresh'), chapters = [$<HTMLButtonElement>('panel-chapter'), $<HTMLButtonElement>('panel-chapter-3'), $<HTMLButtonElement>('panel-chapter-4'), $<HTMLButtonElement>('panel-chapter-5'), $<HTMLButtonElement>('panel-chapter-6'), $<HTMLButtonElement>('panel-chapter-7')], opinion = $<HTMLButtonElement>('panel-opinion'), goal = $('goal'), life = $('life'), field = $('field');
+const button = $<HTMLButtonElement>('panel-button'), fresh = $<HTMLButtonElement>('panel-fresh'), chapters = [$<HTMLButtonElement>('panel-chapter'), $<HTMLButtonElement>('panel-chapter-3'), $<HTMLButtonElement>('panel-chapter-4'), $<HTMLButtonElement>('panel-chapter-5'), $<HTMLButtonElement>('panel-chapter-6'), $<HTMLButtonElement>('panel-chapter-7')], opinion = $<HTMLButtonElement>('panel-opinion'), sounds = $<HTMLButtonElement>('panel-music'), goal = $('goal'), life = $('life'), field = $('field');
 
 const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 /** Il questionario di chi prova il gioco: finché è vuoto il pulsante "Dimmi che ne pensi" non compare. */
@@ -166,6 +167,7 @@ async function discover(find: Find): Promise<void> {
 async function encounter(band: Band, behind = false): Promise<void> {
   if (!stage || !view) return;
   mode = 'battle';
+  heard = band.foes.includes('re') || band.foes.includes('ismentigadu') ? 're' : band.last ? 'guardiano' : 'lotta';
   play('meet');
   field.hidden = true;
   curtain(behind ? 'Presi alle spalle!' : '', behind ? 1200 : 700);
@@ -199,7 +201,7 @@ function go(): void {
   panel.hidden = true;
   button.blur();
   input.clear();
-  for (const b of [fresh, opinion, ...chapters]) b.hidden = true;
+  for (const b of [fresh, opinion, sounds, ...chapters]) b.hidden = true;
   if (mode === 'start' && !saved) { askLevel(); return; }
   if (mode === 'chapter') { mode = 'explore'; field.hidden = false; world.next(); return; }
   if (mode === 'start' || mode === 'level') {
@@ -222,15 +224,19 @@ function askLevel(): void {
 }
 const levelName = () => (world.gentle ? 'Difficoltà: Storia. Passa ad Avventura' : 'Difficoltà: Avventura. Passa a Storia');
 
+const musicName = () => (musicOn() ? 'Musica accesa. Spegnila' : 'Musica spenta. Accendila');
+
 function pause(): void {
   if (mode !== 'explore') return;
   show('pause', 'Pausa', save() ? 'Partita salvata: puoi chiudere e riprendere quando vuoi.' : 'Questo browser non permette di salvare: se chiudi, la partita si perde.', 'Riprendi', 'Oppure premi Esc.');
   fresh.textContent = levelName();
-  fresh.hidden = false;
+  sounds.textContent = musicName();
+  fresh.hidden = sounds.hidden = false;
   opinion.hidden = !OPINION;
 }
 
 button.addEventListener('click', () => { gentle = false; go(); });
+sounds.addEventListener('click', () => { toggleMusic(); sounds.textContent = musicName(); });
 opinion.addEventListener('click', () => { open(OPINION, '_blank', 'noopener'); });
 for (const [i, b] of chapters.entries()) b.addEventListener('click', () => { // salta a un capitolo, con lo stesso avviso se c'è una partita
   if (saved && !b.dataset.sure) { b.dataset.sure = 'yes'; b.textContent = `Cancella la partita e vai al capitolo ${NUMERALS[i + 1]}`; return; }
@@ -253,6 +259,14 @@ $('bag-open').addEventListener('click', openBag);
 $('pause-open').addEventListener('click', pause);
 addEventListener('blur', pause);
 
+/** Fuori dalle scene la musica segue il gioco: lo scontro, oppure il luogo. */
+let heard: Tune | null = null;
+function score(): void {
+  hushMusic(mode === 'pause' || mode === 'chapter');
+  if (mode === 'explore' || mode === 'sheet') heard = world.place.id === 'cuore' && world.open ? 'rinascita' : PLACE_TUNES[world.place.id];
+  if (mode === 'explore' || mode === 'sheet' || mode === 'battle') music(heard);
+}
+
 let last = performance.now();
 function frame(now: number): void {
   const dt = now - last;
@@ -266,6 +280,7 @@ function frame(now: number): void {
   if (mode !== 'explore' && mode !== 'battle' && mode !== 'scene' && input.take('confirm') && document.activeElement instanceof HTMLButtonElement) document.activeElement.click();
   if (mode === 'explore') { world.update(dt, input.move(stage!.project('hero', 'foot'))); refreshField(); } else if (mode !== 'scene') world.moving = false;
   if (mode === 'explore' || mode === 'battle' || mode === 'scene') playing += Math.min(dt, 100) / 1000;
+  score();
   stage!.render(world, dt);
   if (mode === 'battle') view!.update();
   requestAnimationFrame(frame);

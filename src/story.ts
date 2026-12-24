@@ -1,3 +1,4 @@
+import type { Tune } from './score';
 import type { SoundName } from './sfx';
 import { type Find, DOMUS, FOUNTAIN, PLACES, STELE, type Element, type FoeKind, type FriendId, type MemoryId, type Mood, type Place, type Point, type SongId } from './tuning';
 
@@ -48,7 +49,7 @@ export type Step =
   | { join: FriendId }
   | { sound: SoundName }
   | { shake: number }
-  | { music: 'notte' | 'casa' | 'canto' | 'miniera' | 'gorru' | 'festa' | 'canzone' | 'laghetto' | 'isola' | 'janas' | 'montagna' | 're' | 'rinascita' | null };
+  | { music: Tune | null };
 
 export type Scene = Step[];
 export type Moment = 'arrive' | 'echo' | 'rise' | 'rise2' | 'clear' | 'end';

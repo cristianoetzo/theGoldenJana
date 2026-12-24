@@ -15,7 +15,7 @@ h1 { margin: 0; font-size: clamp(26px, calc(9 * var(--u)), 110px); line-height: 
 #panel p { margin: 0; max-width: 34em; text-shadow: 0 2px 0 #140f16; font-size: max(17px, calc(2.7 * var(--u))); }
 #panel button { display: grid; place-items: center; min-height: max(44px, calc(5.6 * var(--u))); padding: 0 1.4em; border: 0; background: var(--red); color: #fff; font: 400 max(22px, calc(3.4 * var(--u)))/1.2 'Jersey 10', monospace; cursor: pointer; }
 #panel-chapters { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-#panel #panel-fresh, #panel #panel-opinion, #panel #panel-chapters button { min-height: 44px; border: max(1px, calc(.16 * var(--u))) solid #6b4a2c; background: #1d1713d8; font-size: max(17px, calc(2.3 * var(--u))); }
+#panel #panel-fresh, #panel #panel-opinion, #panel #panel-music, #panel #panel-chapters button { min-height: 44px; border: max(1px, calc(.16 * var(--u))) solid #6b4a2c; background: #1d1713d8; font-size: max(17px, calc(2.3 * var(--u))); }
 #panel #panel-chapters button { padding-inline: .9em; }
 #panel button:hover { background: #dc2c1e; }
 button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }

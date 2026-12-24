@@ -79,6 +79,7 @@ I numeri che cambiano la sensazione del gioco (abilità, nemici, scudi, luoghi) 
 - `src/save.ts`: il salvataggio nel browser, con il controllo dei dati riletti.
 - `src/hero-view.ts`: i premi dopo uno scontro e la bisaccia.
 - `src/battle-view.ts`: la schermata di battaglia, che racconta quegli eventi.
+- `src/score.ts` e `src/music.ts`: le partiture (18 brani originali, scritti come testo) e gli strumenti che le suonano, costruiti dal codice: launeddas, organetto, canto a tenore, flauto, corde pizzicate, tamburi e campanacci. Nessun file audio.
 - `src/icons.ts` e `src/hud.ts`: le icone (128×128, disegnate dal codice) e la cornice dei comandi.
 - `src/style.css`: tutte le misure seguono `--u`, un centesimo della scena in 16:9; sul telefono in orizzontale la scena riempie lo schermo, in verticale i comandi scendono sotto.
 - `src/world.ts`: l'esplorazione, con i gruppi di nemici e il passaggio tra i luoghi.
