@@ -1,8 +1,8 @@
 import type { SoundName } from './sfx';
-import { DOMUS, FOUNTAIN, PLACES, STELE, type Element, type FoeKind, type FriendId, type MemoryId, type Mood, type Place, type Point, type SongId } from './tuning';
+import { type Find, DOMUS, FOUNTAIN, PLACES, STELE, type Element, type FoeKind, type FriendId, type MemoryId, type Mood, type Place, type Point, type SongId } from './tuning';
 
 /** Chi compare nelle scene oltre ad Atzara: persone della storia e i nemici che parlano. */
-export type Extra = 'elene' | 'padre' | 'gavinu' | 'jana' | 'madre' | 'efis' | 'luxia' | 'gorru' | 'bastianu' | 'mascherato' | 'mascherata' | 'liberato' | 'grazia' | 'rosa' | 'antoni' | 'mariedda' | 'barore' | 'lumina' | 'larentu' | 'pizzinnu' | 'cantadore' | Extract<FoeKind, 'erchitu' | 'mangiadora' | 'mere' | 'suta' | 'mamuthone' | 'issohadore' | 'guvernadore' | 'caratza' | 'maimone' | 'abba' | 'pana' | 'pupia' | 'filonzana' | 'telargiu' | 'macedda' | 'numene' | 're' | 'ismentigadu'>;
+export type Extra = 'elene' | 'padre' | 'gavinu' | 'jana' | 'madre' | 'efis' | 'luxia' | 'gorru' | 'bastianu' | 'mascherato' | 'mascherata' | 'liberato' | 'grazia' | 'rosa' | 'antoni' | 'mariedda' | 'barore' | 'lumina' | 'larentu' | 'bisente' | 'filumena' | 'pizzinnu' | 'cantadore' | Extract<FoeKind, 'erchitu' | 'mangiadora' | 'mere' | 'suta' | 'mamuthone' | 'issohadore' | 'guvernadore' | 'caratza' | 'maimone' | 'abba' | 'pana' | 'pupia' | 'filonzana' | 'telargiu' | 'macedda' | 'numene' | 're' | 'ismentigadu'>;
 export type Actor = Extra | 'atzara';
 /** Una voce senza volto. */
 export const FACELESS = 'voce';
@@ -58,7 +58,7 @@ export const VOICES: Record<Voice, string> = {
   efis: 'Efis', luxia: 'Luxia', gorru: 'Gorru', mere: 'Su Mere', suta: 'Sa Cosa de Suta',
   rosa: 'Tzia Rosa', antoni: 'Antoni', maimone: 'Su Maimone', abba: 'S\'Abba Muda', pana: 'Una lavandaia',
   mariedda: 'Mariedda', barore: 'Tziu Barore', pupia: 'Una pupia', filonzana: 'Sa Filonzana', telargiu: 'Su Telargiu',
-  lumina: 'Lùmina', larentu: 'Tziu Larentu', macedda: 'Sa Musca Macedda', numene: 'Sa Chena Nùmene',
+  lumina: 'Lùmina', larentu: 'Tziu Larentu', bisente: 'Tziu Bisente', filumena: 'Tzia Filumena', macedda: 'Sa Musca Macedda', numene: 'Sa Chena Nùmene',
   pizzinnu: 'Il bambino', cantadore: 'Bastianu', re: 'Su Re de s\'Ombra', ismentigadu: 'Su Re Ismentigadu',
   bastianu: 'Bastianu', grazia: 'Grazia', mascherato: 'Un uomo mascherato', mascherata: 'Una donna mascherata', liberato: 'Un uomo senza maschera', mamuthone: 'Un Mamuthone', issohadore: 'Un Issohadore', guvernadore: 'Su Guvernadore', caratza: 'Sa Caratza',
 };
@@ -218,7 +218,9 @@ const WOOD_ARRIVE: Scene = [
   { say: 'gavinu', as: STRANGER, text: 'Avevo un nome, ma l\'ho dimenticato. È successo da quando sono in questo bosco.' },
   { say: 'gavinu', as: STRANGER, text: 'Qui vive Sa Mangiadora de Memorias, la Mangiatrice di Ricordi. Prima ti ruba quelli piccoli: un odore, una canzone.' },
   { say: 'atzara', text: 'Una canzone... Come faceva quella che mi cantava mia madre? Non me la ricordo più!' },
-  { say: 'gavinu', as: STRANGER, text: 'Allora sta rubando anche i tuoi ricordi. Sbrigati, ragazza, prima di dimenticare perché sei qui.' },
+  { say: 'gavinu', as: STRANGER, text: 'Allora sta rubando anche i tuoi ricordi. Però il bosco quella canzone la sa ancora. Ascolta le tre pietre: suonano una dopo l\'altra.' },
+  { say: 'atzara', text: 'Tre note, poi il buio. È la ninna nanna di mia madre!' },
+  { say: 'gavinu', as: STRANGER, text: 'Tocca le pietre nello stesso ordine e la Mangiatrice verrà a prendersela. Sbrigati, ragazza, prima di dimenticare perché sei qui.' },
   { walk: 'atzara', to: bosco.start, ms: 900 }, { look: 'atzara', at: { x: 144, y: 0 } }, { leave: 'gavinu' },
 ];
 
@@ -1649,4 +1651,18 @@ export const STORY: Record<Place['id'], Partial<Record<Moment, Scene>>> = {
   sentiero: { arrive: TRAIL_ARRIVE, clear: TRAIL_CLEAR },
   caverne: { arrive: CRYSTAL_ARRIVE, echo: CRYSTAL_ECHO, clear: CRYSTAL_CLEAR },
   cuore: { arrive: HEART_ARRIVE, rise: HEART_RISE, rise2: HEART_RISE2, clear: HEART_CLEAR, end: HOME_END },
+};
+
+/** Che cosa dice chi si incontra per strada, prima di raccontare la sua storia. */
+export const TALKS: Record<NonNullable<Find['who']>, Scene> = {
+  bisente: [
+    { say: 'bisente', text: 'Fermati un momento, ragazza. Le ombre non mi vedono, se sto zitto accanto alle mie viti.' },
+    { say: 'atzara', text: 'Tziu Bisente, perché non scappate anche voi?' },
+    { say: 'bisente', text: 'E chi resta con la vigna? Qui si fa il vino da prima dei nuraghi. Tieni, bevi con prudenza. E passa alle spalle di quelle bestie, non davanti.' },
+  ],
+  filumena: [
+    { say: 'filumena', text: 'Piano, figlia mia. Cerco le erbe che crescono solo quando la luna è rossa.' },
+    { say: 'atzara', text: 'Non avete paura, da sola, vicino a quella porta nella roccia?' },
+    { say: 'filumena', text: 'Paura di chi? Quella è una casa delle Janas. Se ti chiamano, rispondi con educazione. E prendi qualcosa per la strada.' },
+  ],
 };

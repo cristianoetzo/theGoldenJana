@@ -64,6 +64,7 @@ export function buildNuraghe(): Scenery {
   k.lamp(rx - 2, 12, rz + 33);
 
   k.chest(worldX(place.chest.x), worldZ(place.chest.y));
+  k.slabs(PLACES[2].finds);
 
   // ---- verde ----
   for (const [x, z, s] of [[-SIDE - 58, -8, 1.2], [SIDE + 60, 14, 1.2], [182, edge - 90, 0.9], [-196, edge - 80, 1]]) k.tree(r.next() > 0.5 ? tex.oak() : tex.olive()[0], x, 0, z, s);

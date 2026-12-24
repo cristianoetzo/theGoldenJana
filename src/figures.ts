@@ -187,7 +187,7 @@ export const shepherd = (step: number) => man(step);
 export const wanderer = (step: number) => man(step, 'viandante');
 export const miner = (step: number) => man(step, 'minatore');
 export const master = (step: number) => man(step, 'mere');
-function man(step: number, role?: 'viandante' | 'minatore' | 'mere'): THREE.Group {
+function man(step: number, role?: 'viandante' | 'minatore' | 'mere' | 'vignaiolo'): THREE.Group {
   const old = role === 'viandante', digs = role === 'minatore', rich = role === 'mere';
   const beard = old ? '#e4e0d8' : digs ? '#6b4a2e' : rich ? '#8f8a94' : '#33241d';
   const all = new THREE.Group(), skin = rich ? '#c4b3a8' : digs ? '#b07c58' : '#c98f68', white = digs ? '#b9a98c' : rich ? '#1f1c26' : '#ece4d4', black = digs ? '#5a4632' : '#26222c', swing = [0, 1, 0, -1][step % 4] * (step ? 1 : 0);
@@ -218,6 +218,7 @@ function man(step: number, role?: 'viandante' | 'minatore' | 'mere'): THREE.Grou
     ([[[-9, 47, 0], [-15, 62, -3], 2.8], [[-12, 42, 2], [-23, 50, 1], 2.5], [[-14, 34, 5], [-26, 37, 6], 2.7], [[-16, 29, 8], [-24, 23, 14], 2.6], [[-14, 27, 9], [-13, 17, 15], 2.4], [[-6, 48, -3], [-7, 60, -7], 2]] as [V3, V3, number][]).forEach(([a, b, r], i) => shard(a, b, r, i % 2 ? '#c8f4ff' : '#4fb0e4'));
     return all;
   }
+  if (role === 'vignaiolo') return all; // il cappello di paglia glielo mette vintner
   const cap: V3[] = [[0, 58, -0.5], [0, 64, -2], [4.5, 64.5, -4.5], [8.4, 58, -5]];
   cap.slice(1).forEach((p, i) => all.add(limb(cap[i], p, [6.4, 5.4, 4][i], [5.4, 4, 2.6][i], black)));
   return all;
@@ -375,6 +376,21 @@ export function visage(): THREE.Group {
 /** La gente della città, con e senza maschera. */
 function towns(step: number, veiled: boolean): THREE.Group { const g = man(step); if (veiled) g.add(mask(55.6, 3.8, '#ece2d2', '#7a8a9a')); return g; }
 export const masked = (step: number) => towns(step, true);
+/** Tziu Bisente, il vignaiolo: cappello di paglia, grembiule da lavoro e un grappolo in mano. */
+export function vintner(step: number): THREE.Group {
+  const g = man(step, 'vignaiolo'), straw = (u: number, v: number) => (Math.sin(u * 90) * Math.sin(v * 40) > 0 ? '#e3c578' : '#c49c4e');
+  g.add(surface((u, v) => { const a = u * Math.PI * 2, b = v * Math.PI * 0.5, brim = v ** 7 * 6.5; return [Math.sin(a) * (Math.sin(b) * 6.9 + brim), 59.5 + Math.cos(b) * 6.6, Math.cos(a) * (Math.sin(b) * 7 + brim) - 0.3]; }, straw, 40, 16), limb([0, 60.4, -0.3], [0, 61.8, -0.3], 7.2, 7.1, '#8a2f2a'));
+  for (let i = 0; i < 9; i++) g.add(ball([11 + (i % 3 - 1) * 1.9 * (1 - i / 14), 26 - Math.floor(i / 3) * 2.4, 8 + (i % 2) * 1.6], [1.6, 1.6, 1.6], i % 2 ? '#5a2f6a' : '#7a4490', 12));
+  return g;
+}
+/** Tzia Filumena: gonna color ruggine, scialle d'ocra e un cestino d'erbe. */
+const gatherer = lady('#7a3a2a', '#e0a83c', '#e8d6a8', '#8a8580', '#c9a24a', '#c89272');
+export function herbalist(step: number): THREE.Group {
+  const all = gatherer(step);
+  all.add(limb([-11, 37, 5], [-11, 27, 8], 0.6, 0.6, '#8a6a3a'), surface((u, v) => { const a = u * Math.PI * 2, r = 4 + v * 2.4; return [-11 + Math.sin(a) * r, 19 + v * 7, 9 + Math.cos(a) * r]; }, (u, v) => (Math.sin(u * 50) * Math.sin(v * 16) > 0 ? '#c89a52' : '#96703a'), 30, 10));
+  for (let i = 0; i < 9; i++) all.add(limb([-11 + Math.sin(i * 2.4) * 3, 26, 9 + Math.cos(i * 2.4) * 3], [-11 + Math.sin(i * 2.4) * 6, 31 + (i % 3) * 1.6, 9 + Math.cos(i * 2.4) * 5], 1.1, 0.4, i % 3 ? '#6f9a4a' : '#b9a0e0'));
+  return all;
+}
 export const freed = (step: number) => towns(step, false);
 const gown = lady('#54466a', '#c9a24a', '#e8dccb', '#3a241a', '#c9a24a');
 export const veiled = (step: number) => { const g = gown(step); g.add(mask(57.4, 3.6, '#ece2d2', '#b8646a')); return g; };

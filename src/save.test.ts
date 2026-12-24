@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { parse } from './save';
 import { World } from './world';
 
-const world = () => new World({ arrive() {}, rise() {}, open() {}, meet() {}, finish() {}, chest() {}, echo() {}, crack() {} });
+const world = () => new World({ arrive() {}, rise() {}, open() {}, meet() {}, finish() {}, chest() {}, echo() {}, crack() {}, find() {}, note() {} });
 const text = (w: World, change: object = {}) => JSON.stringify({ version: 2, ...w.snapshot(), known: [['ombra', ['vento']]], seconds: 90, ...change });
 
 it('una partita ripresa è uguale a quella salvata', () => {
@@ -17,6 +17,14 @@ it('una partita ripresa è uguale a quella salvata', () => {
   while (a.bands.length) a.won(a.bands[0], 50, 12);
   b.resume(parse(text(a))!);
   expect(b.open).toBe(true);
+});
+
+it('chi aveva salvato prima della nuova esplorazione ritrova tutti i gruppi del luogo, capo compreso', () => {
+  const w = world();
+  w.begin(2);
+  const old = JSON.parse(text(w, { bands: [3] })); delete old.risen; delete old.found; delete old.gentle; delete old.hero.tales;
+  w.resume(parse(JSON.stringify(old))!);
+  expect([w.open, w.bands.length, w.bands.some((b) => b.last)]).toEqual([false, 3, true]);
 });
 
 it('un salvataggio rovinato o di un\'altra versione si ignora', () => {
@@ -35,7 +43,7 @@ it('una partita di quando c\'era la spada conosce la zirogna', () => {
 
 it('chi ha finito il capitolo II prima di Bastianu prosegue nel capitolo III', () => {
   let ended = 0;
-  const w = new World({ arrive() {}, rise() {}, open() {}, meet() {}, finish() { ended++; }, chest() {}, echo() {}, crack() {} });
+  const w = new World({ arrive() {}, rise() {}, open() {}, meet() {}, finish() { ended++; }, chest() {}, echo() {}, crack() {}, find() {}, note() {} });
   w.begin(6);
   const { friends: _, ...hero } = JSON.parse(text(w)).hero;
   w.resume(parse(text(w, { bands: [], broken: true, hero }))!);

@@ -27,6 +27,15 @@ export function buildBosco(): Scenery {
   k.props.canto.visible = false;
   for (const s of [-1, 1]) { k.block(x + s * 34, 11, z + 2, 8, 22, 7, 0, s * 0.05, '#8d927f'); k.block(x + s * 47, 7, z + 8, 7, 14, 6, 0.3, s * -0.08, '#868b78'); }
 
+  // ---- le tre pietre che suonano ----
+  place.puzzle!.stones.forEach((s, i) => {
+    const a = worldX(s.x), b = worldZ(s.y), tone = ['#ff5a3a', '#5ac8ff', '#ffc94a'][i];
+    k.block(a, 13, b, 13, 26, 7, 0, (i - 1) * 0.04, '#8d927f'); k.block(a, 27, b, 9, 4, 6, 0, 0, '#9aa08c'); k.block(a, 1.4, b + 1, 18, 3, 11, 0, 0, '#7f8573');
+    k.carve(a, 15, b + 3.9, 11, 16, tone, 0.85);
+    k.props[`nota${i}`] = k.carve(a, 15, b + 4.3, 11.6, 16.8, tone, 3);
+    k.props[`nota${i}`].visible = false;
+  });
+
   // ---- massi, tronchi caduti, felci ----
   for (const b of BOULDERS) k.rock(worldX(b.x), worldZ(b.y), 9.5);
   for (const [a, b, s] of [[-SIDE - 14, 30, 8], [SIDE + 12, -34, 9], [SIDE + 20, 44, 7], [-SIDE - 20, -40, 9]]) k.rock(a, b, s);
@@ -43,5 +52,6 @@ export function buildBosco(): Scenery {
   k.haze('mist', [[-150, 22, edge - 6, 240, 60], [150, 24, edge - 12, 240, 60], [0, 40, edge - 66, 420, 90], [-SIDE - 60, 18, 10, 160, 50], [SIDE + 60, 18, 20, 160, 50]], 0.42, '#7fb8b4');
   k.haze('beam', [[-70, 84, -80, 34, 220], [36, 84, -70, 26, 220], [120, 84, -60, 40, 220]], 0.12, '#9fe8d0');
   k.chest(worldX(place.chest.x), worldZ(place.chest.y));
+  k.slabs(PLACES[3].finds);
   return k.finish({ pitch: 0.42, aim: 23 });
 }

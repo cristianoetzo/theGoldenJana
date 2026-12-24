@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { random } from './painter';
 import * as paint from './scenery-paint';
-import { ROOM } from './tuning';
+import { ROOM, type Find } from './tuning';
 
 /** Unità di mondo per pixel di disegno: tutti gli sprite hanno pixel della stessa misura. */
 export const PIXEL = 0.5;
@@ -303,6 +303,19 @@ export class Kit {
   }
 
   /** Cassapanca sarda: legno scuro, rosone intagliato, coperchio che si apre. */
+  /** Una pietra incisa con una spirale: dentro c'è una storia. */
+  slab(x: number, z: number, w = 9, h = 15, tone = '#a9a698', mark = '#e9dcb4'): void {
+    this.block(x, h / 2, z, w, h, 4.4, 0, 0, tone); this.block(x, h + 0.8, z, w * 0.72, 2.6, 4, 0, 0, tone); this.block(x, 1, z + 0.6, w + 3.4, 2.4, 7, 0, 0, '#8d8a7c');
+    this.carve(x, h * 0.55, z + 2.4, w * 0.86, h * 0.8, mark);
+  }
+  /** Una spirale incisa; con glow brilla di luce propria. */
+  carve(x: number, y: number, z: number, w: number, h: number, color: string, glow = 0): THREE.Mesh {
+    const map = pixelTexture(paint.spiral()), tint = new THREE.Color(color);
+    return this.add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), glow ? new THREE.MeshBasicMaterial({ map, color: tint.multiplyScalar(glow), alphaTest: 0.5 }) : new THREE.MeshLambertMaterial({ map, color: tint, alphaTest: 0.5 })), x, y, z);
+  }
+  /** Le pietre incise di un luogo; al posto di una persona non ce n'è. */
+  slabs(finds: readonly Find[] = []): void { for (const f of finds) if (!f.who) this.slab(worldX(f.x), worldZ(f.y)); }
+
   chest(x: number, z: number): THREE.Object3D {
     const c = this.add(new THREE.Group(), x, 0, z), wood = new THREE.MeshLambertMaterial({ map: mat.wood().map, color: '#d79a63' }), gold = new THREE.MeshLambertMaterial({ color: '#e0a83c' });
     this.box(wood, 17, 8, 9, 0, 1.4, 0, c);

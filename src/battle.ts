@@ -1,5 +1,5 @@
 import type { Bag, Stats } from './hero';
-import { BOOST, DAMAGE, FOE_GROWTH, FOES, FATE_ROUNDS, FREED, LOST_TURNS, HAZE_TURNS, FRIENDS, HERO, ITEMS, SKILLS, STONE_ROUNDS, type ItemId, type Element, type FoeKind, type FriendId, type SkillId, type SongId } from './tuning';
+import { EDGE, GENTLE, BOOST, DAMAGE, FOE_GROWTH, FOES, FATE_ROUNDS, FREED, LOST_TURNS, HAZE_TURNS, FRIENDS, HERO, ITEMS, SKILLS, STONE_ROUNDS, type ItemId, type Element, type FoeKind, type FriendId, type SkillId, type SongId } from './tuning';
 
 /** Chi agisce: Atzara, un compagno oppure il numero di un nemico. */
 export type Ours = 'hero' | FriendId;
@@ -54,7 +54,7 @@ export type Event =
   | { type: 'end'; won: boolean };
 
 /** Atzara come entra nello scontro. La bisaccia è la sua: quello che usa qui sparisce davvero. */
-export interface Fighter { hp: number; thread: number; stats: Stats; bag: Bag; songs?: readonly SongId[]; haze?: number; friends?: readonly FriendId[] }
+export interface Fighter { hp: number; thread: number; stats: Stats; bag: Bag; songs?: readonly SongId[]; haze?: number; friends?: readonly FriendId[]; /** I nemici sono stati presi alle spalle. */ edge?: boolean; /** Difficoltà "Storia": nemici più deboli. */ gentle?: boolean }
 
 /** Le regole dello scontro a turni, senza grafica. */
 export class Battle {
@@ -78,6 +78,9 @@ export class Battle {
   /** Di chi è il turno, tra i nostri. */
   actor: Ours = 'hero';
   readonly friends: readonly FriendId[];
+  /** Vero fino al primo turno di Atzara, se ha colto i nemici alle spalle. */
+  private edge: boolean;
+  private readonly gentle: boolean;
   private readonly songs: readonly SongId[];
   private boosted = false;
   private events: Event[] = [];
@@ -87,14 +90,15 @@ export class Battle {
     this.thread = hero.thread;
     this.stats = hero.stats;
     this.bag = hero.bag;
-    this.bp = hero.stats.bp;
+    this.edge = !!hero.edge; this.gentle = !!hero.gentle;
+    this.bp = hero.stats.bp + (this.edge ? EDGE.bp : 0);
     this.songs = hero.songs ?? [];
     this.haze = hero.haze ?? 0;
     this.friends = hero.friends ?? [];
     this.foes = kinds.map((kind) => {
-      const s = FOES[kind], real = s.fakes ?? kind, hp = Math.round(s.hp * (1 + (level - 1) * FOE_GROWTH.hp));
+      const s = FOES[kind], real = s.fakes ?? kind, hp = Math.round(s.hp * (1 + (level - 1) * FOE_GROWTH.hp) * (this.gentle ? GENTLE.hp : 1)), shield = Math.max(1, s.shield - (this.edge ? EDGE.shield : 0));
       const memory = (m?: Map<FoeKind, Set<Element>>) => { if (!m) return new Set<Element>(); if (!m.has(real)) m.set(real, new Set()); return m.get(real)!; };
-      return { kind, name: s.name, level, hp, maxHp: hp, shield: s.shield, maxShield: s.shield, weak: s.weak, known: memory(known), tried: memory(tried), broken: 0, turns: 0, charged: false, first: false, fake: !!s.fakes, whim: this.fancy(kind) };
+      return { kind, name: s.name, level, hp, maxHp: hp, shield, maxShield: s.shield, weak: s.weak, known: memory(known), tried: memory(tried), broken: 0, turns: 0, charged: false, first: false, fake: !!s.fakes, whim: this.fancy(kind) };
     });
   }
 
@@ -175,7 +179,7 @@ export class Battle {
   private lineup(upcoming: boolean): Who[] {
     const wait = upcoming ? 1 : 0;
     const list = this.foes.flatMap((f, i) => (f.hp > 0 && f.broken <= wait ? [{ who: i as Who, first: f.first || (upcoming && f.broken === 1), speed: FOES[f.kind].speed }] : []));
-    list.push({ who: 'hero', first: this.guarding, speed: HERO.speed }, ...this.friends.map((f) => ({ who: f, first: false, speed: FRIENDS[f].speed })));
+    list.push({ who: 'hero', first: this.guarding || (this.edge && !upcoming), speed: this.edge && !upcoming ? Infinity : HERO.speed }, ...this.friends.map((f) => ({ who: f, first: false, speed: FRIENDS[f].speed })));
     return list.sort((a, b) => Number(b.first) - Number(a.first) || b.speed - a.speed).map((e) => e.who);
   }
 
@@ -193,6 +197,7 @@ export class Battle {
     this.boosted = false;
     this.queue = this.lineup(false);
     this.events.push({ type: 'round', order: [...this.queue], next: this.lineup(true), bp: this.bp });
+    this.edge = false;
   }
 
   private advance(): void {
@@ -234,7 +239,7 @@ export class Battle {
     f.charged = false;
     this.events.push({ type: 'strike', who: i, heavy: strong });
     if (this.dodging) { this.dodging = false; this.events.push({ type: 'dodge', who: i }); return; }
-    const amount = this.roll((strong ? heavy.power : attack) * (1 + (f.level - 1) * FOE_GROWTH.attack) * (1 - this.stats.armor) * this.cover);
+    const amount = this.roll((strong ? heavy.power : attack) * (1 + (f.level - 1) * FOE_GROWTH.attack) * (this.gentle ? GENTLE.attack : 1) * (1 - this.stats.armor) * this.cover);
     this.hp = Math.max(0, this.hp - amount);
     this.events.push({ type: 'hit', who: 'hero', amount, hp: this.hp, weak: false, shield: 0, hit: 0 });
     const fed = strong ? Math.min(f.maxHp - f.hp, Math.round((heavy.drains ?? 0) * this.cover)) : 0;

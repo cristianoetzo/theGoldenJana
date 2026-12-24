@@ -1,19 +1,26 @@
 import { Hero, type Loot } from './hero';
 import type { Save } from './save';
 import { move, type Mover, type Solid } from './physics';
-import { HAZE_TURNS, HERO, ITEMS, PLACES, ROAM, ROOM, SKILLS, WALK, type ItemId, type Encounter, type Place, type Point } from './tuning';
+import { HAZE_TURNS, HERO, ITEMS, PLACES, ROAM, ROOM, SKILLS, WALK, WATCH, type Find, type ItemId, type Encounter, type Place, type Point } from './tuning';
 
 /** Otto direzioni in senso orario, a partire da destra. */
 export const FACINGS = ['right', 'down-right', 'down', 'down-left', 'left', 'up-left', 'up', 'up-right'] as const;
 export type Facing = typeof FACINGS[number];
-export interface Band extends Mover { id: number; last: boolean; foes: Encounter['foes']; home: Point; phase: number; aim: number; chasing: boolean }
+export interface Band extends Mover { id: number; last: boolean; foes: Encounter['foes']; home: Point; phase: number; aim: number; chasing: boolean;
+  /** Nei luoghi liberi: la ronda, a che tappa è, quanto si ferma ancora, quanto si è accorto di Atzara (da 0 a 1) e da quanto insegue. */
+  guard: boolean; path: Point[]; leg: number; pause: number; aware: number; run: number }
 export interface WorldEvents {
   /** fresh è falso quando si riprende una partita salvata. */
   arrive(place: Place, fresh: boolean): void;
   /** Restano solo i più forti e ne compare uno: n è il suo posto nell'ordine, da 0. */
   rise(n: number): void;
   open(): void;
-  meet(band: Band): void;
+  /** behind è vero se Atzara lo ha preso alle spalle. */
+  meet(band: Band, behind: boolean): void;
+  /** Trova un segreto. */
+  find(find: Find): void;
+  /** Una pietra suona: demo se è il bosco a cantare, wrong se la nota era sbagliata. */
+  note(stone: number, how: 'demo' | 'right' | 'wrong'): void;
   /** Finisce un capitolo; next() porta al luogo successivo, se c'è. */
   finish(): void;
   /** Atzara tocca un'eco del passato, o spezza la frana. */
@@ -22,6 +29,10 @@ export interface WorldEvents {
   chest(loot: Loot): void;
 }
 
+/** Chi vola non si ferma contro gli ostacoli. */
+const FLYING = new Set<string>(['ombra', 'pipistrello', 'pupia', 'ammutadori', 'macedda', 'stria', 're', 'ismentigadu']);
+/** Di quanto bisogna girarsi per andare da un angolo all'altro, tra -π e π. */
+const turn = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** L'esplorazione: Atzara cammina, i nemici si vedono e toccarli apre lo scontro. */
@@ -40,6 +51,16 @@ export class World {
   opened = false;
   echoed = false;
   broken = false;
+  /** Nei luoghi liberi: il più forte è comparso. */
+  risen = false;
+  /** I segreti trovati in questo luogo, come posizioni nel suo elenco. */
+  found: number[] = [];
+  /** Difficoltà "Storia". */
+  gentle = false;
+  /** L'enigma delle pietre: quale brilla, per quanto, e le note indovinate finora. */
+  readonly tune = { lit: -1, left: 0, got: 0, idle: 0, step: 0, touching: -1, slips: 0 };
+  /** L'ultimo punto tranquillo, dove rialzarsi nella difficoltà "Storia". */
+  private haven: Point = { x: 0, y: 0 };
   private solids: Solid[] = [];
 
   constructor(private readonly on: WorldEvents) {}
@@ -59,6 +80,10 @@ export class World {
     this.bands = this.bands.filter((b) => s.bands.includes(b.id));
     this.opened = s.opened;
     this.echoed = !!s.echoed;
+    this.risen = !!s.risen;
+    this.found = [...s.found ?? []];
+    this.gentle = !!s.gentle;
+    for (const b of this.bands) Object.assign(b, { pause: 1.5 });
     if (s.broken) this.clearRubble();
     this.open = !this.bands.length;
     this.hp = s.hp; this.thread = s.thread;
@@ -66,8 +91,8 @@ export class World {
   }
 
   snapshot(): Omit<Save, 'known' | 'seconds'> {
-    const { place, player, bands, opened, echoed, broken, hp, thread, hero } = this;
-    return { place: PLACES.indexOf(place), player: { x: player.x, y: player.y }, bands: bands.map((b) => b.id), opened, echoed, broken, hp, thread, hero };
+    const { place, player, bands, opened, echoed, broken, risen, found, gentle, hp, thread, hero } = this;
+    return { place: PLACES.indexOf(place), player: { x: player.x, y: player.y }, bands: bands.map((b) => b.id), opened, echoed, broken, risen, found: [...found], gentle, hp, thread, hero };
   }
 
   private restore(): void { const { hp, thread } = this.hero.stats; this.hp = hp; this.thread = thread; }
@@ -90,7 +115,7 @@ export class World {
   sober(): number { const { haze } = this; this.haze = 0; return haze; }
 
   /** I gruppi in vista: i più forti aspettano che gli altri siano battuti e compaiono uno alla volta. */
-  get seen(): Band[] { const first = this.bands.filter((b) => !b.last); return first.length ? first : this.bands.slice(0, 1); }
+  get seen(): Band[] { if (this.place.free) return this.bands.filter((b) => b.last === this.risen); const first = this.bands.filter((b) => !b.last); return first.length ? first : this.bands.slice(0, 1); }
 
   /** Ciò che chiude il varco cede solo al suo canto. */
   get breakable(): boolean { const { rubble } = this.place; return !!rubble && !this.broken && this.open && this.hero.songs.includes(rubble.needs); }
@@ -99,11 +124,14 @@ export class World {
 
   private enter(place: Place, fresh = true): void {
     this.place = place;
-    this.solids = [...place.solids, { ...place.chest, half: 7 }, ...(place.rubble ? [place.rubble] : [])];
-    this.open = this.moving = this.opened = this.echoed = this.broken = false;
+    this.solids = [...place.solids, { ...place.chest, half: 7 }, ...(place.finds ?? []).map((f) => ({ x: f.x, y: f.y, half: 4 })), ...(place.puzzle?.stones ?? []).map((s) => ({ ...s, half: 5 })), ...(place.rubble ? [place.rubble] : [])];
+    this.open = this.moving = this.opened = this.echoed = this.broken = this.risen = false;
+    this.found = [];
+    Object.assign(this.tune, { lit: -1, left: 0, got: 0, idle: 0, step: 0, touching: -1, slips: 0 });
+    this.haven = { ...place.start };
     this.facing = 'up';
     Object.assign(this.player, place.start, { vx: 0, vy: 0 });
-    this.bands = place.encounters.map((e, i) => ({ id: i, last: !!e.last, x: e.x, y: e.y, vx: 0, vy: 0, half: 5, foes: e.foes, home: { x: e.x, y: e.y }, phase: i * 2.3, aim: Math.PI / 2, chasing: false }));
+    this.bands = place.encounters.map((e, i) => ({ id: i, last: !!e.last, x: e.x, y: e.y, vx: 0, vy: 0, half: 5, foes: e.foes, home: { x: e.x, y: e.y }, phase: i * 2.3, aim: Math.PI / 2, chasing: false, guard: !!e.guard, path: [{ x: e.x, y: e.y }, ...e.route ?? []], leg: 0, pause: i * 0.8, aware: 0, run: 0 }));
     this.on.arrive(place, fresh);
   }
 
@@ -117,9 +145,11 @@ export class World {
     p.vx = input.x * WALK.speed; p.vy = input.y * WALK.speed;
     move(p, dt, this.solids, ROOM);
     for (const b of this.seen) {
-      this.roam(b, dt);
-      if (distance(b, p) < WALK.touch) { this.moving = false; this.on.meet(b); return; }
+      if (this.place.free) this.watch(b, dt / 1000); else this.roam(b, dt);
+      if (distance(b, p) < WALK.touch) { this.moving = false; this.on.meet(b, this.behind(b)); return; }
     }
+    if (this.seen.every((b) => distance(b, p) > 48)) this.haven = { x: p.x, y: p.y };
+    if (this.explore(dt / 1000)) return;
     const { exit, chest } = this.place;
     if (!this.opened && distance(p, chest) < WALK.chest) {
       this.opened = true;
@@ -132,8 +162,89 @@ export class World {
     const { echo, rubble } = this.place;
     if (echo && this.echoing && distance(p, echo) < WALK.exit) { this.echoed = true; this.moving = false; this.on.echo(); return; }
     if (rubble && this.breakable && Math.max(Math.abs(p.x - rubble.x), Math.abs(p.y - rubble.y)) < rubble.half + p.half + 3) { this.clearRubble(); this.moving = false; this.on.crack(); return; }
+    if (!this.open && this.place.free && distance(p, exit) < WALK.exit && !this.bands.some((b) => b.last || b.guard)) { this.unlock(); return; }
     if (!this.open || (rubble && !this.broken) || distance(p, exit) >= WALK.exit) return;
     if (this.place.closes) { this.moving = false; this.on.finish(); } else this.next();
+  }
+
+  /** Segreti e pietre che suonano. Vero se è successo qualcosa che ferma il cammino. */
+  private explore(dt: number): boolean {
+    const p = this.player, { finds = [], puzzle } = this.place;
+    const i = finds.findIndex((f, n) => !this.found.includes(n) && distance(f, p) < WALK.find);
+    if (i >= 0) {
+      this.found.push(i);
+      this.moving = false;
+      this.hero.note(finds[i].tale);
+      this.hero.take({ items: [...finds[i].items], gear: [] });
+      this.on.find(finds[i]);
+      return true;
+    }
+    // chi chiude la strada compare quando Atzara si avvicina, oppure quando la ninna nanna è intera
+    const boss = this.bands.find((b) => b.last);
+    if (!boss || this.risen) return false;
+    if (!puzzle) { if (distance(boss.home, p) < WALK.rise) { this.rouse(); return true; } return false; }
+    return this.sing(puzzle, dt);
+  }
+  private rouse(): void { this.risen = true; this.moving = false; this.on.rise(0); }
+
+  private sing({ stones, order }: NonNullable<Place['puzzle']>, dt: number): boolean {
+    const { tune: t, player: p } = this;
+    if (t.left > 0 && (t.left -= dt) <= 0) t.lit = -1;
+    const near = stones.findIndex((s, i) => distance(s, p) < (t.touching === i ? WALK.stone + 5 : WALK.stone));
+    if (near !== t.touching) {
+      t.touching = near;
+      if (near >= 0) {
+        const right = order[t.got] === near;
+        Object.assign(t, { lit: near, left: 0.8, idle: right ? -3 : 0, step: 0, got: right ? t.got + 1 : Number(order[0] === near), slips: t.slips + Number(!right) });
+        this.on.note(near, right ? 'right' : 'wrong');
+        if (t.got === order.length) { this.rouse(); return true; }
+      }
+    }
+    // se nessuno tocca le pietre, il bosco canta la ninna nanna: tre note, poi il buio
+    t.idle += dt;
+    const beat = Math.floor((t.idle - 3) / 0.75);
+    if (t.idle < 3) t.step = 0;
+    else if (beat >= t.step && t.step < order.length) { t.got = 0; t.lit = order[t.step]; t.left = 0.62; this.on.note(order[t.step], 'demo'); t.step++; }
+    else if (beat > order.length + 5) { t.idle = 3; t.step = 0; }
+    return false;
+  }
+
+  /** Atzara arriva dalla parte opposta a quella che il nemico guarda, e lui non se n'è accorto. */
+  private behind(b: Band): boolean {
+    if (!this.place.free || b.last || b.chasing) return false;
+    return Math.abs(turn(b.aim, Math.atan2(this.player.y - b.y, this.player.x - b.x))) > WATCH.behind;
+  }
+
+  /** La ronda dei luoghi liberi: cammina, guarda davanti a sé, si accorge di Atzara, la insegue e poi si stanca. */
+  private watch(b: Band, dt: number): void {
+    b.phase += dt;
+    const p = this.player, near = distance(b, p), toward = Math.atan2(p.y - b.y, p.x - b.x);
+    const calm = b.pause < 0; // si è stancato: per un poco non guarda
+    const sees = !calm && distance(p, b.home) < WATCH.leash && (b.last || near < WATCH.sight && (b.chasing || Math.abs(turn(b.aim, toward)) < WATCH.cone));
+    if (b.chasing) {
+      b.run += dt;
+      if (!b.last && (!sees || b.run > WATCH.tired)) Object.assign(b, { chasing: false, aware: 0, run: 0, pause: -WATCH.rest });
+    } else {
+      b.aware = Math.max(0, Math.min(1, b.aware + (sees ? dt / WATCH.notice : -dt)));
+      if (b.aware === 1) Object.assign(b, { chasing: true, run: 0, pause: 0 });
+    }
+    b.vx = b.vy = 0;
+    if (b.aware > 0 && !b.chasing) { b.aim = toward; return; }
+    if (b.pause < 0) b.pause = Math.min(0, b.pause + dt);
+    if (b.pause > 0) { b.pause -= dt; return; }
+    const goal = b.chasing ? p : b.path[b.leg], d = distance(b, goal);
+    if (!b.chasing && (d < 2 || (b.run += dt) > 9)) { b.leg = (b.leg + 1) % b.path.length; b.run = 0; if (!calm) b.pause = WATCH.rest; return; }
+    const speed = b.chasing ? WATCH.chase : WATCH.speed;
+    b.aim = Math.atan2(goal.y - b.y, goal.x - b.x);
+    b.vx = Math.cos(b.aim) * speed; b.vy = Math.sin(b.aim) * speed;
+    move(b, dt * 1000, FLYING.has(b.foes[0]) ? [] : this.solids, ROOM);
+  }
+
+  private unlock(): void {
+    this.bands = []; // caduto chi chiudeva la strada, gli altri si disperdono
+    this.open = true;
+    this.moving = false;
+    this.on.open();
   }
 
   private roam(b: Band, dt: number): void {
@@ -145,7 +256,7 @@ export class World {
     b.vx = d > 1 ? (goal.x - b.x) / d * speed : 0;
     b.vy = d > 1 ? (goal.y - b.y) / d * speed : 0;
     if (d > 1) b.aim = Math.atan2(b.vy, b.vx);
-    move(b, dt, (['ombra', 'pipistrello', 'pupia', 'ammutadori', 'macedda', 'stria', 're', 'ismentigadu'] as string[]).includes(b.foes[0]) ? [] : this.solids, ROOM);
+    move(b, dt, FLYING.has(b.foes[0]) ? [] : this.solids, ROOM);
   }
 
   /** Dopo una vittoria: il gruppo sparisce, Atzara riprende fiato e, se era l'ultimo, si apre il varco. */
@@ -154,15 +265,16 @@ export class World {
     this.thread = thread + HERO.restThread;
     this.settle();
     this.bands = this.bands.filter((b) => b !== band);
+    if (this.place.free) { if (band.last || band.guard) this.unlock(); return; }
     if (this.bands.length) { if (this.seen[0].last) this.on.rise(this.place.encounters.filter((e) => e.last).length - this.bands.length); return; }
     this.open = true;
     this.on.open();
   }
 
-  /** Dopo una sconfitta: si riparte dall'ingresso con le forze intere, i nemici battuti restano battuti. */
+  /** Dopo una sconfitta: si riparte con le forze intere, i nemici battuti restano battuti. In "Avventura" dall'ingresso, in "Storia" da dove si era al sicuro. */
   lost(): void {
     this.restore();
-    Object.assign(this.player, this.place.start, { vx: 0, vy: 0 });
-    for (const b of this.bands) Object.assign(b, b.home);
+    Object.assign(this.player, this.gentle ? this.haven : this.place.start, { vx: 0, vy: 0 });
+    for (const b of this.bands) Object.assign(b, b.home, { chasing: false, aware: 0, run: 0, leg: 0, pause: -WATCH.calm });
   }
 }
