@@ -242,3 +242,22 @@ describe('Dono di Vita e oblio', () => {
     expect(plans).toContain('oblio');
   });
 });
+
+describe('Rinascita', () => {
+  const fight = (foes: FoeKind[], random = () => 0.5) => { const b = new Battle(foes, { hp: 400, thread: 90, stats: { ...new Hero().stats, hp: 400, thread: 90 }, bag: { pane: 0, mirto: 0 }, songs: ['rinascita'] }, random, new Map(), undefined, 1); b.begin(); return b; };
+
+  it('riporta vita e filo al massimo e toglie due scudi a tutti', () => {
+    const b = fight(['stria', 'reula']);
+    b.hp = 30; b.thread = 0;
+    const events = b.act('rinascita', 0, 0);
+    expect(find(events, 'rebirth')).toEqual([{ type: 'rebirth', hp: 400, thread: 90 }]);
+    expect(b.foes.map((f) => f.maxShield - f.shield)).toEqual([2, 2]);
+  });
+  it('si può usare una volta sola in ogni scontro', () => {
+    const b = fight(['reula']);
+    expect(b.canUse('rinascita')).toBe(true);
+    b.act('rinascita', 0, 0);
+    expect(b.canUse('rinascita')).toBe(false);
+    expect(fight(['reula']).canUse('rinascita')).toBe(true);
+  });
+});

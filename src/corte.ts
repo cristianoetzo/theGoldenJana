@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BACK, Kit, mat, pixelTexture, SIDE, tex, worldX, worldZ, type Scenery } from './kit';
+import { BACK, billboard, Kit, mat, pixelTexture, SIDE, tex, worldX, worldZ, type Scenery } from './kit';
 import * as paint from './scenery-paint';
 import { CART, FOUNTAIN, PLACES, TABLES, WELL } from './tuning';
 
@@ -107,6 +107,15 @@ export function buildCorte(): Scenery {
   pitch.position.set(fx, 9.9, fz);
   k.group.add(pitch);
   k.props.nera = pitch;
+  // la luna piena dell'epilogo
+  const moon = k.props.luna = new THREE.Mesh(new THREE.PlaneGeometry(52, 52), new THREE.MeshBasicMaterial({ map: pixelTexture(paint.moon()), alphaTest: 0.5, fog: false }));
+  moon.position.set(-74, 150, BACK - 262); moon.visible = false;
+  const flower = k.props.fiore = billboard(pixelTexture(paint.flowers(30, '#ffffff', '#f4c64a')), 26, 22, 0.42);
+  flower.position.set(worldX(163), 0, worldZ(111)); flower.visible = false; k.group.add(flower);
+  const sky = new Float32Array(240 * 3), scatter = (n: number) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
+  for (let i = 0; i < 240; i++) sky.set([scatter(i + 1) * 660 - 330, 80 + scatter(i + 900) * 170, BACK - 266], i * 3);
+  const stars = k.props.stelle = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(sky, 3)), new THREE.PointsMaterial({ color: '#dfe6ff', size: 1.9, fog: false, transparent: true, opacity: 0 }));
+  stars.visible = false; k.group.add(moon, stars);
   // il villaggio come appare nella visione di Sa Filonzana: travi bruciate e pietre cadute
   const ruin = k.props.rovina = k.add(new THREE.Group(), 0, 0, 0), burnt = new THREE.MeshLambertMaterial({ map: mat.wood().map, color: '#4a3a3c' });
   for (const [x, z, long, lean, yaw] of [[-104, -62, 62, 0.5, 0.3], [-86, -58, 54, -0.7, -0.2], [-128, -30, 48, 0.24, 0.9], [92, -62, 66, -0.46, -0.3], [112, -58, 50, 0.8, 0.2], [58, 16, 44, 0.08, 0.6], [-52, 34, 40, 0.06, -0.5], [128, 6, 46, 0.3, -0.9]]) { const b = k.box(burnt, long, 5, 5, x, 3 + Math.abs(Math.sin(lean)) * long / 2, z, ruin); b.rotation.set(0, yaw, lean); }

@@ -292,13 +292,14 @@ const legs = (all: THREE.Group, swing: number, trousers: string, boot: string) =
 const stride = (step: number) => [0, 1, 0, -1][step % 4] * (step ? 1 : 0);
 
 /** Bastianu: capelli ricci, camicia aperta, gilè rosso e le launeddas in mano. */
-export function piper(step: number): THREE.Group {
-  const all = new THREE.Group(), skin = '#c98f68', swing = stride(step), hair = '#2a1a14';
+export const piper = (step: number) => musician(step, false);
+function musician(step: number, old: boolean): THREE.Group {
+  const all = new THREE.Group(), skin = old ? '#c08a68' : '#c98f68', swing = stride(step), hair = old ? '#e8e4dc' : '#2a1a14';
   legs(all, swing, '#3c3346', '#4a3226');
   all.add(ball([0, 40, 0], [8.4, 11.4, 6.2], (_u, _v, p) => (p.z > 0 && Math.abs(p.x) < 2.6 ? '#f3ead8' : p.z > 0 && Math.abs(p.x) < 3.6 ? '#ffd06a' : Math.sin(p.y * 1.6 + p.x) > 0.85 ? '#c8502e' : '#a8382a')), limb([0, 32.4, 0], [0, 34.6, 0], 7.6, 7.6, '#2f4a5a'));
   all.add(limb([0, 48, 0], [0, 51.5, 0.6], 2.6, 2.3, skin), ball([0, 56, 0.6], [5.2, 6.2, 5.4], skin), ball([0, 55, 6.1], [1.1, 1.4, 1.2], '#b87c58', 14), limb([-1.6, 52.4, 5.6], [1.6, 52.6, 5.6], 0.5, 0.5, '#9a4a44'), ...eyes(57, 5.4, 2.1, '#2a4a3a'));
   for (const s of [-1, 1]) all.add(limb([s * 1.1, 58.8, 5.6], [s * 3.3, 59.1, 4.9], 0.55, 0.4, hair));
-  for (let i = 0; i < 34; i++) { const a = i * 2.4, k = i / 34, b = k * 1.75; all.add(ball([Math.sin(a) * Math.sin(b) * 5.6, 57.6 + Math.cos(b) * 5.8, Math.cos(a) * Math.sin(b) * 5.4 - 1 - k * 0.8], [2.3, 2.1, 2.3], i % 3 ? hair : '#3d271c', 10)); }
+  for (let i = 0; i < 34; i++) { const a = i * 2.4, k = i / 34, b = k * 1.75; all.add(ball([Math.sin(a) * Math.sin(b) * 5.6, 57.6 + Math.cos(b) * 5.8, Math.cos(a) * Math.sin(b) * 5.4 - 1 - k * 0.8], [2.3, 2.1, 2.3], i % 3 ? hair : old ? '#c4beb4' : '#3d271c', 10)); }
   all.add(surface((u, v) => { const a = u * Math.PI * 2; return [Math.sin(a) * (4 + v * 2.4), 49.6 - v * 3, Math.cos(a) * (3.4 + v * 2.4) + 0.4]; }, '#d99a3a', 28, 6)); // fazzoletto
   for (const s of [-1, 1]) all.add(limb([s * 7.8, 47, 0], [s * 10.6, 38.5, 3 - swing * s], 3.4, 3.2, '#f3ead8'), limb([s * 10.6, 38.5, 3 - swing * s], [s * 3, 39.5, 9.6], 2.8, 1.9, '#f3ead8'), ball([s * 2.4, 40, 10.4], [1.9, 2, 1.9], skin, 14));
   for (const [x, l, c] of [[-2.4, 17, '#d8b06a'], [0.4, 27, '#c89a52'], [2.8, 14, '#e2c07c']] as const) all.add(limb([x * 0.4, 48.6, 8.4], [x * 1.5, 48.6 - l, 14.5], 0.75, 0.85, (_u, v) => (Math.sin(v * l * 1.4) > 0.9 ? '#6a4524' : c)));
@@ -726,5 +727,130 @@ export function herder(step: number): THREE.Group {
   crook.slice(1).forEach((p, i) => all.add(limb(crook[i], p, 1.2, 1, '#8a5a34')));
   all.add(limb([9, 45, 3], [14, 38, 13.4], 4.2, 3.2, '#5e4530'), ball([14.8, 38, 15.6], [2.3, 2.4, 2.3], '#c98f68', 14));
   all.add(limb([-9, 47, 6], [7, 31, 9.6], 0.9, 0.9, '#3a2a1c'), ball([8, 27, 10], [4.4, 4.8, 2.8], '#a8764a', 22)); // la bisaccia
+  return all;
+}
+
+// ---- capitolo VII: la montagna del primo canto ----
+
+/** Bastianu, molti anni dopo: la barba bianca, il gabbano da viaggio, le stesse launeddas. */
+export function bard(step: number): THREE.Group {
+  const all = musician(step, true), wool: Paint = (u, v) => (v > 0.93 ? '#3a2c26' : Math.sin(u * 66 + v * 5) > 0.6 ? '#6a5a50' : '#4f423c');
+  all.add(robe(49, 9.4, 14, 9, (u, v, p) => (Math.min(u, 1 - u) < 0.17 ? '#a8382a' : (wool as (u: number, v: number, p: THREE.Vector3) => string)(u, v, p)), 14));
+  all.add(ball([0, 51.6, 3], [4.7, 5, 4], (_u, _v, p) => (Math.sin(p.x * 3 + p.y * 0.8) > 0.5 ? '#ffffff' : '#dcd6cc')), limb([-1.5, 53, 6.9], [1.5, 53, 6.9], 0.5, 0.5, '#9a5a4a'));
+  for (const s of [-1, 1]) all.add(limb([s * 0.6, 54.2, 6.6], [s * 3.6, 53, 5.6], 1, 0.4, '#f4f0e8'), limb([s * 2.8, 56, 5.9], [s * 4.4, 55.4, 4.8], 0.35, 0.2, '#9a6248'));
+  return all;
+}
+
+/** Un'anima de Sa Reula: tunica bianca di penitente, il cappuccio, e il lume che apre il corteo. */
+export function penitent(step: number): THREE.Group {
+  const all = new THREE.Group(), sway = stride(step);
+  const cloth: Paint = (u, v, p) => (v > 0.95 ? '#7a86a8' : Math.sin(u * 76 + v * 3) > 0.5 ? '#ffffff' : Math.sin(u * 76) < -0.72 ? '#9aa4c0' : p.y < 9 ? '#b4bcd2' : '#d8deea');
+  all.add(surface((u, v) => { const a = u * Math.PI * 2, r = (7 + v ** 1.2 * 10) * (1 + Math.sin(a * 10 + v * 2) * 0.07 * v); return [Math.sin(a) * r + sway * v * 1.6, 52 - v * (51 + Math.sin(a * 6 + sway) * 1.6), Math.cos(a) * r * 0.86]; }, cloth, 100, 44));
+  all.add(limb([0, 32, 0], [0, 34.4, 0], 10.4, 10, '#8a6a42')); // la corda dei penitenti
+  all.add(limb([5, 33, 9], [6, 18, 11.6], 0.9, 0.7, '#8a6a42'), ball([6, 17, 11.8], [1.5, 1.5, 1.5], '#6a4a2c', 10));
+  all.add(ball([0, 60, 1.6], [6.4, 8, 6], (_u, _v, p) => (p.z > 2 ? '#141026' : '#2a2444'), 36)); // il viso nel buio del cappuccio
+  all.add(surface((u, v) => { const a = (0.13 + u * 0.74) * Math.PI * 2, b = Math.min(1, v * 1.35) * Math.PI * 0.62, low = Math.max(0, v - 0.7) / 0.3, r = Math.sin(b) * 9 + low * 3; return [Math.sin(a) * r, 60 + Math.cos(b) * 11 + (v < 0.16 ? (0.16 - v) * 34 : 0) - low * 9, Math.cos(a) * r - (v < 0.16 ? (0.16 - v) * 24 : 0)]; }, (u, v) => (Math.min(u, 1 - u) < 0.03 ? '#9aa4c0' : Math.sin(u * 40 + v * 8) > 0.4 ? '#ffffff' : '#d0d6e6'), 60, 40));
+  for (const s of [-1, 1]) all.add(ball([s * 2.6, 60.6, 7.1], [1.5, 1.1, 0.8], '#8fe4ff', 14), ball([s * 2.6, 60.6, 7.8], [0.7, 0.6, 0.4], '#ffffff', 8), limb([s * 2.7, 59, 7.4], [s * 2.9, 55.4, 6.8], 0.4, 0.2, '#8fe4ff'));
+  // la mano che regge il lume, e l'altra tesa a chiedere perdono
+  all.add(limb([-8, 48, 2], [-14, 40, 8], 4.2, 5, cloth), limb([-14, 40, 8], [-14.6, 42, 14], 4.6, 3.4, cloth), ball([-14.6, 43, 16], [2, 2.2, 2], '#b8c0d8', 14));
+  all.add(limb([-14.6, 40, 16.6], [-14.6, 53, 16.6], 1.5, 1.4, '#fff0c8'), limb([-14.6, 38.8, 16.6], [-14.6, 40, 16.6], 3.4, 3.4, '#a87434', true), ball([-14.6, 56, 16.6], [1.6, 3, 1.6], '#ffc94a', 14), ball([-14.6, 55.4, 17.4], [0.8, 1.6, 0.8], '#ffffff', 10));
+  all.add(limb([8, 48, 2], [14.4, 41 + sway, 9], 4.2, 5, cloth), limb([14.4, 41 + sway, 9], [15, 41 + sway, 17], 4.4, 3.2, cloth));
+  for (const k of [-1, 0, 1]) all.add(limb([15 + k, 41 + sway, 18], [15.4 + k * 2, 42.4 + sway, 23], 0.8, 0.3, '#b8c0d8'));
+  return all;
+}
+
+/** Stria: la strega che prende la forma del barbagianni. */
+export function owl(step: number): THREE.Group {
+  const all = new THREE.Group(), up = step ? 1 : -0.7;
+  const plume: Paint = (u, v, p) => (Math.sin(p.x * 2.1 + Math.floor(p.y * 0.55) * 2) * Math.sin(p.y * 1.7) > 0.62 ? '#6a4a3a' : Math.sin(u * 36 + v * 24) > 0.6 ? '#f4dcb0' : p.z > 4 ? '#fff4dc' : '#c89858');
+  all.add(ball([0, 30, 0], [13.6, 18, 11.4], plume, 60), ball([0, 50, 2], [13, 12, 10.6], plume, 50));
+  // il disco del viso, a cuore
+  all.add(surface((u, v) => { const a = u * Math.PI * 2, r = v * (10.4 - Math.max(0, Math.cos(a)) ** 6 * 3.4); return [Math.sin(a) * r * 1.08, 50.4 + Math.cos(a) * r, 13 - (r / 10) ** 2 * 3.2]; }, (_u, v) => (v > 0.9 ? '#8a5a34' : v > 0.8 ? '#d8a868' : '#fff8ea'), 60, 20));
+  for (const s of [-1, 1]) {
+    all.add(ball([s * 4.3, 51.6, 12.6], [2.9, 3.2, 1.8], '#1a0f1c', 22, true), ball([s * 4.3, 51.4, 14], [1.6, 1.9, 0.8], '#d83a5a', 14), ball([s * 3.7, 52.6, 14.5], [0.6, 0.6, 0.4], '#ffffff', 8));
+    all.add(limb([s * 5, 60, 4], [s * 10, 71, 1], 2.8, 0.3, '#8a5a34'));
+    // le ali, con le penne che si aprono come dita
+    all.add(surface((u, v) => {
+      const reach = 11 + u * 40, lift = Math.sin(u * 1.7) * 24 * up, chord = (15 + Math.sin(u * Math.PI) * 9) * (1 + (v > 0.75 ? Math.sin(u * 34) * 0.16 : 0));
+      return [s * reach, 41 + lift - v * chord - u * u * (up < 0 ? 4 : -4), -1 - u * 6 + v * 3];
+    }, (u, v) => (v > 0.94 ? '#5a3a2c' : Math.abs(Math.sin(u * 17)) < 0.12 && v > 0.35 ? '#7a5238' : Math.sin(v * 15 + u * 5) > 0.55 ? '#a87444' : v < 0.3 ? '#d8a868' : '#f8e6c4'), 80, 26));
+    for (const k of [-1, 0, 1]) all.add(limb([s * 5 + k * 1.6, 13, 5], [s * 5 + k * 2.6, 7, 10], 1.2, 0.2, '#3a2a2c'));
+    all.add(limb([s * 5, 19, 2], [s * 5, 12, 5], 2.8, 1.8, '#d8b080'));
+  }
+  all.add(limb([0, 50, 13.4], [0, 45, 16], 1.8, 0.3, '#e0a080'));
+  all.add(surface((u, v) => { const a = u * Math.PI * 2, r = 9.4 + v * 7; return [Math.sin(a) * r, 42 - v * (9 + Math.cos(a) * 3), Math.cos(a) * r * 0.86 + 0.6]; }, (u, v) => (v > 0.86 ? (Math.sin(u * 90) > 0 ? '#c9261a' : '#1a1420') : v > 0.7 ? '#d9b25c' : '#241c2c'), 70, 14)); // lo scialle nero: è pur sempre una donna
+  for (let i = 0; i < 7; i++) { const a = -0.9 + i * 0.3; all.add(limb([Math.sin(a) * 7, 14, -6], [Math.sin(a) * 15, 1 + Math.abs(a) * 4, -13], 2.4, 0.8, i % 2 ? '#c89858' : '#f4dcb0')); }
+  return all;
+}
+
+const NIGHT: Paint = (u, v, p) => (Math.sin(p.x * 3.7 + p.y * 2.3) * Math.sin(p.y * 4.1 - p.x * 1.9) > 0.965 ? '#ffffff' : Math.sin(u * 60 + v * 9) > 0.72 ? '#3c2a68' : Math.sin(u * 24 - v * 12) > 0.6 ? '#281a4a' : '#150e2a');
+
+/** Il Re dell'Ombra come si mostra: un bambino scalzo con una tunica troppo grande e una corona di spine. */
+export function boy(step: number): THREE.Group {
+  const all = new THREE.Group(), swing = stride(step), skin = '#d8cce0', hair = '#1a1226';
+  for (const s of [-1, 1]) { const z = swing * s * 3.4; all.add(limb([s * 3, 20, 0], [s * 3.2, 4, z], 2.4, 1.9, skin), ball([s * 3.2, 1.8, z + 1.6], [2.2, 1.6, 3.6], skin, 14)); }
+  all.add(robe(37, 5.4, 10.4, 11, (u, v, p) => (v > 0.94 ? '#5a4a86' : Math.sin(p.x * 1.4) * Math.sin(p.y * 0.9) > 0.84 ? '#8a80a8' : Math.sin(u * 60) > 0.5 ? '#f0ecf4' : '#c8c2d6')));
+  all.add(ball([0, 38, 0], [6, 6.4, 4.6], '#d8d2e2'), limb([0, 43, 0], [0, 46, 0.4], 2, 1.9, skin));
+  for (const s of [-1, 1]) all.add(limb([s * 5.4, 41.6, 0], [s * 8.8, 33, 2.4], 3, 3.6, '#d8d2e2'), limb([s * 8.8, 33, 2.4], [s * 3.4, 29.6, 8], 3.2, 2.6, '#c8c2d6'), ball([s * 2.4, 29.6, 8.8], [1.6, 1.7, 1.6], skin, 12));
+  all.add(limb([0, 27.4, 9.6], [0, 30, 9.6], 1.6, 3.4, '#a8704a', true), limb([0, 30, 9.6], [0, 30.6, 9.6], 3.5, 2.8, '#5a3420')); // un lume di terracotta, spento
+  all.add(ball([0, 52.4, 0.6], [6.8, 7.4, 6.6], skin, 34), limb([-1.2, 48.6, 6.7], [1.2, 48.6, 6.7], 0.4, 0.4, '#8a5a78'), ball([0, 50.8, 7.2], [0.8, 0.9, 0.7], '#c4b4d0', 10));
+  for (const s of [-1, 1]) all.add(ball([s * 2.9, 52.8, 6.2], [1.7, 2, 0.9], '#f4f0ff', 18), ball([s * 2.8, 52.6, 6.9], [1.2, 1.5, 0.5], '#8a5ae0', 14), ball([s * 2.8, 52.5, 7.3], [0.6, 0.8, 0.3], '#1a0f2c', 10), ball([s * 2.3, 53.4, 7.5], [0.4, 0.4, 0.3], '#ffffff', 8), limb([s * 1.5, 55.8, 6.6], [s * 4.4, 55, 5.8], 0.4, 0.3, hair), limb([s * 3.2, 50.4, 6.8], [s * 3.4, 48.4, 6.2], 0.4, 0.3, '#b48aff'));
+  for (let i = 0; i < 44; i++) { const a = i * 2.4, b = Math.sqrt(i / 44) * 1.72; if (Math.cos(a) > 0.2 && b > 1.05) continue; all.add(ball([Math.sin(a) * Math.sin(b) * 7, 54 + Math.cos(b) * 7, Math.cos(a) * Math.sin(b) * 6.6 - 0.8], [2.6, 2.3, 2.6], i % 4 ? hair : '#34264c', 10)); }
+  for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; all.add(limb([Math.sin(a) * 6.6, 59.4, Math.cos(a) * 6.2 - 0.6], [Math.sin(a) * 7.6, 64 + (i % 2) * 2.4, Math.cos(a) * 7 - 0.6], 1, 0.1, '#5a4a86', true)); }
+  return all;
+}
+
+/** Su Re de s'Ombra: il bambino, e dietro di lui l'ombra incoronata che lo segue da secoli. */
+export function king(): THREE.Group {
+  const all = new THREE.Group(), child = boy(0);
+  child.scale.setScalar(0.86); child.position.set(0, 6, 17);
+  all.add(child);
+  all.add(surface((u, v) => { const a = u * Math.PI * 2, r = 10 + v ** 1.3 * 27 + Math.sin(a * 9 + v * 4) * (1 + v * 2.4); return [Math.sin(a) * r, 92 - v * (91 + Math.sin(a * 7) * 3), Math.cos(a) * r * 0.56 - 9]; }, NIGHT, 130, 80));
+  all.add(ball([0, 90, -9], [25, 13, 11], NIGHT, 50), ball([0, 109, -7], [11, 13, 10], NIGHT, 50));
+  for (const s of [-1, 1]) {
+    all.add(ball([s * 4.4, 110, 2], [3.1, 1.7, 1.2], '#e4d0ff', 20), ball([s * 4.2, 110, 3], [1.2, 1.2, 0.6], '#8a5ae0', 12));
+    // le braccia scendono ad arco e chiudono il bambino fra le mani
+    const arm: V3[] = [[s * 21, 90, -6], [s * 39, 74, 4], [s * 33, 44, 20], [s * 21, 38, 28]];
+    arm.slice(1).forEach((p, i) => all.add(limb(arm[i], p, 8 - i * 1.9, 6.6 - i * 1.7, NIGHT)));
+    for (let i = 0; i < 5; i++) { const f: V3 = [s * (17 - i * 0.6), 45 - i * 5, 33]; all.add(limb([s * 22, 40 - i * 1.4, 28], f, 1.9, 1.4, '#281a4a'), limb(f, [s * (10 - i * 0.4), 43 - i * 5.4, 35], 1.4, 0.2, '#b48aff')); }
+    const horn: V3[] = [[s * 7, 119, -7], [s * 16, 130, -9], [s * 15, 145, -8]];
+    horn.slice(1).forEach((p, i) => all.add(limb(horn[i], p, 3.4 - i * 1.3, 2.2 - i * 1.9, '#5a4a86', true)));
+  }
+  for (let i = 0; i < 7; i++) { const a = -1.05 + i * 0.35; all.add(limb([Math.sin(a) * 9.4, 119, -7 + Math.cos(a) * 7], [Math.sin(a) * 13, 131 + (i === 3 ? 9 : i % 2 ? 1 : 4), -8 + Math.cos(a) * 8], 2, 0.15, '#8a7ac0', true)); }
+  all.add(limb([0, 117.6, -7], [0, 120.6, -7], 11.4, 11.8, '#4a3a78', true));
+  for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; all.add(limb([Math.sin(a) * 34, 3, Math.cos(a) * 19 - 9], [Math.sin(a + 0.24) * 50, 0.6, Math.cos(a + 0.24) * 28 - 5], 4, 0.4, '#1c1238')); } // l'ombra si allarga a terra
+  return all;
+}
+
+/** Su Re Ismentigadu, il re dimenticato: una montagna di volti che piangono, con il bambino chiuso nel petto. */
+export function sorrow(): THREE.Group {
+  const all = new THREE.Group();
+  const stone: Paint = (u, v, p) => (Math.sin(p.x * 0.7 + Math.sin(p.y * 0.4) * 2) * Math.sin(p.y * 0.62 - p.x * 0.2) > 0.8 ? '#7a5ac8' : Math.sin(u * 50 + v * 31) > 0.7 ? '#4a3c6a' : p.y < 26 ? '#231a3a' : '#332850');
+  all.add(surface((u, v) => { const a = u * Math.PI * 2, r = (24 + v * 25) * (1 + Math.sin(a * 7 + v * 6) * 0.08 + Math.sin(a * 13 - v * 9) * 0.05); return [Math.sin(a) * r, 78 - v * 78, Math.cos(a) * r * 0.62 - 5]; }, stone, 120, 70));
+  all.add(ball([0, 82, -5], [35, 26, 20], stone, 70), ball([0, 112, 2], [15, 16, 13], stone, 54));
+  // il viso: due occhi di pianto e una bocca aperta
+  for (const s of [-1, 1]) {
+    all.add(ball([s * 6, 114, 13], [4.2, 3, 2], '#120a20', 22), ball([s * 6, 113.6, 14.8], [2, 1.7, 0.8], '#e4d0ff', 14));
+    all.add(surface((u, v) => [s * (6 + v * 2.4) + (u - 0.5) * (2.6 + v * 2), 111 - v * 33, 15 - v * v * 1 + Math.sin(v * 3) * 4], (u, v) => (Math.sin(v * 22 + u * 3) > 0.5 ? '#ffffff' : '#8fd8ff'), 6, 30, true)); // lacrime come cascate
+    all.add(limb([s * 2.4, 119, 13.6], [s * 10.6, 117, 10], 1.6, 1.2, '#4a3c6a'));
+    const arm: V3[] = [[s * 31, 88, -2], [s * 51, 72, 6], [s * 50, 40, 20], [s * 45, 25, 27]];
+    arm.slice(1).forEach((p, i) => all.add(limb(arm[i], p, 13 - i * 2.4, 11 - i * 2, stone)));
+    for (let i = 0; i < 4; i++) all.add(limb([s * (39 + i * 4.4), 25, 28], [s * (37 + i * 5.6), 9, 33], 3.4, 1.1, '#5a4a86'));
+    for (let i = 0; i < 4; i++) all.add(limb([s * (11 + i * 8), 98 - i * 5, -12], [s * (17 + i * 13), 129 - i * 9 + (i % 2) * 7, -22], 4.6 - i * 0.5, 0.2, i % 2 ? '#a98af8' : '#6a4ac0', true)); // cristalli sulla schiena
+  }
+  all.add(ball([0, 105, 14], [4.4, 3.6, 2], '#120a20', 20));
+  for (let i = 0; i < 7; i++) { const a = -1.05 + i * 0.35; if (i === 2) continue; all.add(limb([Math.sin(a) * 13, 122, Math.cos(a) * 10], [Math.sin(a) * 17, 134 + (i % 2 ? 0 : 6), Math.cos(a) * 11], 2.4, 0.2, '#8a7ac0', true)); } // la corona, con una punta spezzata
+  // il petto aperto, con la luce e il bambino rannicchiato
+  all.add(surface((u, v) => { const a = u * Math.PI * 2, r = v * 14; return [Math.sin(a) * r, 74 + Math.cos(a) * r * 1.22, 18.4 - v * 1.4]; }, (u, v) => (v > 0.86 + Math.sin(u * 60) * 0.06 ? '#b48aff' : v > 0.6 ? '#4a2a7a' : '#2a1650'), 60, 16));
+  const child = boy(0); child.scale.setScalar(0.4); child.position.set(0, 61, 21); all.add(child);
+  // i volti di chi ha pianto, uno sull'altro
+  for (let i = 0; i < 46; i++) {
+    const a = -1.5 + ((i * 0.618) % 1) * 3, y = 7 + (i * 11.7) % 78, r = 47 - y * 0.3;
+    if (Math.abs(a) < 0.42 && y > 50) continue;
+    const x = Math.sin(a) * r, z = Math.cos(a) * r * 0.62 - 3, c = ['#cfc4e4', '#a898cc', '#e8def4', '#8a7ab4'][i % 4], k = 0.8 + (i % 3) * 0.22;
+    all.add(ball([x, y, z], [4 * k, 5.2 * k, 2.6], c, 16));
+    for (const s of [-1, 1]) all.add(ball([x + s * 1.5 * k, y + 1 * k, z + 2.2], [0.8 * k, 0.6 * k, 0.6], '#1a1030', 8), limb([x + s * 1.5 * k, y + 0.4, z + 2.4], [x + s * 1.7 * k, y - 3 * k, z + 1.9], 0.34, 0.2, '#8fd8ff'));
+    all.add(ball([x, y - 2.4 * k, z + 2.2], [0.9 * k, 1.1 * k, 0.6], '#1a1030', 8));
+  }
   return all;
 }

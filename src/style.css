@@ -16,13 +16,14 @@ h1 { margin: 0; font-size: clamp(26px, calc(9 * var(--u)), 110px); line-height: 
 #panel button { display: grid; place-items: center; min-height: max(44px, calc(5.6 * var(--u))); padding: 0 1.4em; border: 0; background: var(--red); color: #fff; font: 400 max(22px, calc(3.4 * var(--u)))/1.2 'Jersey 10', monospace; cursor: pointer; }
 #panel-chapters { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 #panel #panel-fresh, #panel #panel-chapters button { min-height: 44px; border: max(1px, calc(.16 * var(--u))) solid #6b4a2c; background: #1d1713d8; font-size: max(17px, calc(2.3 * var(--u))); }
+#panel #panel-chapters button { padding-inline: .9em; }
 #panel button:hover { background: #dc2c1e; }
 button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 #keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 28px; margin: 0; }
 #keys div { display: flex; gap: 8px; }
 dt { color: var(--gold); }
 dd { margin: 0; }
-#portrait { width: auto; height: calc(25 * var(--u)); margin: calc(-2 * var(--u)) 0 calc(-1 * var(--u)); }
+#portrait { width: auto; height: calc(22 * var(--u)); margin: calc(-2 * var(--u)) 0 calc(-1 * var(--u)); }
 
 /* esplorazione */
 #field p { position: absolute; top: calc(1.4 * var(--u)); margin: 0; font-size: max(15px, calc(2.4 * var(--u))); text-shadow: 0 2px 0 #140f16; pointer-events: none; }
@@ -98,6 +99,8 @@ dd { margin: 0; }
 .options { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: calc(1 * var(--u)); }
 .options button { min-height: 44px; padding: .5em .8em; border: max(1px, calc(.16 * var(--u))) solid #6b4a2c; background: #2a1e17; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .options button:hover { background: #4a2a1e; }
+@media (max-width: 760px) { .full .options { grid-template-columns: 1fr 1fr; gap: 6px; } .full .options button { padding: .4em .5em; font-size: 16px; } }
+@media (min-width: 761px) { .line.full { width: min(96%, calc(104 * var(--u))); max-height: 96%; overflow-y: auto; } .full .options { grid-template-columns: repeat(3, 1fr); } }
 .options small { display: block; font-size: .82em; color: #d8c8ac; }
 
 /* battaglia: velluto nero, filigrana d'oro e una fascia tessuta. Jersey 25 è lo stesso carattere del gioco, con più pixel. */
@@ -220,6 +223,7 @@ dd { margin: 0; }
 }
 @media (max-width: 479px) { .options, .mind ul { grid-template-columns: 1fr; gap: 10px; } .shelves { grid-template-columns: 1fr; } #field #goal { max-width: 48%; } }
 
+@media (min-width: 761px) and (max-height: 640px) { #portrait { display: none; } }
 /* telefono in orizzontale: la scena riempie lo schermo */
 @media (orientation: landscape) and (max-height: 500px) {
   main { gap: 0; min-height: 100vh; min-height: 100dvh; padding: 0; }

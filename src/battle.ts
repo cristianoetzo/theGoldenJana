@@ -48,6 +48,8 @@ export type Event =
   | { type: 'crack'; who: number; shield: number }
   /** Atzara non ricorda un'abilità; con left a zero le è tornata in mente. */
   | { type: 'forget'; who: number; skill: SkillId; left: number }
+  /** Rinascita: vita e filo tornano pieni. */
+  | { type: 'rebirth'; hp: number; thread: number }
   | { type: 'fall'; who: Who }
   | { type: 'end'; won: boolean };
 
@@ -71,6 +73,8 @@ export class Battle {
   private haze: number;
   /** L'abilità che Atzara non ricorda, e per quanti suoi turni ancora. */
   lost: { skill: SkillId; left: number } | null = null;
+  /** Le abilità da una volta sola già usate. */
+  readonly spent = new Set<SkillId>();
   /** Di chi è il turno, tra i nostri. */
   actor: Ours = 'hero';
   readonly friends: readonly FriendId[];
@@ -108,7 +112,7 @@ export class Battle {
   /** Quanta vita costa un'abilità. */
   price(id: SkillId): number { return Math.round(this.stats.hp * (SKILLS[id].life ?? 0)); }
 
-  canUse(id: SkillId): boolean { return this.knows(id) && this.lost?.skill !== id && this.hp > this.price(id) && (id in ITEMS ? this.bag[id as ItemId] > 0 : this.thread >= SKILLS[id].cost); }
+  canUse(id: SkillId): boolean { return this.knows(id) && this.lost?.skill !== id && !this.spent.has(id) && this.hp > this.price(id) && (id in ITEMS ? this.bag[id as ItemId] > 0 : this.thread >= SKILLS[id].cost); }
 
   /** Il turno di Atzara, poi quelli dei nemici fino al suo prossimo. */
   act(id: SkillId, boost: number, target: number): Event[] {
@@ -120,6 +124,13 @@ export class Battle {
       this.bp -= spent;
       if (mine) { this.boosted = spent > 0; this.guarding = false; }
       this.events.push({ type: 'skill', who: this.actor, skill: id, boost: spent, targets, thread: this.thread, bp: this.bp });
+      if (skill.once) this.spent.add(id);
+      if (id === 'rinascita') {
+        this.hp = this.stats.hp; this.thread = this.stats.thread; this.haze = Math.min(1, this.haze); // la vista si schiarisce a fine turno
+        this.events.push({ type: 'rebirth', hp: this.hp, thread: this.thread });
+        if (this.lost) { this.events.push({ type: 'forget', who: -1, skill: this.lost.skill, left: 0 }); this.lost = null; }
+        for (const i of this.alive) { this.crack(i); this.crack(i); }
+      }
       if (skill.life) {
         const amount = this.price(id);
         this.hp -= amount;

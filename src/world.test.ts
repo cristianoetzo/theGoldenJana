@@ -60,9 +60,9 @@ describe('World', () => {
       if (place.echo) go(place.echo);
       if (place.rubble) { go(place.exit); world.hero.learn(place.rubble.needs); go({ x: place.rubble.x, y: place.rubble.y + place.rubble.half + 7 }); }
       go(place.exit);
-      if (place.closes) expect(world.next()).toBe(place.closes < 6);
+      if (place.closes) expect(world.next()).toBe(place.closes < 7);
     }
-    expect(log).toEqual(['villaggio', 'varco', 'vigna', 'varco', 'nuraghe', 'capo0', 'varco', 'bosco', 'capo0', 'varco', 'fine', 'campo', 'varco', 'galleria', 'varco', 'eco', 'sala', 'capo0', 'capo1', 'varco', 'frana', 'fine', 'piazza', 'varco', 'vicoli', 'varco', 'eco', 'santuario', 'capo0', 'capo1', 'varco', 'frana', 'fine', 'filari', 'varco', 'laghetto', 'varco', 'eco', 'pozzo', 'capo0', 'capo1', 'varco', 'frana', 'fine', 'porto', 'varco', 'spiaggia', 'varco', 'eco', 'grotta', 'capo0', 'capo1', 'varco', 'frana', 'fine', 'altopiano', 'varco', 'necropoli', 'varco', 'eco', 'ipogeo', 'capo0', 'capo1', 'varco', 'frana', 'fine']);
+    expect(log).toEqual(['villaggio', 'varco', 'vigna', 'varco', 'nuraghe', 'capo0', 'varco', 'bosco', 'capo0', 'varco', 'fine', 'campo', 'varco', 'galleria', 'varco', 'eco', 'sala', 'capo0', 'capo1', 'varco', 'frana', 'fine', 'piazza', 'varco', 'vicoli', 'varco', 'eco', 'santuario', 'capo0', 'capo1', 'varco', 'frana', 'fine', 'filari', 'varco', 'laghetto', 'varco', 'eco', 'pozzo', 'capo0', 'capo1', 'varco', 'frana', 'fine', 'porto', 'varco', 'spiaggia', 'varco', 'eco', 'grotta', 'capo0', 'capo1', 'varco', 'frana', 'fine', 'altopiano', 'varco', 'necropoli', 'varco', 'eco', 'ipogeo', 'capo0', 'capo1', 'varco', 'frana', 'fine', 'sentiero', 'varco', 'caverne', 'varco', 'eco', 'cuore', 'capo0', 'capo1', 'varco', 'fine']);
   });
 });
 

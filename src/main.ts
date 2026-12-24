@@ -7,15 +7,15 @@ import { load, store, type Save } from './save';
 import { play, toggleMute, unlockAudio } from './sfx';
 import { Director } from './scene';
 import { Stage } from './stage';
-import { STORY, type Moment } from './story';
+import { BEHIND, STORY, type Moment } from './story';
 import { FOES, PLACES, type Element, type FoeKind } from './tuning';
 import { World, type Band } from './world';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const panel = $('panel'), title = $('panel-title'), text = $('panel-text'), hint = $('panel-hint');
-const button = $<HTMLButtonElement>('panel-button'), fresh = $<HTMLButtonElement>('panel-fresh'), chapters = [$<HTMLButtonElement>('panel-chapter'), $<HTMLButtonElement>('panel-chapter-3'), $<HTMLButtonElement>('panel-chapter-4'), $<HTMLButtonElement>('panel-chapter-5'), $<HTMLButtonElement>('panel-chapter-6')], goal = $('goal'), life = $('life'), field = $('field');
+const button = $<HTMLButtonElement>('panel-button'), fresh = $<HTMLButtonElement>('panel-fresh'), chapters = [$<HTMLButtonElement>('panel-chapter'), $<HTMLButtonElement>('panel-chapter-3'), $<HTMLButtonElement>('panel-chapter-4'), $<HTMLButtonElement>('panel-chapter-5'), $<HTMLButtonElement>('panel-chapter-6'), $<HTMLButtonElement>('panel-chapter-7')], goal = $('goal'), life = $('life'), field = $('field');
 
-const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 let mode: 'start' | 'explore' | 'battle' | 'pause' | 'sheet' | 'scene' | 'chapter' = 'start';
 const input = new Input($('game'));
 const stage = openStage();
@@ -31,14 +31,14 @@ const world = new World({
     const sung = world.hero.songs.includes(place.rubble?.needs ?? 'memoria');
     stage?.prop('canto', sung); stage?.prop('spenta', !sung);
     if (!fresh || PLACES.indexOf(place)) curtain(place.name);
-    queueMicrotask(() => { save(); if (fresh) void scene('arrive'); });
+    queueMicrotask(() => { heart(); save(); if (fresh) void scene('arrive'); });
   },
   // le scene cambiano ricordi e canti: si salva quando sono finite
-  rise: (n) => { queueMicrotask(async () => { await scene(n ? 'rise2' : 'rise'); save(); }); },
+  rise: (n) => { queueMicrotask(async () => { await scene(n ? 'rise2' : 'rise'); heart(); save(); }); },
   echo: () => { play('light'); queueMicrotask(async () => { await scene('echo'); save(); }); },
   crack: () => { const { rubble } = world.place, soft = rubble!.needs !== 'coraggio'; play(soft ? 'song' : 'crash'); stage?.crumble(rubble!, soft); save(); },
   // si salva a scena finita: chi chiude a metà ritrova la scelta
-  open: () => { play('win'); queueMicrotask(async () => { await scene('clear'); save(); }); },
+  open: () => { play('win'); queueMicrotask(async () => { await scene('clear'); heart(); save(); }); },
   meet: (band) => { void encounter(band); },
   chest: (loot) => { void sheet(() => sheets.spoils('Nel forziere', world.hero, loot)); },
   finish: () => {
@@ -48,8 +48,11 @@ const world = new World({
       const { closes } = world.place, more = PLACES.indexOf(world.place) < PLACES.length - 1, { hero } = world;
       if (!more) Object.assign(world.player, world.place.start); // si può restare, e la partita aspetta il capitolo dopo
       save();
+      heart();
+      const time = `${clock(playing)} di gioco, livello ${hero.level}.`;
+      if (!more) { show('pause', 'Fine', `Grazie per aver giocato ad Atzara: Il Canto delle Janas. ${time}`, 'Resta nella montagna', 'Una storia di Cristiano. La partita è salvata: dalla porta d\'oro puoi rivedere il finale.'); return; }
       const songs = ['Un canto risvegliato', 'Due canti risvegliati', 'Tre canti risvegliati', 'Quattro canti risvegliati', 'Cinque canti risvegliati', 'Sei canti risvegliati'][closes! - 1];
-      show(more ? 'chapter' : 'pause', `Fine del capitolo ${NUMERALS[closes! - 1]}`, `${songs} su sette. ${clock(playing)} di gioco, livello ${hero.level}. Atzara conserva ${hero.memories.length === 1 ? 'un ricordo' : `${hero.memories.length} ricordi`}.`, more ? 'Continua' : 'Resta nel santuario', more ? ['', 'Capitolo II: Le miniere dei giganti', 'Capitolo III: La città delle maschere', 'Capitolo IV: Il laghetto tra le vigne', 'Capitolo V: L\'isola senza vento', 'Capitolo VI: Il santuario dimenticato'][closes!] : 'La partita è salvata: riprenderà da qui con il capitolo VII.');
+      show('chapter', `Fine del capitolo ${NUMERALS[closes! - 1]}`, `${songs} su sette. ${time} Atzara conserva ${hero.memories.length === 1 ? 'un ricordo' : `${hero.memories.length} ricordi`}.`, 'Continua', ['', 'Capitolo II: Le miniere dei giganti', 'Capitolo III: La città delle maschere', 'Capitolo IV: Il laghetto tra le vigne', 'Capitolo V: L\'isola senza vento', 'Capitolo VI: Il santuario dimenticato', 'Capitolo VII: La montagna del primo canto'][closes!]);
     });
   },
 });
@@ -63,6 +66,15 @@ function openStage(): Stage | null {
       if (stage) $<HTMLCanvasElement>('portrait').getContext('2d')?.drawImage(stage.portrait(), 0, 0);
     }));
   } catch (error) { console.error(error); return null; }
+}
+
+/** Il cuore della montagna cambia con la storia: la porta d'oro, il settimo canto, Gorru che regge la volta, i fiori. */
+function heart(): void {
+  if (world.place.id !== 'cuore' || !stage) return;
+  const sung = world.hero.songs.includes('rinascita');
+  for (const name of ['settimo', 'crolli']) stage.prop(name, sung);
+  for (const name of ['porta', 'fiori']) stage.prop(name, world.open);
+  if (sung) stage.enter('gorru', BEHIND);
 }
 
 const clock = (s: number) => `${Math.floor(s / 60)} min ${String(Math.floor(s % 60)).padStart(2, '0')} s`;
@@ -183,7 +195,7 @@ button.addEventListener('click', go);
 for (const [i, b] of chapters.entries()) b.addEventListener('click', () => { // salta a un capitolo, con lo stesso avviso se c'è una partita
   if (saved && !b.dataset.sure) { b.dataset.sure = 'yes'; b.textContent = `Cancella la partita e vai al capitolo ${NUMERALS[i + 1]}`; return; }
   saved = null;
-  from = PLACES.findIndex((p) => p.id === (['campo', 'piazza', 'filari', 'porto', 'altopiano'] as const)[i]);
+  from = PLACES.findIndex((p) => p.id === (['campo', 'piazza', 'filari', 'porto', 'altopiano', 'sentiero'] as const)[i]);
   go();
   from = 0;
 });

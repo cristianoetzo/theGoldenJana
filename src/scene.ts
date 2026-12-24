@@ -3,7 +3,7 @@ import type { Input } from './input';
 import { music, play } from './sfx';
 import type { Stage } from './stage';
 import { FACELESS, VOICES, type Actor, type Extra, type Option, type Scene, type Step, type Voice } from './story';
-import type { Point } from './tuning';
+import { MEMORIES, type Point } from './tuning';
 import { FACINGS, type World } from './world';
 
 interface Walk { who: Actor; from: Point; to: Point; ms: number; at: number; done(): void }
@@ -117,6 +117,7 @@ export class Director {
     this.skipped = false;
     this.line.classList.remove('narr');
     this.line.classList.add('asking');
+    this.line.classList.toggle('full', options.length > 4);
     this.name.textContent = question;
     this.shown.textContent = this.rest.textContent = '';
     this.veil.style.opacity = '0';
@@ -137,11 +138,18 @@ export class Director {
     });
     this.options = [];
     list.remove();
-    this.line.classList.remove('asking');
+    this.line.classList.remove('asking', 'full');
     this.line.hidden = true;
     this.skipper.hidden = false;
     scrollTo({ top: 0 }); // sugli schermi bassi le risposte fanno scorrere la pagina
     return chosen;
+  }
+  /** Atzara dona un ricordo a scelta. L'ultimo non si può chiedere: allora dà qualcosa di sé. */
+  private async give({ give, each, none }: Extract<Step, { give: string }>): Promise<void> {
+    const { hero } = this.world;
+    if (hero.memories.length < 2) { for (const step of none) await this.play(step); return; }
+    const { then } = await this.ask(give, hero.memories.map((m) => ({ label: MEMORIES[m].name, note: `${MEMORIES[m].text} (${MEMORIES[m].bonus})`, then: [{ forget: m }, ...each[m]] })));
+    for (const step of then) await this.play(step);
   }
   private pick(): void {
     const { input } = this, on = input.take('down') || input.take('right'), back = input.take('up') || input.take('left'), at = this.options.indexOf(document.activeElement as HTMLButtonElement);
@@ -166,6 +174,7 @@ export class Director {
     if ('narr' in s) await this.speak(s.narr);
     else if ('say' in s) await this.speak(s.text, s.say, s.as);
     else if ('choose' in s) for (const step of (await this.ask(s.choose, s.options)).then) await this.play(step);
+    else if ('give' in s) await this.give(s);
     else if ('wait' in s) await this.wait(s.wait);
     else if ('title' in s) {
       if (skipped) return;
