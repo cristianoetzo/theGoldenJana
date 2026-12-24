@@ -1,10 +1,12 @@
 import type { Bag, Stats } from './hero';
-import { BOOST, DAMAGE, FOE_GROWTH, FOES, FREED, HAZE_TURNS, FRIENDS, HERO, ITEMS, SKILLS, STONE_ROUNDS, type ItemId, type Element, type FoeKind, type FriendId, type SkillId, type SongId } from './tuning';
+import { BOOST, DAMAGE, FOE_GROWTH, FOES, FATE_ROUNDS, FREED, HAZE_TURNS, FRIENDS, HERO, ITEMS, SKILLS, STONE_ROUNDS, type ItemId, type Element, type FoeKind, type FriendId, type SkillId, type SongId } from './tuning';
 
 /** Chi agisce: Atzara, un compagno oppure il numero di un nemico. */
 export type Ours = 'hero' | FriendId;
 export type Who = Ours | number;
-export interface Foe { kind: FoeKind; name: string; level: number; hp: number; maxHp: number; shield: number; maxShield: number; weak: Element[]; known: Set<Element>; tried: Set<Element>; broken: number; turns: number; charged: boolean; first: boolean; /** Un'illusione: i colpi la attraversano. */ fake: boolean }
+export interface Foe { kind: FoeKind; name: string; level: number; hp: number; maxHp: number; shield: number; maxShield: number; weak: Element[]; known: Set<Element>; tried: Set<Element>; broken: number; turns: number; charged: boolean; first: boolean; /** Un'illusione: i colpi la attraversano. */ fake: boolean; /** Se la prossima volta, invece di colpire, annoderà. */ whim: boolean }
+/** Quello che un nemico sta per fare. */
+export type Plan = 'colpo' | 'carica' | 'forte' | 'nodo';
 
 /** Quello che è successo, in ordine: la schermata lo racconta un passo alla volta. */
 export type Event =
@@ -34,6 +36,12 @@ export type Event =
   | { type: 'stone'; left: number }
   /** Turni di Atzara con la vista annebbiata che restano. */
   | { type: 'haze'; left: number }
+  /** Giri di Filo del Destino che restano, e la prossima mossa di ogni nemico (null: nessuna). */
+  | { type: 'fate'; left: number; plans: (Plan | null)[] }
+  /** Il colpo previsto va a vuoto. */
+  | { type: 'dodge'; who: number }
+  /** Un nemico annoda Atzara: bp sono i punti Boost che le restano. */
+  | { type: 'tangle'; who: number; amount: number; bp: number }
   | { type: 'fall'; who: Who }
   | { type: 'end'; won: boolean };
 
@@ -52,6 +60,8 @@ export class Battle {
   private queue: Who[] = [];
   private guarding = false;
   private stone = 0;
+  private fate = 0;
+  private dodging = false;
   private haze: number;
   /** Di chi è il turno, tra i nostri. */
   actor: Ours = 'hero';
@@ -72,7 +82,7 @@ export class Battle {
     this.foes = kinds.map((kind) => {
       const s = FOES[kind], real = s.fakes ?? kind, hp = Math.round(s.hp * (1 + (level - 1) * FOE_GROWTH.hp));
       const memory = (m?: Map<FoeKind, Set<Element>>) => { if (!m) return new Set<Element>(); if (!m.has(real)) m.set(real, new Set()); return m.get(real)!; };
-      return { kind, name: s.name, level, hp, maxHp: hp, shield: s.shield, maxShield: s.shield, weak: s.weak, known: memory(known), tried: memory(tried), broken: 0, turns: 0, charged: false, first: false, fake: !!s.fakes };
+      return { kind, name: s.name, level, hp, maxHp: hp, shield: s.shield, maxShield: s.shield, weak: s.weak, known: memory(known), tried: memory(tried), broken: 0, turns: 0, charged: false, first: false, fake: !!s.fakes, whim: this.fancy(kind) };
     });
   }
 
@@ -102,6 +112,7 @@ export class Battle {
       const force = skill.boost === 'power' ? 1 + spent * BOOST.power : 1, might = this.stats.power * (id === 'zirogna' ? this.stats.whip : 1), hits = skill.hits + (skill.boost === 'hits' ? spent : 0);
       if (id === 'difesa') { this.guarding = true; this.events.push({ type: 'guard' }); }
       if (id === 'pietra') { this.stone = STONE_ROUNDS; this.events.push({ type: 'stone', left: this.stone }); }
+      if (id === 'destino') { this.fate = FATE_ROUNDS; this.dodging = true; this.foretell(); }
       if (id === 'occhi') {
         this.events.push({ type: 'reveal' });
         for (const i of this.alive) { const f = this.foes[i]; if (f.fake) { f.hp = 0; this.events.push({ type: 'fall', who: i }); } else for (const e of f.weak) f.known.add(e); }
@@ -148,6 +159,7 @@ export class Battle {
       this.events.push({ type: 'recover', who: i, shield: f.shield });
     });
     if (this.stone) this.events.push({ type: 'stone', left: --this.stone });
+    if (this.fate && !--this.fate) { this.dodging = false; this.foretell(); }
     if (!this.boosted) this.bp = Math.min(BOOST.max, this.bp + 1);
     this.boosted = false;
     this.queue = this.lineup(false);
@@ -161,24 +173,32 @@ export class Battle {
       const foe = typeof who === 'number';
       if (foe && (this.foes[who].hp <= 0 || this.foes[who].broken > 0)) continue;
       this.events.push({ type: 'turn', who, order: [who, ...this.queue.filter((w) => typeof w !== 'number' || (this.foes[w].hp > 0 && !this.foes[w].broken))], next: this.lineup(true) });
-      if (!foe) { this.actor = who; return; }
+      if (!foe) { this.actor = who; if (this.fate) this.foretell(); return; }
       this.foeTurn(who);
       if (this.hp <= 0) return this.finish(false);
     }
   }
 
   private foeTurn(i: number): void {
-    const f = this.foes[i], { attack, heavy } = FOES[f.kind];
+    const f = this.foes[i], { attack, heavy } = FOES[f.kind], plan = this.plan(i);
     f.turns++;
-    if (heavy && !f.charged && f.turns % 3 === 0) {
+    f.whim = this.fancy(f.kind);
+    if (plan === 'nodo') {
+      const amount = Math.min(this.bp, 2);
+      this.bp -= amount;
+      this.events.push({ type: 'tangle', who: i, amount, bp: this.bp });
+      return;
+    }
+    if (plan === 'carica') {
       f.charged = true;
       this.events.push({ type: 'charge', who: i });
       this.foes.forEach((o, n) => { if (FOES[o.kind].fakes !== f.kind || o.hp > 0) return; o.hp = f.hp; o.shield = f.shield; this.events.push({ type: 'illusion', who: n, hp: o.hp, shield: o.shield }); });
       return;
     }
-    const strong = heavy !== undefined && f.charged;
+    const strong = heavy !== undefined && plan === 'forte';
     f.charged = false;
     this.events.push({ type: 'strike', who: i, heavy: strong });
+    if (this.dodging) { this.dodging = false; this.events.push({ type: 'dodge', who: i }); return; }
     const amount = this.roll((strong ? heavy.power : attack) * (1 + (f.level - 1) * FOE_GROWTH.attack) * (1 - this.stats.armor) * this.cover);
     this.hp = Math.max(0, this.hp - amount);
     this.events.push({ type: 'hit', who: 'hero', amount, hp: this.hp, weak: false, shield: 0, hit: 0 });
@@ -187,6 +207,17 @@ export class Battle {
     const lost = strong ? Math.min(this.thread, Math.round((heavy.steals ?? 0) * this.cover)) : 0;
     if (lost) { this.thread -= lost; this.events.push({ type: 'steal', amount: lost, thread: this.thread }); }
   }
+
+  /** La mossa di un nemico è già decisa prima del suo turno: il Filo del Destino la legge. */
+  plan(i: number): Plan | null {
+    const f = this.foes[i], { heavy } = FOES[f.kind];
+    if (f.hp <= 0 || f.broken) return null;
+    if (heavy && f.charged) return 'forte';
+    if (heavy && (f.turns + 1) % 3 === 0) return 'carica';
+    return f.whim ? 'nodo' : 'colpo';
+  }
+  private fancy(kind: FoeKind): boolean { const { tangles } = FOES[kind]; return !!tangles && this.random() < tangles; }
+  private foretell(): void { this.events.push({ type: 'fate', left: this.fate, plans: this.foes.map((_, i) => (this.fate ? this.plan(i) : null)) }); }
 
   /** Quanto passa di un colpo tra difesa e Cuore di Pietra. */
   private get cover(): number { return (this.guarding ? DAMAGE.guard : 1) * (this.stone ? DAMAGE.stone : 1); }

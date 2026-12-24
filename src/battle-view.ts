@@ -1,4 +1,4 @@
-import type { Battle, Event, Who } from './battle';
+import type { Battle, Event, Plan, Who } from './battle';
 import { make } from './dom';
 import { frame } from './hud';
 import { icon } from './icons';
@@ -9,7 +9,10 @@ import { BOOST, FOES, FRIENDS, HERO, ITEMS, SKILLS, type FriendId, type ItemId, 
 
 const IDS = Object.keys(SKILLS) as SkillId[];
 
-interface Tag { box: HTMLButtonElement; shield: HTMLElement; badge: HTMLElement; weak: HTMLElement; bar: HTMLElement; shieldNow: number; brokenNow: boolean }
+/** Come il Filo del Destino racconta la prossima mossa di un nemico. */
+const PLANS: Record<Plan, string> = { colpo: 'Colpirà', carica: 'Si prepara', forte: 'Colpo forte!', nodo: 'Ti annoderà' };
+
+interface Tag { box: HTMLButtonElement; plan: HTMLElement; shield: HTMLElement; badge: HTMLElement; weak: HTMLElement; bar: HTMLElement; shieldNow: number; brokenNow: boolean }
 
 /** La schermata di battaglia: comandi, ordine dei turni, scudi e punti deboli. Racconta gli eventi delle regole uno alla volta. */
 export class BattleView {
@@ -43,6 +46,7 @@ export class BattleView {
   private last: 'hero' | FriendId = 'hero';
   private heroSkill = 0;
   private haze = 0;
+  private fate = 0;
   private level = 1;
 
   constructor(private readonly over: HTMLElement, private readonly deck: HTMLElement, private readonly stage: Stage, private readonly input: Input) {
@@ -78,19 +82,20 @@ export class BattleView {
     this.last = 'hero';
     this.target = 0;
     this.stone = false;
-    this.haze = 0;
+    this.haze = this.fate = 0;
     this.stage.enterFight(battle.foes);
     for (const t of this.tags) t.box.remove();
     this.tags = battle.foes.map((f, i) => {
-      const box = make('button', 'foe'), badge = make('span', 'badge'), shield = make('b'), weak = make('span', 'weak'), bar = make('i');
+      const box = make('button', 'foe'), badge = make('span', 'badge'), shield = make('b'), weak = make('span', 'weak'), bar = make('i'), plan = make('span', 'plan');
+      plan.hidden = true;
       const life = make('span', 'life');
       life.append(bar);
       badge.append(icon('scudo'), shield);
-      box.append(badge, make('span', 'name', `${f.name}, liv. ${f.level}`), life, weak);
+      box.append(badge, make('span', 'name', `${f.name}, liv. ${f.level}`), life, weak, plan);
       box.addEventListener('mousedown', (e) => e.preventDefault());
       box.addEventListener('click', () => { if (this.choosing && f.hp > 0) { this.target = i; this.refresh(); } });
       this.over.append(box);
-      return { box, shield, badge, weak, bar, shieldNow: f.shield, brokenNow: false };
+      return { box, plan, shield, badge, weak, bar, shieldNow: f.shield, brokenNow: false };
     });
     this.over.hidden = this.deck.hidden = false;
     battle.foes.forEach((_, i) => this.refreshTag(i));
@@ -199,7 +204,7 @@ export class BattleView {
       return row;
     };
     const name = make('strong', '', `${HERO.name} `);
-    name.append(make('small', '', this.haze ? `annebbiata (${this.haze})` : this.stone ? 'cuore di pietra' : `liv. ${this.level}`));
+    name.append(make('small', '', this.haze ? `annebbiata (${this.haze})` : this.fate ? `vede il futuro (${this.fate})` : this.stone ? 'cuore di pietra' : `liv. ${this.level}`));
     this.status.replaceChildren(this.portrait('hero', 'mine'), name, bar('Vita', hp, this.battle.stats.hp, 'hp'), bar('Filo', thread, this.battle.stats.thread, 'thread'));
   }
 
@@ -297,6 +302,28 @@ export class BattleView {
         this.tags[e.who].bar.style.width = `${e.hp / battle.foes[e.who].maxHp * 100}%`;
         this.float(e.who, `+${e.amount}`, 'cure');
         await this.wait(350);
+      } else if (e.type === 'fate') {
+        const fresh = e.left > 0 && this.fate < e.left;
+        this.fate = e.left;
+        if (fresh) { await this.wait(stage.heroPlay('cast')); stage.effect('filo', 'hero'); stage.burst('hero', 'gold', 24); play('song'); }
+        this.tags.forEach((t, i) => { const p = e.plans[i]; t.plan.hidden = !p; t.plan.textContent = p ? PLANS[p] : ''; t.plan.classList.toggle('danger', p === 'forte' || p === 'carica'); });
+        this.setStatus(this.shownHp, this.shownThread);
+        if (fresh) await this.wait(500);
+      } else if (e.type === 'dodge') {
+        stage.effect('vento', 'hero'); stage.burst('hero', 'wind', 26);
+        play('wind');
+        this.float('hero', 'Schivato', 'cure');
+        await this.wait(520);
+      } else if (e.type === 'tangle') {
+        this.say(e.amount ? 'I fili ti annodano le mani' : 'I fili ti sfiorano');
+        stage.foeLunge(e.who);
+        play('throw');
+        await this.wait(260);
+        stage.burst('hero', 'bone', 22);
+        this.bp = e.bp;
+        this.float('hero', e.amount ? `-${e.amount} Boost` : 'Nessun effetto', e.amount ? 'pain' : 'plain');
+        this.refresh();
+        await this.wait(520);
       } else if (e.type === 'gift') {
         this.bp = e.bp;
         stage.friendPlay('hero');

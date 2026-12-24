@@ -15,7 +15,7 @@ export type Element = 'zirogna' | 'filo' | 'luce' | 'vento';
 export type ItemId = 'pane' | 'mirto';
 /** Chi cammina con Atzara. */
 export type FriendId = 'bastianu';
-export type SkillId = Element | 'erbe' | 'difesa' | 'pietra' | 'occhi' | 'gentile' | ItemId | 'nota' | 'ballu' | 'canzone';
+export type SkillId = Element | 'erbe' | 'difesa' | 'pietra' | 'occhi' | 'gentile' | 'destino' | ItemId | 'nota' | 'ballu' | 'canzone';
 export interface Skill {
   name: string; text: string; cost: number;
   /** Danno di un colpo, o cura. */
@@ -40,6 +40,7 @@ export const SKILLS: Record<SkillId, Skill> = {
   pietra: { name: 'Cuore di Pietra', text: 'Per tre giri Atzara subisce il 60% di danni in meno.', cost: 8, power: 0, hits: 0, boost: 'none', song: 'coraggio' },
   occhi: { name: 'Occhi della Verità', text: 'Svela tutti i punti deboli e dissolve le illusioni.', cost: 5, power: 0, hits: 0, boost: 'none', song: 'verita' },
   gentile: { name: 'Luce Gentile', text: 'Cura Atzara, placa i nemici, toglie uno scudo a tutti e libera chi è allo stremo.', cost: 9, power: 32, hits: 0, boost: 'power', song: 'compassione' },
+  destino: { name: 'Filo del Destino', text: 'Per tre giri mostra la prossima mossa dei nemici. Il primo colpo in arrivo va a vuoto.', cost: 10, power: 0, hits: 0, boost: 'none', song: 'liberta' },
   pane: { name: 'Pane carasau', text: 'Ridà 35 di vita. Consuma una provvista.', cost: 0, power: 35, hits: 0, boost: 'none' },
   nota: { name: 'Nota stonata', text: 'Colpisce un nemico e gli toglie uno scudo, anche senza punto debole.', cost: 0, power: 7, hits: 1, boost: 'none', by: 'bastianu' },
   ballu: { name: 'Ballu tundu', text: 'Il ballo in cerchio ridà vita ad Atzara.', cost: 0, power: 13, hits: 0, boost: 'none', by: 'bastianu' },
@@ -74,7 +75,7 @@ export const ITEMS: Record<ItemId, { heals: 'hp' | 'thread' }> = { pane: { heals
 export type Gives = Partial<{ hp: number; thread: number; power: number; whip: number; armor: number; bp: number }>;
 export type Slot = 'lama' | 'gioiello' | 'veste';
 export const SLOTS: Slot[] = ['lama', 'gioiello', 'veste'];
-export type GearId = 'pattada' | 'ossidiana' | 'votiva' | 'filigrana' | 'coccu' | 'fede' | 'corallo' | 'scialle' | 'mastruca' | 'orbace' | 'argento' | 'basalto' | 'campanaccio' | 'velluto' | 'settecode' | 'corniola' | 'lutto' | 'bronzo';
+export type GearId = 'pattada' | 'ossidiana' | 'votiva' | 'filigrana' | 'coccu' | 'fede' | 'corallo' | 'scialle' | 'mastruca' | 'orbace' | 'argento' | 'basalto' | 'campanaccio' | 'velluto' | 'settecode' | 'corniola' | 'lutto' | 'bronzo' | 'lucia' | 'bisso' | 'arpione';
 /** chest: si trova solo in un forziere. */
 export const GEAR: Record<GearId, { name: string; slot: Slot; text: string; chest?: boolean; gives: Gives }> = {
   pattada: { name: 'Manico di Pattada', slot: 'lama', text: 'Colpo di zirogna +35%', gives: { whip: 0.35 } },
@@ -94,13 +95,16 @@ export const GEAR: Record<GearId, { name: string; slot: Slot; text: string; ches
   settecode: { name: 'Zirogna a sette code', slot: 'lama', text: 'Colpo di zirogna +70%, tutti i danni +15%', chest: true, gives: { whip: 0.7, power: 0.15 } },
   corniola: { name: 'Collana di corniola', slot: 'gioiello', text: '+24 vita, +16 filo', chest: true, gives: { hp: 24, thread: 16 } },
   lutto: { name: 'Scialle di Tzia Rosa', slot: 'veste', text: '+30 vita, danni subiti -20%', chest: true, gives: { hp: 30, armor: 0.2 } },
+  lucia: { name: 'Occhio di Santa Lucia', slot: 'gioiello', text: '+30 vita, +18 filo', chest: true, gives: { hp: 30, thread: 18 } },
+  bisso: { name: 'Scialle di bisso', slot: 'veste', text: '+36 vita, danni subiti -23%', chest: true, gives: { hp: 36, armor: 0.23 } },
+  arpione: { name: 'Punta d\'arpione', slot: 'lama', text: 'Colpo di zirogna +95%, tutti i danni +20%', chest: true, gives: { whip: 0.95, power: 0.2 } },
   bronzo: { name: 'Punta di bronzo nuragico', slot: 'lama', text: 'Colpo di zirogna +80%, tutti i danni +18%', chest: true, gives: { whip: 0.8, power: 0.18 } },
 };
 
 // ---- Memoria di Atzara ----
 
 /** I ricordi danno forza finché restano: le scelte li fanno nascere o perdere. */
-export type MemoryId = 'fuoco' | 'padre' | 'ninna' | 'jana' | 'gorru' | 'volti' | 'madre';
+export type MemoryId = 'fuoco' | 'padre' | 'ninna' | 'jana' | 'gorru' | 'volti' | 'madre' | 'amico';
 export const MEMORIES: Record<MemoryId, { name: string; text: string; bonus: string; first?: boolean; gives: Gives }> = {
   fuoco: { name: 'Il fuoco di nonna Elene', text: 'Le storie che nessuno credeva vere.', bonus: '+6 vita', first: true, gives: { hp: 6 } },
   padre: { name: 'Le mani di mio padre', text: 'Odorano di legno di castagno.', bonus: 'danni +3%', first: true, gives: { power: 0.03 } },
@@ -109,14 +113,16 @@ export const MEMORIES: Record<MemoryId, { name: string; text: string; bonus: str
   gorru: { name: 'Il battito di Gorru', text: 'Lento, come una montagna che respira.', bonus: 'danni subiti -6%', gives: { armor: 0.06 } },
   volti: { name: 'I volti della piazza', text: 'Piangevano tutti, e nessuno si vergognava.', bonus: '+8 vita, +4 filo', gives: { hp: 8, thread: 4 } },
   madre: { name: 'La voce di mia madre', text: 'Mi ha chiamata per nome. Mi è bastato.', bonus: '+6 vita, danni +4%', gives: { hp: 6, power: 0.04 } },
+  amico: { name: 'La scelta di Bastianu', text: 'Il suo futuro lo decide lui.', bonus: '+8 vita, +6 filo', gives: { hp: 8, thread: 6 } },
 };
 /** I sette canti: ogni santuario ne risveglia uno. */
-export type SongId = 'memoria' | 'coraggio' | 'verita' | 'compassione';
+export type SongId = 'memoria' | 'coraggio' | 'verita' | 'compassione' | 'liberta';
 export const SONGS: Record<SongId, { name: string; skill: string; text: string }> = {
   memoria: { name: 'Il Canto della Memoria', skill: 'Eco del Passato', text: 'mostra frammenti di ciò che è avvenuto in un luogo.' },
   coraggio: { name: 'Il Canto del Coraggio', skill: 'Cuore di Pietra', text: 'resiste ai colpi in battaglia e spezza le frane.' },
   verita: { name: 'Il Canto della Verità', skill: 'Occhi della Verità', text: 'svela i punti deboli, le illusioni e i passaggi nascosti.' },
   compassione: { name: 'Il Canto della Compassione', skill: 'Luce Gentile', text: 'cura Atzara, placa i nemici e lascia andare le anime trattenute.' },
+  liberta: { name: 'Il Canto della Libertà', skill: 'Filo del Destino', text: 'prevede le mosse dei nemici, schiva un colpo e trova la strada tra i fili.' },
 };
 
 export const BOOST = { max: 5, spend: 3, power: 0.75 };
@@ -126,9 +132,11 @@ export const DAMAGE = { weak: 1.3, broken: 2, spread: 0.08, guard: 0.5, stone: 0
 export const STONE_ROUNDS = 3;
 /** Sotto questa parte della vita Luce Gentile libera un nemico comune. */
 export const FREED = 0.35;
+/** Quanti giri dura il Filo del Destino, compreso quello in cui si usa. */
+export const FATE_ROUNDS = 3;
 
-export type FoeKind = 'ombra' | 'sirbone' | 'mangiadora' | 'erchitu' | 'pipistrello' | 'argia' | 'mere' | 'suta' | 'mamuthone' | 'issohadore' | 'guvernadore' | 'caratza' | 'riflesso' | 'pana' | 'annegau' | 'maimone' | 'abba';
-export interface FoeStats { name: string; hp: number; shield: number; weak: Element[]; attack: number; speed: number; /** Il colpo caricato: danno, avviso, nome e filo che porta via. */ heavy?: { power: number; warn: string; name: string; steals?: number; /** Vita che riprende colpendo. */ drains?: number }; xp: number; /** Probabilità di lasciare ogni cosa. */ drops: Record<ItemId | 'gear', number>; /** Un'illusione di questo nemico: gli somiglia in tutto, ma i colpi la attraversano. */ fakes?: FoeKind }
+export type FoeKind = 'ombra' | 'sirbone' | 'mangiadora' | 'erchitu' | 'pipistrello' | 'argia' | 'mere' | 'suta' | 'mamuthone' | 'issohadore' | 'guvernadore' | 'caratza' | 'riflesso' | 'pana' | 'annegau' | 'maimone' | 'abba' | 'pupia' | 'cavuru' | 'filonzana' | 'telargiu';
+export interface FoeStats { name: string; hp: number; shield: number; weak: Element[]; attack: number; speed: number; /** Il colpo caricato: danno, avviso, nome e filo che porta via. */ heavy?: { power: number; warn: string; name: string; steals?: number; /** Vita che riprende colpendo. */ drains?: number }; /** Con quale probabilità, invece di colpire, annoda Atzara e le toglie punti Boost. */ tangles?: number; xp: number; /** Probabilità di lasciare ogni cosa. */ drops: Record<ItemId | 'gear', number>; /** Un'illusione di questo nemico: gli somiglia in tutto, ma i colpi la attraversano. */ fakes?: FoeKind }
 /** Ogni livello oltre il primo rende i nemici più duri. */
 export const FOE_GROWTH = { hp: 0.12, attack: 0.09 };
 export const FOES: Record<FoeKind, FoeStats> = {
@@ -149,15 +157,19 @@ export const FOES: Record<FoeKind, FoeStats> = {
   annegau: { name: 'S\'Annegau', hp: 60, shield: 4, weak: ['zirogna', 'vento'], attack: 11, speed: 7, xp: 96, drops: { pane: 0.35, mirto: 0.3, gear: 0.2 } },
   maimone: { name: 'Su Maimone', hp: 450, shield: 7, weak: ['zirogna', 'filo'], attack: 16, speed: 9, heavy: { power: 36, warn: 'L\'acqua sale fino alle corna: rompi lo scudo!', name: 'Piena del pozzo', steals: 6 }, xp: 380, drops: { pane: 1, mirto: 1, gear: 1 } },
   abba: { name: 'S\'Abba Muda', hp: 440, shield: 8, weak: ['vento', 'luce'], attack: 17, speed: 9, heavy: { power: 38, warn: 'L\'acqua smette di muoversi: placala con Luce Gentile!', name: 'Abbraccio che non lascia', steals: 8, drains: 45 }, xp: 480, drops: { pane: 1, mirto: 1, gear: 1 } },
+  pupia: { name: 'Pupia de filu', hp: 52, shield: 3, weak: ['vento', 'luce'], attack: 10, speed: 13, tangles: 0.25, xp: 100, drops: { pane: 0.3, mirto: 0.35, gear: 0.1 } },
+  cavuru: { name: 'Càvuru de relitu', hp: 74, shield: 5, weak: ['zirogna', 'filo'], attack: 13, speed: 6, xp: 130, drops: { pane: 0.35, mirto: 0.3, gear: 0.2 } },
+  filonzana: { name: 'Sa Filonzana', hp: 480, shield: 8, weak: ['luce', 'zirogna'], attack: 17, speed: 11, heavy: { power: 39, warn: 'Apre le forbici: rompi lo scudo!', name: 'Taglio del filo', steals: 10 }, tangles: 0.3, xp: 520, drops: { pane: 1, mirto: 1, gear: 1 } },
+  telargiu: { name: 'Su Telargiu', hp: 520, shield: 8, weak: ['vento', 'filo'], attack: 18, speed: 9, heavy: { power: 44, warn: 'Tutti i fili si tendono: schiva con il Filo del Destino!', name: 'Trama finita', steals: 10 }, tangles: 0.35, xp: 640, drops: { pane: 1, mirto: 1, gear: 1 } },
 };
 
 // ---- luoghi ----
 
-export type Mood = 'filari' | 'laghetto' | 'pozzo' | 'festa' | 'vicoli' | 'santuario' | 'tramonto' | 'notte' | 'alba' | 'rossa' | 'bosco' | 'cava' | 'galleria' | 'abisso';
+export type Mood = 'calma' | 'vele' | 'telaio' | 'filari' | 'laghetto' | 'pozzo' | 'festa' | 'vicoli' | 'santuario' | 'tramonto' | 'notte' | 'alba' | 'rossa' | 'bosco' | 'cava' | 'galleria' | 'abisso';
 /** last: compare solo quando gli altri gruppi del luogo sono battuti; se sono più d'uno, uno alla volta. */
 export interface Encounter extends Point { foes: FoeKind[]; last?: boolean }
 export interface Place {
-  id: 'villaggio' | 'vigna' | 'nuraghe' | 'bosco' | 'campo' | 'galleria' | 'sala' | 'piazza' | 'vicoli' | 'santuario' | 'filari' | 'laghetto' | 'pozzo';
+  id: 'villaggio' | 'vigna' | 'nuraghe' | 'bosco' | 'campo' | 'galleria' | 'sala' | 'piazza' | 'vicoli' | 'santuario' | 'filari' | 'laghetto' | 'pozzo' | 'porto' | 'spiaggia' | 'grotta';
   name: string;
   mood: Mood;
   start: Point;
@@ -226,6 +238,16 @@ export const POND = [{ x: 108, y: 68, half: 20 }, { x: 144, y: 66, half: 28 }, {
 /** Nel pozzo sacro: i ceppi delle viti sommerse e la bocca del pozzo. */
 export const STUMPS = [[76, 46], [212, 46], [28, 138], [260, 138]].map(([x, y]) => ({ x, y, half: 8 }));
 export const SPRING = { x: 144, y: 16, half: 15 };
+
+/** Il porto: le reti stese ad asciugare, le barche in secca e le casse. */
+export const NETS = [[50, 56], [238, 62]].map(([x, y]) => ({ x, y, half: 11 }));
+export const DRY_BOATS = [[36, 130], [252, 132]].map(([x, y]) => ({ x, y, half: 13 }));
+export const CRATES = [[104, 26], [186, 24]].map(([x, y]) => ({ x, y, half: 8 }));
+/** La spiaggia: le barche arenate e gli scogli. */
+export const HULLS = [[72, 48], [218, 46], [32, 132], [256, 134]].map(([x, y]) => ({ x, y, half: 13 }));
+/** Nella grotta: i rocchetti giganti e il telaio in fondo. */
+export const SPOOLS = [[74, 46], [214, 46], [28, 138], [260, 138]].map(([x, y]) => ({ x, y, half: 9 }));
+export const LOOM = [[120, 12], [144, 12], [168, 12]].map(([x, y]) => ({ x, y, half: 12 }));
 
 export const PLACES: Place[] = [
   {
@@ -342,5 +364,32 @@ export const PLACES: Place[] = [
     exit: { x: 26, y: 20, hint: 'Risali verso le vigne' },
     rubble: { x: 26, y: 28, half: 15, needs: 'compassione', hint: 'Luce Gentile: lascia andare le anime a sinistra' },
     closes: 4,
+  },
+  {
+    id: 'porto', name: 'Il porto senza vento', mood: 'calma', start: { x: 144, y: 160 }, field: { x: 144, y: 106 },
+    solids: [...NETS, ...DRY_BOATS, ...CRATES],
+    encounters: [{ x: 56, y: 94, foes: ['pupia', 'pupia'] }, { x: 234, y: 98, foes: ['cavuru', 'pupia'] }, { x: 144, y: 46, foes: ['cavuru', 'cavuru'] }],
+    level: 11,
+    chest: { x: 28, y: 20, gear: 'lucia', items: ['pane', 'mirto'] },
+    exit: { x: 262, y: 14, hint: 'I fili passano oltre la torre: seguili' },
+  },
+  {
+    id: 'spiaggia', name: 'La spiaggia delle vele', mood: 'vele', start: { x: 144, y: 160 }, field: { x: 144, y: 100 },
+    solids: [...HULLS],
+    encounters: [{ x: 48, y: 90, foes: ['pupia', 'cavuru', 'pupia'] }, { x: 240, y: 92, foes: ['cavuru', 'cavuru'] }, { x: 144, y: 34, foes: ['cavuru', 'pupia', 'cavuru'] }],
+    level: 12,
+    chest: { x: 26, y: 24, gear: 'bisso', items: ['pane', 'pane', 'mirto'] },
+    exit: { x: 144, y: 8, hint: 'Tutti i fili entrano nella grotta: seguili' },
+    echo: { x: 262, y: 28 },
+  },
+  {
+    id: 'grotta', name: 'La grotta del telaio', mood: 'telaio', start: { x: 144, y: 160 }, field: { x: 144, y: 98 },
+    solids: [...SPOOLS, ...LOOM],
+    encounters: [{ x: 48, y: 88, foes: ['pupia', 'cavuru', 'pupia'] }, { x: 240, y: 90, foes: ['pupia', 'pupia', 'pupia'] }, { x: 150, y: 62, foes: ['filonzana'], last: true }, { x: 146, y: 58, foes: ['telargiu'], last: true }],
+    level: 13,
+    chest: { x: 26, y: 28, gear: 'arpione', items: ['pane', 'pane', 'mirto', 'mirto'] },
+    exit: { x: 262, y: 20, hint: 'Torna al porto: il vento soffia di nuovo' },
+    rubble: { x: 262, y: 28, half: 15, needs: 'liberta', hint: 'Filo del Destino: trova il passaggio tra i fili a destra' },
+    closes: 5,
   },
 ];

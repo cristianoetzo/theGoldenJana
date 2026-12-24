@@ -2,7 +2,7 @@
 
 JRPG in pixel art per browser, ambientato in una Sardegna di leggenda. La storia è di Cristiano: una pastora di 17 anni che non crede alle leggende parte per risvegliare i Sette Canti della Terra.
 
-**Stato:** si giocano il prologo e i primi quattro capitoli, "Il bosco che dimentica", "Le miniere dei giganti", "La città delle maschere" e "Il laghetto tra le vigne", in tredici luoghi: Arcu de Luna, le vigne, il nuraghe sotto la luna rossa, il bosco dei lecci, il campo dei minatori, le gallerie abbandonate, la sala di Gorru, la piazza delle maschere, i vicoli, il santuario sotto la città, i filari dimenticati, il laghetto e il pozzo sacro. Si esplora in tempo reale e si combatte a turni. Lo stile è l'HD-2D: figure in pixel dentro una scena 3D, con ombre, sfocatura tilt-shift e Bloom.
+**Stato:** si giocano il prologo e i primi cinque capitoli, "Il bosco che dimentica", "Le miniere dei giganti", "La città delle maschere", "Il laghetto tra le vigne" e "L'isola senza vento", in sedici luoghi: Arcu de Luna, le vigne, il nuraghe sotto la luna rossa, il bosco dei lecci, il campo dei minatori, le gallerie abbandonate, la sala di Gorru, la piazza delle maschere, i vicoli, il santuario sotto la città, i filari dimenticati, il laghetto, il pozzo sacro, il porto senza vento, la spiaggia delle vele e la grotta del telaio. Si esplora in tempo reale e si combatte a turni. Lo stile è l'HD-2D: figure in pixel dentro una scena 3D, con ombre, sfocatura tilt-shift e Bloom.
 
 ## La storia
 
@@ -17,6 +17,8 @@ Nel secondo capitolo una comunità di minatori scava per un padrone misterioso, 
 Nel terzo capitolo Atzara arriva in una città dove nessuno mostra il volto. Il governatore toglie le emozioni agli abitanti con uno specchio, e ogni anno sceglie un custode che non torna più. Nei vicoli Atzara incontra Bastianu, ricercato per una canzone proibita, e insieme scendono nel santuario delle Janas su cui è costruita la città. Qui il gioco aggiunge alla trama Grazia, la sorella di Bastianu, Sa Caratza, la maschera che comanda il governatore, e una scelta sul dolore di Atzara per il padre. Le guardie riprendono le maschere di Mamoiada, [Mamuthones e Issohadores](https://www.sardegnacultura.it/en/articles/carnevale-di-mamoiada).
 
 Nel quarto capitolo, tra vigne che nessuno vendemmia più, c'è un laghetto in cui di giorno si vedono le stelle, e chi ci guarda dentro incontra chi ha perduto. Atzara vede sua madre. Sotto l'acqua dorme un pozzo sacro nuragico, dove deve scegliere tra ritrovarla e liberare le anime trattenute. Qui il gioco aggiunge alla trama Tzia Rosa e suo marito Antoni, il guardiano Su Maimone, con l'aspetto dei [bronzetti di Abini](https://sardegnaturismo.it/en/explore/sanctuary-abini), S'Abba Muda e le [panas](https://www.unionesarda.it/bella-sardegna/le-panas-le-madri-perdute-che-lavano-il-dolore-l1i3renl), le lavandaie della tradizione.
+
+Nel quinto capitolo Atzara e Bastianu arrivano su un'isola dove il vento si è fermato e le barche non possono più partire. In una grotta Sa Filonzana, [la vecchia del carnevale di Ottana](https://www.sardegnacultura.it/en/articles/carnevale-di-ottana), fila la vita di ogni persona e mostra ad Atzara tre visioni del futuro. Qui il gioco aggiunge alla trama Mariedda e suo nonno Tziu Barore, le pupias di filo, Su Telargiu, il telaio in cui è entrata l'Ombra, e una scelta sul futuro di Bastianu.
 
 ## Come si gioca
 
@@ -74,5 +76,5 @@ I numeri che cambiano la sensazione del gioco (abilità, nemici, scudi, luoghi) 
 - `src/scene.ts`: il regista che le recita e permette di saltarle.
 - `src/puppet.ts`: Atzara. Le sue otto viste in `src/assets` si piegano a ogni fotogramma; in battaglia il braccio si stacca.
 - `src/stage.ts`: disegna tutto con three.js (luci, ombre, sfocatura, telecamera).
-- `src/corte.ts` (il villaggio), `src/vigna.ts`, `src/nuraghe.ts`, `src/bosco.ts`, `src/miniera.ts` (i tre luoghi del capitolo II), `src/maschere.ts` (i tre del capitolo III), `src/laghetto.ts` (i tre del capitolo IV) e `src/kit.ts`: i luoghi e i pezzi con cui sono costruiti.
+- `src/corte.ts` (il villaggio), `src/vigna.ts`, `src/nuraghe.ts`, `src/bosco.ts`, `src/miniera.ts` (i tre luoghi del capitolo II), `src/maschere.ts` (i tre del capitolo III), `src/laghetto.ts` (i tre del capitolo IV), `src/isola.ts` (i tre del capitolo V) e `src/kit.ts`: i luoghi e i pezzi con cui sono costruiti.
 - `src/figures.ts` e `src/bake.ts`: nemici e personaggi, modellati in 3D e ridotti a pixel art.
