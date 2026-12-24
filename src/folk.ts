@@ -51,7 +51,7 @@ export function elder(step: number): THREE.Group {
     face: blink({ skin: '#d49c78', old: true, hair: '#dcd8d4', iris: '#5a3a24', lips: '#a86458' }, step),
     skirt: { color: '#352c40', hem: '#c9a24a', band: garden('#8a2630', '#ffb84a', '#d8d0a0', '#e8c060'), wide: 15 }, bodice: '#6a2432', trim: '#d9b25c',
     apron: ['#5b4a78', garden('#43345e', '#e86a4a', '#8fb86a')], shawl: ['#5e2a36', '#e0b45a', '#d8583e'], jacket: null, pendant: '#d9b25c', hunch: 0.17,
-    veil: { color: '#322a3a', edge: '#9a2f38', band: '#d9b25c', long: 9, wing: 0.6 }, hands: { right: [[11.4, 36, 9.6], [10.4, 33.6, 13]], left: [[-6.4, 34, 9.4], [-1.8, 32.4, 11]] }, curl: 0.9,
+    veil: { color: '#43354e', edge: '#c23a40', band: '#d9b25c', long: 9, wing: 0.6 }, hands: { right: [[11.4, 36, 9.6], [10.4, 33.6, 13]], left: [[-6.4, 34, 9.4], [-1.8, 32.4, 11]] }, curl: 0.9,
   });
   w.all.add(staff(12.6, 14.6, 38, w.swing));
   return w.all;

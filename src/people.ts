@@ -171,7 +171,7 @@ export function head(f: Face): THREE.Group {
 // ---- mani e braccia ----
 
 /** Una mano raccolta: palmo, quattro dita e il pollice. "to" è dove puntano le dita. */
-function hand(at: V3, to: V3, s: number, skin: string, curl = 0.5, big = 1): THREE.Group {
+export function hand(at: V3, to: V3, s: number, skin: string, curl = 0.5, big = 1): THREE.Group {
   const g = new THREE.Group(), dir = new THREE.Vector3(to[0] - at[0], to[1] - at[1], to[2] - at[2]).normalize();
   const across = new THREE.Vector3(0, 0, 1).cross(dir); if (across.lengthSq() < 0.2) across.set(1, 0, 0); across.normalize();
   const down = dir.clone().cross(across), o = new THREE.Vector3(...at);
@@ -189,7 +189,7 @@ interface Sleeve {
   over?: Paint; edge?: string; long?: boolean; skin: string; puff?: number; thick?: number; curl?: number;
 }
 /** Braccio dalla spalla alla mano, con il gomito che si piega da sé. */
-function arm(s: number, wrist: V3, to: V3, o: Sleeve, shoulder: V3 = [s * 7.2, 45.4, 0], pole: V3 = [s * 1, -0.25, -0.75], reach = 10.2): THREE.Group {
+export function arm(s: number, wrist: V3, to: V3, o: Sleeve, shoulder: V3 = [s * 7.2, 45.4, 0], pole: V3 = [s * 1, -0.25, -0.75], reach = 10.2): THREE.Group {
   const g = new THREE.Group(), puff = o.puff ?? 1, k = o.thick ?? 1, elbow = bend(shoulder, wrist, reach, reach * 0.94, pole);
   const mid = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   const folds: Paint = (u, v) => tone(o.shirt, Math.sin(v * 34 + Math.sin(u * 12.6) * 1.8) > 0.55 ? 1.06 : Math.sin(v * 34 + Math.sin(u * 12.6) * 1.8) < -0.6 ? 0.76 : 0.95);
@@ -239,7 +239,7 @@ export function man(step: number, m: Man): { all: THREE.Group; top: THREE.Group;
   all.add(base);
   if (m.ragas !== null) { // le ragas: un gonnellino d'orbace a pieghe sopra i calzoni
     const cloth = m.ragas ?? '#2a2530';
-    top.add(surface((u, v) => { const a = u * Math.PI * 2, r = (7.1 + v * 3.4) * wide * (1 + Math.sin(a * 18) * 0.05 * v); return [Math.sin(a) * r, 33.4 - v * (9.4 + Math.sin(a * 18) * 0.3), Math.cos(a) * r * 0.82 + swing * Math.sin(a) * v * 0.8]; }, (u, v) => (v > 0.93 ? m.trim : tone(cloth, Math.sin(u * Math.PI * 36) > 0.4 ? 1.5 : Math.sin(u * Math.PI * 36) < -0.4 ? 0.7 : 1.05)), 150, 16));
+    top.add(surface((u, v) => { const a = u * Math.PI * 2, r = (7.1 + v * 3.4) * wide * (1 + Math.sin(a * 18) * 0.05 * v); return [Math.sin(a) * r, 33.4 - v * (9.4 + Math.sin(a * 18) * 0.3), Math.cos(a) * r * (0.82 + (walking(step) && Math.cos(a) > 0 ? 0.24 * v : 0)) + swing * Math.sin(a) * v * 0.8]; }, (u, v) => (v > 0.93 ? m.trim : tone(cloth, Math.sin(u * Math.PI * 36) > 0.4 ? 1.5 : Math.sin(u * Math.PI * 36) < -0.4 ? 0.7 : 1.05)), 150, 16));
   }
   // camicia, poi il corpetto aperto davanti con i bottoni d'argento
   const chest: [number, number, number, number?][] = [[49, 3, 2.8, 0], [47.2, 6.2, 4.2, 0], [44.4, 8.5 * wide, 5.4, 0.2], [40, 8.3 * wide, 5.9, 0.5], [36, 7.3 * wide, 5.4, 0.3], [32.6, 7.2 * wide, 5.4, 0]];
@@ -341,7 +341,7 @@ export function woman(step: number, w: Woman): { all: THREE.Group; top: THREE.Gr
   if (w.shawl) top.add(shawl(...w.shawl));
   const face = head(w.face); face.position.set(0, HEAD_AT - 1, 0.8);
   const hair = w.face.hair ?? '#2a1a14';
-  face.add(scalp(w.face, hairline(0.78, 2.3), w.veil ? 0.25 : 0.8, w.veil ? 0.03 : 0.12));
+  face.add(scalp(w.face, hairline(w.face.old ? 0.98 : 0.78, 2.3), w.veil ? 0.25 : 0.8, w.veil ? 0.03 : 0.12));
   if (w.hair === 'trecce') for (const s of [-1, 1]) for (let i = 0; i < 7; i++) face.add(ball([s * (4.4 + Math.sin(i * 0.5) * 0.9), -2.4 - i * 1.7, 1.6 + i * 0.42], [1.25 - i * 0.07, 1.25, 1.2 - i * 0.07], (u, v) => (i === 6 ? w.trim : tone(hair, Math.sin(u * 18 + v * 9 * s) > 0.2 ? 1.4 : 0.85)), 14));
   if (w.hair === 'corona') { const ring = (i: number): V3 => { const a = i / 18 * Math.PI * 2; return [Math.sin(a) * 4.5, 4.3 + Math.cos(a) * 0.5, Math.cos(a) * 4.6 - 0.7]; }; for (let i = 0; i < 18; i++) face.add(ball(ring(i), [1.2, 1.15, 1.2], tone(hair, i % 2 ? 1.45 : 0.95), 12)); }
   if (w.hair === 'sciolti') for (const s of [-1, 1]) for (let i = 0; i < 6; i++) face.add(tube([[s * (2.4 + i * 0.45), 4.2 - i * 0.5, 3.6 - i * 1.3], [s * (5 + i * 0.12), -1 - i * 0.3, 2.8 - i * 1.4], [s * (5.6 + i * 0.5), -9 - i, 2.6 - i * 1.5 - swing * 0.6], [s * (5.2 + i * 0.9), -19 + (i % 3) * 2, 2.2 - i * 1.7 - swing * 1.6]], [0.9, 1.35, 1.2, 0.25], (u) => tone(hair, Math.sin(u * 19) > 0.3 ? 1.3 : 0.9), { nu: 10 }));
