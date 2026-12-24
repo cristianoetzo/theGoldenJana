@@ -152,6 +152,21 @@ export interface Guise { dark?: boolean; lying?: boolean; ghost?: boolean }
 interface View { look: THREE.Vector3; pitch: number; distance: number }
 
 /** Disegna esplorazione, scene e battaglie: figure in pixel dentro un piccolo mondo 3D. */
+/** Raddoppia un disegno a pixel seguendone i bordi (Scale2x), senza sfocarlo. */
+function smooth(from: HTMLCanvasElement): HTMLCanvasElement {
+  const { width: w, height: h } = from, a = new Uint32Array(from.getContext('2d')!.getImageData(0, 0, w, h).data.buffer), out = document.createElement('canvas');
+  out.width = w * 2; out.height = h * 2;
+  const g = out.getContext('2d')!, image = g.createImageData(w * 2, h * 2), b = new Uint32Array(image.data.buffer);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const at = y * w + x, p = a[at], up = y ? a[at - w] : p, down = y < h - 1 ? a[at + w] : p, left = x ? a[at - 1] : p, right = x < w - 1 ? a[at + 1] : p, o = y * w * 4 + x * 2;
+    const edge = up !== down && left !== right;
+    b[o] = edge && left === up ? left : p; b[o + 1] = edge && up === right ? right : p;
+    b[o + w * 2] = edge && left === down ? left : p; b[o + w * 2 + 1] = edge && down === right ? right : p;
+  }
+  g.putImageData(image, 0, 0);
+  return out;
+}
+
 export class Stage {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -495,10 +510,13 @@ export class Stage {
   private crop(who: 'hero' | Kind): HTMLCanvasElement {
     if (who === 'hero') { // di profilo, anche se un attimo prima dava le spalle
       for (let i = 0; i < 10; i++) this.puppet.update(0.05, 'right', false);
-      return this.puppet.snapshot(60, 12, 54, 54);
+      return smooth(smooth(this.puppet.snapshot(60, 12, 54, 54)));
     }
     const [wide, from, turn, aside = 0] = FACES[who];
-    const { size } = CAST[who], c = document.createElement('canvas'), image = this.frame(who, '0', turn).image as HTMLCanvasElement;
+    // il ritratto si rifà apposta, più fitto della figura in scena
+    this.frame(who, '0', turn);
+    const { size: small, foot, detail } = CAST[who], k = Math.max(1, 190 / (small.width * wide)), size = { width: Math.round(small.width * k), height: Math.round(small.height * k) };
+    const image = this.baker.shoot(this.models.get(`${who}-0`)!, turn ? turn / DIRECTIONS * Math.PI * 2 : -0.35, size, foot * k, detail * k), c = document.createElement('canvas');
     const side = Math.round(size.width * wide), top = size.height * from;
     c.width = c.height = side;
     c.getContext('2d')!.drawImage(image, (size.width - side) / 2 + size.width * aside, top, side, side, 0, 0, side, side);
