@@ -1,3 +1,5 @@
+import type { TrialPlan } from './trials';
+
 /** Tutti i numeri del gioco. Tempi in ms, distanze in unità di terreno. */
 export interface Point { x: number; y: number }
 
@@ -204,7 +206,7 @@ export interface Encounter extends Point { foes: FoeKind[]; last?: boolean;
   /** Nei luoghi liberi: sta davanti al varco e non si può evitare. */
   guard?: boolean }
 /** Un segreto: una pietra incisa o una persona, con una storia da raccogliere. */
-export interface Find extends Point { tale: TaleId; items: ItemId[]; who?: 'bisente' | 'filumena' }
+export interface Find extends Point { tale: TaleId; items: ItemId[]; who?: 'bisente' | 'filumena' | 'efis' | 'mascherata' | 'mariedda' | 'larentu' }
 export interface Place {
   id: 'villaggio' | 'vigna' | 'nuraghe' | 'bosco' | 'campo' | 'galleria' | 'sala' | 'piazza' | 'vicoli' | 'santuario' | 'filari' | 'laghetto' | 'pozzo' | 'porto' | 'spiaggia' | 'grotta' | 'altopiano' | 'necropoli' | 'ipogeo' | 'sentiero' | 'caverne' | 'cuore';
   name: string;
@@ -222,6 +224,8 @@ export interface Place {
   finds?: Find[];
   /** Pietre che suonano: ripetere le note nell'ordine giusto chiama chi si nasconde. */
   puzzle?: { stones: Point[]; order: number[] };
+  /** L'enigma che apre la strada, con il Canto imparato nel capitolo prima. */
+  trial?: TrialPlan;
   chest: Point & { gear: GearId; items: ItemId[] };
   /** Il varco che si apre quando il luogo è libero. */
   exit: Point & { hint: string };
@@ -306,9 +310,14 @@ export const GEODES = [[72, 50], [216, 50], [30, 136], [258, 136]].map(([x, y]) 
 export const STELAE = [[46, 40], [242, 40], [24, 84], [264, 84], [34, 136], [254, 136]].map(([x, y]) => ({ x, y, half: 8 }));
 
 /** Le storie vere della tradizione sarda che Atzara raccoglie nel quaderno, ognuna con la sua fonte. */
-export type TaleId = 'coccu' | 'pane' | 'vino' | 'masedu' | 'janas' | 'erchitu' | 'carru' | 'ortobene';
+export type TaleId = 'coccu' | 'pane' | 'vino' | 'masedu' | 'janas' | 'erchitu' | 'carru' | 'ortobene' | 'barbara' | 'prama' | 'tumbas' | 'foghiles' | 'tenore' | 'boes' | 'panas' | 'cristina' | 'maimone' | 'fassonis' | 'bisso' | 'filonzana' | 'goni' | 'domus' | 'macedda' | 'reula' | 'stria' | 'fogu';
 /** Quanta esperienza vale una storia trovata. */
 export const TALE_XP = 15;
+/** Un enigma risolto vale mezzo livello; una storia, un decimo. */
+export const LEARN = { trial: 0.5, tale: 0.1 };
+/** Il livello con cui si arriva di solito in ogni capitolo: chi è rimasto indietro impara più in fretta, un quinto per ogni livello che manca. */
+export const DUE = [1, 11, 18, 24, 30, 36, 45];
+export const CATCH_UP = 0.2;
 export const TALES: Record<TaleId, { name: string; text: string; source: string }> = {
   coccu: { name: 'Su coccu', text: 'È una pietra nera chiusa nell\'argento, e protegge dal malocchio. Si regala ai neonati, legata con un nastro verde. Se un giorno si spezza, vuol dire che ha preso il colpo al posto di chi la portava.', source: 'L\'Unione Sarda, 16 giugno 2025' },
   pane: { name: 'Su pani pintau', text: 'A Meana Sardo il pane degli sposi si decora con le forbici, un coltellino e l\'unghia: cuori, foglie, uva e spighe. Si chiama pintau, dipinto, perché sembra un quadro. Agli invitati si regalava al posto della bomboniera.', source: 'L\'Unione Sarda, 2 settembre 2024' },
@@ -318,6 +327,24 @@ export const TALES: Record<TaleId, { name: string; text: string; source: string 
   erchitu: { name: 'I tre muggiti', text: 'Chi ha commesso una colpa molto grave, di notte diventa un bue bianco: su Erchitu. Se muggisce tre volte davanti a una casa, entro un anno la morte busserà a quella porta.', source: 'L\'Unione Sarda, 26 marzo 2025' },
   carru: { name: 'Su carru gocciu', text: 'Nelle notti più buie passa un carro invisibile: si sentono solo le ruote che cigolano. Il nome vuol dire carro che gocciola, perché lascia gocce sulla strada fino alla casa di chi sta per morire. Meglio non cercare di vederlo.', source: 'L\'Unione Sarda, 17 marzo 2025' },
   ortobene: { name: 'Il tesoro dell\'Ortobene', text: 'Un contadino cercava il suo carro rubato sul monte Ortobene. Trovò una gallina con i pulcini d\'oro e un mare di monete. Ne riempì la bisaccia, ma due cani gliela strapparono. Il tesoro era maledetto, e forse è ancora lassù.', source: 'L\'Unione Sarda, 11 novembre 2024' },
+  barbara: { name: 'La santa dei minatori', text: 'Prima di scendere nei pozzi i minatori si affidavano a Santa Barbara. Nei villaggi le cappelle restavano sempre aperte. Oggi un cammino di 500 chilometri unisce le vecchie miniere, e parte da Iglesias.', source: 'SardegnaTurismo, Il cammino di Santa Barbara' },
+  prama: { name: 'I giganti di Mont\'e Prama', text: 'Nel 1974, arando un campo vicino a Cabras, qualcuno trovò dei pezzi di pietra. Erano statue di pugili, arcieri e guerrieri, più alte di un uomo e vecchie di quasi tremila anni.', source: 'SardegnaTurismo, Mont\'e Prama, patria di Giganti' },
+  tumbas: { name: 'Le tombe dei giganti', text: 'La leggenda dice che vi riposano uomini altissimi e fortissimi. In realtà sono tombe comuni, fatte dal popolo dei nuraghi. La facciata a semicerchio ricorda le corna di un toro. Nell\'isola sono circa ottocento.', source: 'SardegnaTurismo, Tombe di Giganti, custodi dell\'eternità' },
+  foghiles: { name: 'I fuochi di Mamoiada', text: 'A metà gennaio, per Sant\'Antonio, ogni rione di Mamoiada accende il suo grande fuoco. Si fanno tre giri attorno alle fiamme in un verso e tre nell\'altro. Il giorno dopo escono per la prima volta i Mamuthones.', source: 'L\'Unione Sarda, 13 gennaio 2025' },
+  tenore: { name: 'Il canto a tenore', text: 'Quattro uomini cantano in piedi, stretti in cerchio. Le voci si chiamano boche, mesu boche, contra e bassu, e le ultime due sono profonde come la terra. Dal 2008 è patrimonio dell\'umanità.', source: 'UNESCO, Canto a tenore' },
+  boes: { name: 'Boes e Merdules', text: 'A Ottana, a Carnevale, i Boes portano maschere di legno con le corna e campanacci alla cintura. I Merdules camminano curvi con il bastone, come contadini stanchi, e gridano a tutti di stare lontani dai buoi.', source: 'Sardegna Cultura, Carnevale di Ottana' },
+  panas: { name: 'Le panas', text: 'Sono le anime delle donne morte di parto. Di notte lavano i panni cantando ninne nanne tristi. I familiari potevano aiutarle lavando un camicino per sette anni. Chi si interrompeva doveva ricominciare.', source: 'L\'Unione Sarda, 28 maggio 2025' },
+  cristina: { name: 'La scala rovesciata', text: 'Il pozzo sacro di Santa Cristina, a Paulilatino, ha tremila anni e venticinque gradini perfetti. Guardando in alto, il soffitto sembra una scala capovolta. Con la luna piena la luce arriva fino all\'acqua.', source: 'SardegnaTurismo, Santuario di Santa Cristina' },
+  maimone: { name: 'Maimone, abba!', text: 'Quando non pioveva, i ragazzi di Ghilarza portavano in giro una barella di ferula coperta d\'erba fresca. Cantavano a Maimone che il grano aveva bisogno d\'acqua. Lo raccontò uno studioso nel 1892.', source: 'G. Contu, Maimòne e mascara a gattu, 2004' },
+  fassonis: { name: 'Is fassonis', text: 'I pescatori dello stagno di Cabras andavano sull\'acqua con barche fatte di erba palustre intrecciata. Con la stessa erba si fanno i cestini. A Santa Giusta, ogni estate, c\'è ancora una gara.', source: 'SardegnaTurismo, Stagno di Cabras' },
+  bisso: { name: 'La seta del mare', text: 'A Sant\'Antioco si tesse il bisso, un filo che sembra d\'oro e nasce da una grande conchiglia, la Pinna nobilis. Oggi la conchiglia è protetta e le maestre che conoscono quest\'arte sono pochissime.', source: 'Italia.it, Museo etnografico di Sant\'Antioco' },
+  filonzana: { name: 'Sa Filonzana', text: 'A Ottana, tra le maschere del Carnevale, c\'è una vecchia curva vestita di nero, che fila la lana. Predice il futuro a chi le offre da bere: se il vino è buono, sarà un bel futuro.', source: 'Sardegna Cultura, Carnevale di Ottana' },
+  goni: { name: 'Le pietre di Goni', text: 'A Pranu Muttedu, vicino a Goni, ci sono circa sessanta pietre in piedi tra le querce da sughero. È il gruppo più numeroso dell\'isola. Qualcuno le alzò cinquemila anni fa.', source: 'L\'Unione Sarda, 13 maggio 2024' },
+  domus: { name: 'Le case delle fate', text: 'In Sardegna ci sono circa 3500 domus de janas. Sono tombe scavate nella roccia e fatte come le case dei vivi. La gente, vedendo porte tanto piccole, pensò che ci abitassero le fate. Dal 2025 sono patrimonio UNESCO.', source: 'Italia.it, Domus de Janas' },
+  macedda: { name: 'Sa Musca Macedda', text: 'È una mosca grande come una pecora, che porta la morte. Fa la guardia ai tesori in due botti uguali: una è piena d\'oro, l\'altra di mosche. Per questo nessuno ha mai osato aprirle.', source: 'A Book of Creatures, Musca Macedda' },
+  reula: { name: 'Sa Reula', text: 'Nella notte tra il 31 ottobre e il primo novembre, da mezzanotte all\'alba, passano le anime vestite di bianco, con le candele in mano. Chi le incontra può svegliarsi con dei lividi: i pizzichi dei morti.', source: 'L\'Unione Sarda, 28 ottobre 2024' },
+  stria: { name: 'Sa Stria', text: 'Il barbagianni faceva paura: si credeva che fosse una strega capace di diventare uccello. Vederlo voleva dire malattia o sfortuna. Era un modo per spiegare dolori che nessuno sapeva spiegare.', source: 'L\'Unione Sarda, 25 aprile 2025' },
+  fogu: { name: 'Il fuoco rubato', text: 'Una volta gli uomini avevano freddo, e il fuoco era solo all\'inferno. Sant\'Antonio ci andò con il suo maialino, che si infilò tra le gambe di un diavolo. Intanto il santo nascose una scintilla nel bastone di ferula, e la portò a tutti.', source: 'L\'Unione Sarda, 13 gennaio 2025' },
 };
 
 export const PLACES: Place[] = [
@@ -366,7 +393,9 @@ export const PLACES: Place[] = [
   {
     id: 'campo', name: 'Il campo dei minatori', mood: 'cava', start: { x: 144, y: 158 }, field: { x: 150, y: 96 },
     solids: [...HEAPS, WINCH, TUB],
-    encounters: [{ x: 56, y: 104, foes: ['pipistrello', 'argia'] }, { x: 226, y: 122, foes: ['pipistrello', 'pipistrello', 'pipistrello'] }, { x: 146, y: 46, foes: ['argia', 'argia'] }],
+    encounters: [{ x: 60, y: 110, foes: ['pipistrello', 'argia'], route: [{ x: 120, y: 110 }] }, { x: 144, y: 40, foes: ['argia', 'argia'], route: [{ x: 174, y: 44 }], guard: true }],
+    free: { goal: 'raggiungi l\'ingresso della miniera', xp: 1 },
+    finds: [{ x: 250, y: 128, tale: 'barbara', items: ['pane'] }],
     level: 5,
     chest: { x: 250, y: 24, gear: 'orbace', items: ['pane', 'mirto'] },
     exit: { x: 144, y: 8, hint: 'La miniera è aperta: scendi nelle gallerie' },
@@ -374,7 +403,10 @@ export const PLACES: Place[] = [
   {
     id: 'galleria', name: 'Le gallerie abbandonate', mood: 'galleria', start: { x: 144, y: 160 }, field: { x: 144, y: 98 },
     solids: [...PILLARS, MINECART],
-    encounters: [{ x: 60, y: 60, foes: ['pipistrello', 'argia', 'pipistrello'] }, { x: 232, y: 80, foes: ['argia', 'argia'] }, { x: 144, y: 34, foes: ['argia', 'pipistrello', 'argia'] }],
+    encounters: [{ x: 56, y: 56, foes: ['pipistrello', 'argia', 'pipistrello'], route: [{ x: 56, y: 92 }, { x: 120, y: 92 }] }, { x: 234, y: 80, foes: ['argia', 'pipistrello', 'argia'], route: [{ x: 234, y: 112 }, { x: 160, y: 104 }] }],
+    free: { goal: 'accendi le quattro lanterne', xp: 1, tip: 'Eco del Passato: guarda in che ordine l\'eco accende le lanterne, poi fai lo stesso.' },
+    finds: [{ x: 34, y: 128, tale: 'prama', items: ['mirto'], who: 'efis' }],
+    trial: { kind: 'lumi', spots: [{ x: 110, y: 52 }, { x: 188, y: 82 }, { x: 96, y: 118 }, { x: 176, y: 124 }], order: [2, 1, 0, 3] },
     level: 6,
     chest: { x: 30, y: 22, gear: 'argento', items: ['pane', 'pane', 'mirto'] },
     exit: { x: 144, y: 8, hint: 'Un battito lento viene dal basso: seguilo' },
@@ -383,7 +415,9 @@ export const PLACES: Place[] = [
   {
     id: 'sala', name: 'La sala di Gorru', mood: 'abisso', start: { x: 144, y: 160 }, field: { x: 144, y: 100 },
     solids: CRYSTALS,
-    encounters: [{ x: 58, y: 96, foes: ['argia', 'pipistrello', 'argia'] }, { x: 228, y: 112, foes: ['argia', 'argia'] }, { x: 150, y: 62, foes: ['mere'], last: true }, { x: 144, y: 58, foes: ['suta'], last: true }],
+    encounters: [{ x: 60, y: 92, foes: ['argia', 'pipistrello', 'argia'], route: [{ x: 200, y: 108 }], guard: true }, { x: 150, y: 62, foes: ['mere'], last: true }, { x: 144, y: 58, foes: ['suta'], last: true }],
+    free: { goal: 'manda via le ombre e raggiungi Gorru', xp: 1 },
+    finds: [{ x: 256, y: 92, tale: 'tumbas', items: ['pane', 'mirto'] }],
     level: 7,
     chest: { x: 22, y: 40, gear: 'basalto', items: ['pane', 'pane', 'mirto', 'mirto'] },
     exit: { x: 262, y: 22, hint: 'Raggiungi i minatori oltre la galleria' },
@@ -394,7 +428,9 @@ export const PLACES: Place[] = [
   {
     id: 'piazza', name: 'La piazza delle maschere', mood: 'festa', start: { x: 144, y: 160 }, field: { x: 144, y: 118 },
     solids: [PYRE, ...STALLS],
-    encounters: [{ x: 60, y: 86, foes: ['issohadore', 'issohadore'] }, { x: 230, y: 92, foes: ['mamuthone', 'issohadore'] }, { x: 144, y: 40, foes: ['mamuthone', 'mamuthone'] }],
+    encounters: [{ x: 60, y: 92, foes: ['issohadore', 'issohadore'], route: [{ x: 110, y: 122 }] }, { x: 104, y: 40, foes: ['mamuthone', 'mamuthone'], route: [{ x: 164, y: 40 }], guard: true }],
+    free: { goal: 'raggiungi il vicolo in fondo', xp: 1 },
+    finds: [{ x: 200, y: 112, tale: 'foghiles', items: ['pane'] }],
     level: 8,
     chest: { x: 262, y: 20, gear: 'campanaccio', items: ['pane', 'mirto'] },
     exit: { x: 100, y: 8, hint: 'Un vicolo si apre a sinistra: segui la musica' },
@@ -402,7 +438,10 @@ export const PLACES: Place[] = [
   {
     id: 'vicoli', name: 'I vicoli', mood: 'vicoli', start: { x: 144, y: 160 }, field: { x: 144, y: 104 },
     solids: [DEEP_WELL, ...CORNERS],
-    encounters: [{ x: 44, y: 108, foes: ['issohadore', 'mamuthone', 'issohadore'] }, { x: 248, y: 100, foes: ['mamuthone', 'mamuthone'] }, { x: 148, y: 50, foes: ['mamuthone', 'issohadore', 'mamuthone'] }],
+    encounters: [{ x: 48, y: 56, foes: ['issohadore', 'mamuthone', 'issohadore'], route: [{ x: 48, y: 100 }, { x: 116, y: 112 }] }, { x: 250, y: 100, foes: ['mamuthone', 'issohadore', 'mamuthone'], route: [{ x: 250, y: 152 }] }],
+    free: { goal: 'spingi i due massi sulle lastre incise', xp: 1, tip: 'Cuore di Pietra: cammina contro un masso per spingerlo. La pietra azzurra li rimette a posto.' },
+    finds: [{ x: 30, y: 122, tale: 'tenore', items: ['mirto'], who: 'mascherata' }],
+    trial: { kind: 'massi', spots: [{ x: 128, y: 96 }, { x: 160, y: 112 }], marks: [{ x: 112, y: 64 }, { x: 176, y: 48 }], reset: { x: 144, y: 136 } },
     level: 9,
     chest: { x: 30, y: 30, gear: 'velluto', items: ['pane', 'pane', 'mirto'] },
     exit: { x: DEEP_WELL.x, y: DEEP_WELL.y + 20, hint: 'Una scala scende nel pozzo: raggiungilo' },
@@ -411,7 +450,9 @@ export const PLACES: Place[] = [
   {
     id: 'santuario', name: 'Il santuario delle maschere', mood: 'santuario', start: { x: 144, y: 160 }, field: { x: 144, y: 98 },
     solids: [...COLUMNS, MIRROR],
-    encounters: [{ x: 48, y: 84, foes: ['mamuthone', 'issohadore', 'mamuthone'] }, { x: 240, y: 90, foes: ['issohadore', 'mamuthone', 'issohadore'] }, { x: 150, y: 60, foes: ['guvernadore'], last: true }, { x: 144, y: 56, foes: ['riflesso', 'caratza', 'riflesso'], last: true }],
+    encounters: [{ x: 48, y: 88, foes: ['mamuthone', 'issohadore', 'mamuthone'], route: [{ x: 120, y: 98 }] }, { x: 150, y: 60, foes: ['guvernadore'], last: true }, { x: 144, y: 56, foes: ['riflesso', 'caratza', 'riflesso'], last: true }],
+    free: { goal: 'avvicinati allo specchio', xp: 1 },
+    finds: [{ x: 256, y: 92, tale: 'boes', items: ['pane', 'mirto'] }],
     level: 10,
     chest: { x: 28, y: 28, gear: 'settecode', items: ['pane', 'pane', 'mirto', 'mirto'] },
     exit: { x: 262, y: 20, hint: 'Risali verso la piazza' },
@@ -421,7 +462,9 @@ export const PLACES: Place[] = [
   {
     id: 'filari', name: 'I filari dimenticati', mood: 'filari', start: { x: 144, y: 160 }, field: { x: 144, y: 94 },
     solids: [...ROWS, HUT],
-    encounters: [{ x: 56, y: 88, foes: ['pana', 'pana'] }, { x: 234, y: 92, foes: ['annegau', 'pana'] }, { x: 144, y: 36, foes: ['annegau', 'annegau'] }],
+    encounters: [{ x: 56, y: 92, foes: ['pana', 'annegau'], route: [{ x: 200, y: 94 }] }, { x: 144, y: 36, foes: ['annegau', 'pana'], route: [{ x: 120, y: 30 }, { x: 168, y: 30 }], guard: true }],
+    free: { goal: 'sali per il sentiero tra le viti', xp: 1 },
+    finds: [{ x: 250, y: 102, tale: 'panas', items: ['mirto'] }],
     level: 9,
     chest: { x: 30, y: 18, gear: 'corniola', items: ['pane', 'mirto'] },
     exit: { x: 144, y: 8, hint: 'Il sentiero sale tra i filari, verso la luce' },
@@ -429,7 +472,10 @@ export const PLACES: Place[] = [
   {
     id: 'laghetto', name: 'Il laghetto tra le vigne', mood: 'laghetto', start: { x: 144, y: 162 }, field: { x: 144, y: 134 },
     solids: [...POND],
-    encounters: [{ x: 46, y: 96, foes: ['pana', 'annegau', 'pana'] }, { x: 246, y: 98, foes: ['annegau', 'annegau'] }, { x: 150, y: 18, foes: ['annegau', 'pana', 'annegau'] }],
+    encounters: [{ x: 40, y: 92, foes: ['pana', 'annegau', 'pana'], route: [{ x: 40, y: 132 }, { x: 100, y: 144 }] }, { x: 254, y: 92, foes: ['annegau', 'pana', 'annegau'], route: [{ x: 238, y: 24 }, { x: 150, y: 18 }] }],
+    free: { goal: 'trova la fiamma vera, tre volte', xp: 1, tip: 'Occhi della Verità: le fiamme false tremano tutte insieme. Quella vera non trema mai: toccala.' },
+    finds: [{ x: 100, y: 18, tale: 'cristina', items: ['pane'] }],
+    trial: { kind: 'vero', spots: [{ x: 62, y: 52 }, { x: 76, y: 116 }, { x: 144, y: 130 }, { x: 212, y: 116 }, { x: 226, y: 56 }], rounds: 3 },
     level: 10,
     chest: { x: 28, y: 22, gear: 'lutto', items: ['pane', 'pane', 'mirto'] },
     exit: { x: 144, y: 103, hint: 'I gradini scendono nel laghetto: raggiungili' },
@@ -438,7 +484,9 @@ export const PLACES: Place[] = [
   {
     id: 'pozzo', name: 'Il pozzo sacro', mood: 'pozzo', start: { x: 144, y: 160 }, field: { x: 144, y: 98 },
     solids: [...STUMPS, SPRING],
-    encounters: [{ x: 48, y: 88, foes: ['pana', 'annegau', 'pana'] }, { x: 240, y: 90, foes: ['annegau', 'pana', 'annegau'] }, { x: 150, y: 62, foes: ['maimone'], last: true }, { x: 146, y: 58, foes: ['abba'], last: true }],
+    encounters: [{ x: 240, y: 92, foes: ['pana', 'annegau', 'pana'], route: [{ x: 170, y: 112 }] }, { x: 150, y: 62, foes: ['maimone'], last: true }, { x: 146, y: 58, foes: ['abba'], last: true }],
+    free: { goal: 'avvicinati al pozzo', xp: 1 },
+    finds: [{ x: 40, y: 92, tale: 'maimone', items: ['pane', 'mirto'] }],
     level: 11,
     chest: { x: 262, y: 28, gear: 'bronzo', items: ['pane', 'pane', 'mirto', 'mirto'] },
     exit: { x: 26, y: 20, hint: 'Risali verso le vigne' },
@@ -448,7 +496,9 @@ export const PLACES: Place[] = [
   {
     id: 'porto', name: 'Il porto senza vento', mood: 'calma', start: { x: 144, y: 160 }, field: { x: 144, y: 106 },
     solids: [...NETS, ...DRY_BOATS, ...CRATES],
-    encounters: [{ x: 56, y: 94, foes: ['pupia', 'pupia'] }, { x: 234, y: 98, foes: ['cavuru', 'pupia'] }, { x: 144, y: 46, foes: ['cavuru', 'cavuru'] }],
+    encounters: [{ x: 70, y: 96, foes: ['pupia', 'pupia'], route: [{ x: 200, y: 110 }] }, { x: 224, y: 36, foes: ['cavuru', 'pupia'], route: [{ x: 258, y: 38 }], guard: true }],
+    free: { goal: 'raggiungi la torre', xp: 1 },
+    finds: [{ x: 96, y: 142, tale: 'fassonis', items: ['pane'] }],
     level: 11,
     chest: { x: 28, y: 20, gear: 'lucia', items: ['pane', 'mirto'] },
     exit: { x: 262, y: 14, hint: 'I fili passano oltre la torre: seguili' },
@@ -456,7 +506,10 @@ export const PLACES: Place[] = [
   {
     id: 'spiaggia', name: 'La spiaggia delle vele', mood: 'vele', start: { x: 144, y: 160 }, field: { x: 144, y: 100 },
     solids: [...HULLS],
-    encounters: [{ x: 48, y: 90, foes: ['pupia', 'cavuru', 'pupia'] }, { x: 240, y: 92, foes: ['cavuru', 'cavuru'] }, { x: 144, y: 34, foes: ['cavuru', 'pupia', 'cavuru'] }],
+    encounters: [{ x: 76, y: 96, foes: ['pupia', 'cavuru', 'pupia'], route: [{ x: 120, y: 64 }] }, { x: 226, y: 90, foes: ['cavuru', 'pupia', 'cavuru'], route: [{ x: 176, y: 66 }] }],
+    free: { goal: 'porta le tre voci perdute al fuoco', xp: 1, tip: 'Luce Gentile: le voci seguono chi le tocca. Se un nemico ti insegue, si spaventano e scappano.' },
+    finds: [{ x: 206, y: 140, tale: 'bisso', items: ['mirto'], who: 'mariedda' }],
+    trial: { kind: 'guida', spots: [{ x: 32, y: 88 }, { x: 262, y: 86 }, { x: 100, y: 20 }], to: { x: 144, y: 116 } },
     level: 12,
     chest: { x: 26, y: 24, gear: 'bisso', items: ['pane', 'pane', 'mirto'] },
     exit: { x: 144, y: 8, hint: 'Tutti i fili entrano nella grotta: seguili' },
@@ -465,7 +518,9 @@ export const PLACES: Place[] = [
   {
     id: 'grotta', name: 'La grotta del telaio', mood: 'telaio', start: { x: 144, y: 160 }, field: { x: 144, y: 98 },
     solids: [...SPOOLS, ...LOOM],
-    encounters: [{ x: 48, y: 88, foes: ['pupia', 'cavuru', 'pupia'] }, { x: 240, y: 90, foes: ['pupia', 'pupia', 'pupia'] }, { x: 150, y: 62, foes: ['filonzana'], last: true }, { x: 146, y: 58, foes: ['telargiu'], last: true }],
+    encounters: [{ x: 48, y: 92, foes: ['pupia', 'cavuru', 'pupia'], route: [{ x: 120, y: 104 }] }, { x: 150, y: 62, foes: ['filonzana'], last: true }, { x: 146, y: 58, foes: ['telargiu'], last: true }],
+    free: { goal: 'avvicinati al telaio', xp: 1 },
+    finds: [{ x: 250, y: 92, tale: 'filonzana', items: ['pane', 'mirto'] }],
     level: 13,
     chest: { x: 26, y: 28, gear: 'arpione', items: ['pane', 'pane', 'mirto', 'mirto'] },
     exit: { x: 262, y: 20, hint: 'Torna al porto: il vento soffia di nuovo' },
@@ -475,7 +530,9 @@ export const PLACES: Place[] = [
   {
     id: 'altopiano', name: 'L\'altopiano delle pietre', mood: 'altopiano', start: { x: 144, y: 160 }, field: { x: 144, y: 100 },
     solids: MENHIRS,
-    encounters: [{ x: 62, y: 96, foes: ['ammutadori', 'ammutadori'] }, { x: 230, y: 98, foes: ['idolo', 'ammutadori'] }, { x: 144, y: 48, foes: ['idolo', 'idolo'] }],
+    encounters: [{ x: 76, y: 100, foes: ['ammutadori', 'ammutadori'], route: [{ x: 208, y: 100 }] }, { x: 144, y: 44, foes: ['idolo', 'idolo'], route: [{ x: 116, y: 62 }, { x: 172, y: 62 }], guard: true }],
+    free: { goal: 'passa tra le due pietre più alte', xp: 1 },
+    finds: [{ x: 212, y: 134, tale: 'goni', items: ['pane'] }],
     level: 13,
     chest: { x: 28, y: 22, gear: 'lasu', items: ['pane', 'mirto'] },
     exit: { x: 144, y: 8, hint: 'Il sentiero passa tra le due pietre più alte' },
@@ -483,7 +540,10 @@ export const PLACES: Place[] = [
   {
     id: 'necropoli', name: 'Le case delle Janas', mood: 'sera', start: { x: 144, y: 160 }, field: { x: 144, y: 100 },
     solids: FALLEN,
-    encounters: [{ x: 48, y: 92, foes: ['ammutadori', 'idolo', 'ammutadori'] }, { x: 240, y: 94, foes: ['idolo', 'idolo'] }, { x: 144, y: 38, foes: ['idolo', 'ammutadori', 'idolo'] }],
+    encounters: [{ x: 44, y: 96, foes: ['ammutadori', 'idolo', 'ammutadori'], route: [{ x: 100, y: 84 }] }, { x: 200, y: 68, foes: ['idolo', 'ammutadori', 'idolo'], route: [{ x: 254, y: 72 }] }],
+    free: { goal: 'unisci tutti i pali con un filo solo', xp: 1, tip: 'Filo del Destino: parti dal palo d\'oro, toccali tutti e finisci su quello d\'argento. Il filo non deve incrociarsi.' },
+    finds: [{ x: 248, y: 106, tale: 'domus', items: ['mirto'], who: 'larentu' }],
+    trial: { kind: 'filo', spots: [{ x: 144, y: 132 }, { x: 160, y: 56 }, { x: 128, y: 96 }, { x: 64, y: 84 }, { x: 100, y: 56 }, { x: 220, y: 80 }, { x: 180, y: 112 }] },
     level: 14,
     chest: { x: 262, y: 24, gear: 'broccato', items: ['pane', 'pane', 'mirto'] },
     exit: { x: 144, y: 8, hint: 'La porta più grande è accesa: entra' },
@@ -492,7 +552,9 @@ export const PLACES: Place[] = [
   {
     id: 'ipogeo', name: 'Il santuario dimenticato', mood: 'roccia', start: { x: 144, y: 160 }, field: { x: 144, y: 98 },
     solids: PILLARS_RED,
-    encounters: [{ x: 48, y: 88, foes: ['ammutadori', 'idolo', 'ammutadori'] }, { x: 240, y: 90, foes: ['ammutadori', 'ammutadori', 'ammutadori'] }, { x: 150, y: 64, foes: ['macedda'], last: true }, { x: 144, y: 60, foes: ['numene'], last: true }],
+    encounters: [{ x: 56, y: 92, foes: ['ammutadori', 'idolo', 'ammutadori'], route: [{ x: 216, y: 100 }], guard: true }, { x: 150, y: 64, foes: ['macedda'], last: true }, { x: 144, y: 60, foes: ['numene'], last: true }],
+    free: { goal: 'manda via le ombre e cerca la voce', xp: 1 },
+    finds: [{ x: 256, y: 92, tale: 'macedda', items: ['pane', 'mirto'] }],
     level: 15,
     chest: { x: 26, y: 28, gear: 'filidoro', items: ['pane', 'pane', 'mirto', 'mirto'] },
     exit: { x: 144, y: 10, hint: 'La porta scolpita è aperta: attraversala' },
@@ -502,7 +564,9 @@ export const PLACES: Place[] = [
   {
     id: 'sentiero', name: 'Il sentiero della montagna', mood: 'vetta', start: { x: 144, y: 160 }, field: { x: 144, y: 100 },
     solids: RUINS,
-    encounters: [{ x: 56, y: 94, foes: ['stria', 'stria'] }, { x: 232, y: 96, foes: ['reula', 'stria'] }, { x: 144, y: 44, foes: ['reula', 'reula'] }],
+    encounters: [{ x: 60, y: 96, foes: ['stria', 'stria'], route: [{ x: 200, y: 112 }] }, { x: 144, y: 40, foes: ['reula', 'reula'], route: [{ x: 180, y: 46 }], guard: true }],
+    free: { goal: 'raggiungi il ponte', xp: 1 },
+    finds: [{ x: 246, y: 98, tale: 'reula', items: ['pane'] }],
     level: 15,
     chest: { x: 28, y: 22, gear: 'stella', items: ['pane', 'mirto'] },
     exit: { x: 144, y: 8, hint: 'Il ponte è libero: attraversalo' },
@@ -510,7 +574,10 @@ export const PLACES: Place[] = [
   {
     id: 'caverne', name: 'Le caverne di cristallo', mood: 'cristalli', start: { x: 144, y: 160 }, field: { x: 144, y: 100 },
     solids: GEODES,
-    encounters: [{ x: 48, y: 92, foes: ['stria', 'reula', 'stria'] }, { x: 240, y: 94, foes: ['reula', 'reula'] }, { x: 144, y: 38, foes: ['reula', 'stria', 'reula'] }],
+    encounters: [{ x: 110, y: 112, foes: ['stria', 'reula', 'stria'], route: [{ x: 180, y: 112 }] }, { x: 244, y: 72, foes: ['reula', 'stria', 'reula'], route: [{ x: 244, y: 108 }, { x: 170, y: 96 }] }],
+    free: { goal: 'accendi insieme i cinque cristalli', xp: 1, tip: 'Dono di Vita: ogni cristallo si accende con un po\' della tua vita, e si spegne presto. Fai in fretta.' },
+    finds: [{ x: 28, y: 106, tale: 'stria', items: ['mirto'] }],
+    trial: { kind: 'dono', spots: [{ x: 60, y: 84 }, { x: 144, y: 56 }, { x: 228, y: 96 }, { x: 204, y: 144 }, { x: 84, y: 144 }], time: 6 },
     level: 16,
     chest: { x: 262, y: 24, gear: 'lionzu', items: ['pane', 'pane', 'mirto'] },
     exit: { x: 144, y: 8, hint: 'La porta del tempio scende nel cuore della montagna' },
@@ -519,7 +586,9 @@ export const PLACES: Place[] = [
   {
     id: 'cuore', name: 'Il cuore della montagna', mood: 'cuore', start: { x: 144, y: 160 }, field: { x: 144, y: 98 },
     solids: STELAE,
-    encounters: [{ x: 56, y: 100, foes: ['stria', 'reula', 'stria'] }, { x: 232, y: 102, foes: ['reula', 'reula', 'reula'] }, { x: 150, y: 62, foes: ['re'], last: true }, { x: 144, y: 58, foes: ['ismentigadu'], last: true }],
+    encounters: [{ x: 60, y: 104, foes: ['stria', 'reula', 'stria'], route: [{ x: 120, y: 112 }] }, { x: 150, y: 62, foes: ['re'], last: true }, { x: 144, y: 58, foes: ['ismentigadu'], last: true }],
+    free: { goal: 'avvicinati alla porta murata', xp: 1 },
+    finds: [{ x: 228, y: 112, tale: 'fogu', items: ['pane', 'mirto'] }],
     level: 17,
     chest: { x: 72, y: 26, gear: 'nerbo', items: ['pane', 'pane', 'mirto', 'mirto'] },
     exit: { x: 144, y: 14, hint: 'La porta d\'oro è aperta: torna a casa' },

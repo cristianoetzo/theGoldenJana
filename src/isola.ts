@@ -152,6 +152,7 @@ export function buildPorto(): Scenery {
   k.haze('mist', [[-120, 26, edge - 90, 340, 44], [140, 28, edge - 110, 340, 46], [0, 20, edge - 170, 520, 44]], 0.5, '#fff8e4');
   k.lamp(-150, 26, edge + 44, '#ffcf8a'); k.lamp(0, 26, edge + 4, '#fff0c8'); k.lamp(ex + 30, 26, edge + 22, '#ffe0a8');
   k.chest(worldX(chest.x), worldZ(chest.y));
+  k.slabs(place('porto').finds);
   return k.finish({ pitch: 0.4, aim: 24 }, (time) => {
     kite.position.set(20 + Math.sin(time * 1.1) * 7, 76 + Math.sin(time * 1.7) * 4, -40); kite.rotation.z = Math.sin(time * 1.4) * 0.2 - 0.2;
     if (blown.visible) blown.children.forEach((b, i) => { b.rotation.x = Math.sin(time * 1.3 + i) * 0.06; b.position.y = -1.2 + Math.sin(time * 1.6 + i * 2) * 0.7; });
@@ -190,6 +191,7 @@ export function buildSpiaggia(): Scenery {
   k.haze('beam', [[-90, 90, -80, 50, 210], [70, 90, -70, 44, 200]], 0.1);
   k.lamp(gx, 30, edge + 44, '#ffe6b0'); k.lamp(-120, 24, -20, '#ffd0a0'); k.lamp(120, 24, -20, '#ffd0a0');
   k.chest(worldX(chest.x), worldZ(chest.y));
+  k.slabs(place('spiaggia').finds); k.trial(place('spiaggia').trial!);
   return k.finish({ pitch: 0.42, aim: 23 }, (time) => { strung.opacity = 0.7 + Math.sin(time * 1.4) * 0.22; });
 }
 
@@ -254,6 +256,7 @@ export function buildGrotta(): Scenery {
   k.haze('mist', [[-120, 8, 0, 220, 26], [120, 8, 20, 220, 26]], 0.2, '#c8b0e8');
   k.lamp(lx, 46, edge + 34, '#ffe0a0'); k.lamp(ex, 24, worldZ(42), '#ffd8b0'); k.lamp(-104, 24, 6, '#b88aff');
   k.chest(worldX(chest.x), worldZ(chest.y));
+  k.slabs(place('grotta').finds);
   return k.finish({ pitch: 0.42, aim: 25 }, (time) => { (fate.material as THREE.LineBasicMaterial).opacity = 0.5 + Math.sin(time * 1.7) * 0.25; });
 }
 

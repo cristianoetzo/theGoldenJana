@@ -1,3 +1,4 @@
+import type { TrialPlan } from './trials';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { random } from './painter';
@@ -324,6 +325,46 @@ export class Kit {
   }
   /** Le pietre incise di un luogo; al posto di una persona non ce n'è. */
   slabs(finds: readonly Find[] = []): void { for (const f of finds) if (!f.who) this.slab(worldX(f.x), worldZ(f.y)); }
+
+  /** Ciò che serve all'enigma di un luogo; luci, fiamme e fili li disegna il palco. */
+  trial(plan: TrialPlan): void {
+    const at = (p: { x: number; y: number }) => [worldX(p.x), worldZ(p.y)] as const, { r } = this;
+    if (plan.kind === 'massi') {
+      plan.spots.forEach((p, i) => {
+        const [x, z] = at(p), g = this.props[`masso${i}`] = this.add(new THREE.Group(), x, 0, z), stone = mat.stone();
+        this.box(stone, 14.6, 13, 14.6, 0, 0, 0, g); this.box(mat.pale(), 12.4, 2, 12.4, 0, 13, 0, g);
+        const sign = this.carve(0, 7, 7.5, 9.4, 9.4, '#ffb45a'); g.add(sign);
+      });
+      plan.marks.forEach((p, i) => {
+        const [x, z] = at(p), tint = (color: string, glow: number) => { const m = this.carve(x, 0, z, 15, 15, color, glow); m.rotation.x = -Math.PI / 2; m.position.y = 1.7; m.castShadow = false; return m; };
+        this.block(x, 0.6, z, 18, 1.6, 18, 0, 0, '#8a7352');
+        tint('#ffc07a', 1.25); this.props[`lastra${i}`] = tint('#ffb84a', 2.6); this.props[`lastra${i}`].visible = false;
+      });
+      const [x, z] = at(plan.reset);
+      this.block(x, 5, z, 6, 10, 4, 0, 0, '#7f8fa0'); this.block(x, 0.8, z, 9, 1.8, 7, 0, 0, '#5f6b78'); this.carve(x, 5.6, z + 2.3, 5, 6.6, '#7fd0ff', 2.2);
+      return;
+    }
+    if (plan.kind === 'guida') {
+      const [x, z] = at(plan.to);
+      for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; this.block(x + Math.cos(a) * 6.4, 1.2, z + Math.sin(a) * 4.6, 3, 2.6, 2.8, -a, 0, r.pick(['#8f8a7e', '#a39d8f', '#77736a'])); }
+      for (const a of [0.5, 2.1, 3.7]) this.box(mat.wood(), 9, 1.5, 1.5, x, 1, z).rotation.set(0, a, 0.2);
+      return;
+    }
+    plan.spots.forEach((p, i) => {
+      const [x, z] = at(p), end = plan.kind === 'filo' && (i === 0 ? '#ffc94a' : i === plan.spots.length - 1 ? '#dfeaff' : '');
+      if (plan.kind === 'lumi') { // una lanterna da minatore su un palo
+        this.box(mat.wood(), 1.8, 22, 1.8, x, 0, z); this.box(mat.wood(), 6, 1.4, 1.4, x + 2, 20, z); this.block(x, 1, z, 6, 2.2, 5, 0.3);
+        this.box(mat.iron(), 4.4, 0.9, 4.4, x + 4, 11.4, z); this.box(mat.iron(), 4.4, 0.9, 4.4, x + 4, 17.4, z); this.box(mat.iron(), 0.6, 2, 0.6, x + 4, 18, z);
+        for (const a of [-1.7, 1.7]) for (const b of [-1.7, 1.7]) this.box(mat.iron(), 0.5, 5.4, 0.5, x + 4 + a, 12, z + b);
+      } else if (plan.kind === 'vero') { // un braciere di pietra
+        this.lathe(mat.pale(), [[0, 0], [4.6, 0], [4.2, 1.6], [1.9, 3], [1.7, 9], [4.8, 11.4], [5.4, 14], [4.4, 14], [3.6, 12.6], [0, 12.4]], x, 0, z, 10);
+      } else if (plan.kind === 'filo') { // un palo per tendere il filo
+        this.box(mat.wood(), 2.4, 24, 2.4, x, 0, z); this.block(x, 0.9, z, 7, 2, 6, 0.2);
+        const top = end ? new THREE.MeshPhongMaterial({ color: end, emissive: end, emissiveIntensity: 0.55 }) : mat.pale();
+        this.box(top, 4.6, 3.4, 4.6, x, 23, z); if (end) this.box(top, 3.2, 1.8, 3.2, x, 8, z);
+      } else this.crystals(x, 0, z, 6.6, ['#7a3a54', '#a8506e', '#d98aa0'], 6);
+    });
+  }
 
   chest(x: number, z: number): THREE.Object3D {
     const c = this.add(new THREE.Group(), x, 0, z), wood = new THREE.MeshLambertMaterial({ map: mat.wood().map, color: '#d79a63' }), gold = new THREE.MeshLambertMaterial({ color: '#e0a83c' });

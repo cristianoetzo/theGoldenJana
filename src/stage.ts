@@ -22,6 +22,7 @@ import { buildNuraghe } from './nuraghe';
 import type { Actor, Extra, Shot, Step } from './story';
 import { PLACES, type Element, type FoeKind, type Mood, type Place, type Point } from './tuning';
 import { buildVigna } from './vigna';
+import type { Trial } from './trials';
 import type { Band, World } from './world';
 
 /** Inquadratura frontale dall'alto, come in Octopath Traveler; in battaglia si abbassa e si avvicina. */
@@ -924,10 +925,51 @@ export class Stage {
       const high = f.who ? 56 : 16;
       for (let i = 0; i < 7; i++) { const k = (i / 7 + this.time * 0.3) % 1, a = i * 2.4 + this.time; this.cube(worldX(f.x) + Math.cos(a) * 6, high + k * 10, worldZ(f.y) + Math.sin(a) * 3, 1.3 * Math.sin(k * Math.PI), i % 2 ? '#8fd8ff' : '#ffffff', 2.2); }
     });
+    if (world.trial) this.drawTrial(world, world.trial);
     this.place.puzzle?.stones.forEach((s, i) => {
       const lit = !world.open && !world.risen && world.tune.lit === i, tone = STONE_TONES[i];
       this.prop(`nota${i}`, lit);
       if (lit) for (let n = 0; n < 26; n++) { const k = (n / 26 + this.time * 0.8) % 1, a = n * 2.4 + this.time * 2; this.cube(worldX(s.x) + Math.cos(a) * (9 + k * 4), k * 46, worldZ(s.y) + Math.sin(a) * 5, 2 * (1 - k), tone, 2.6); }
+    });
+  }
+
+  /** L'enigma del luogo: fiamme, voci, fili. */
+  private drawTrial(world: World, trial: Trial): void {
+    const { plan, lit, thread } = trial, t = this.time, over = trial.done || world.open;
+    const halo = (p: Point, y: number, color: string, wide: number, high: number, n = 14) => { for (let i = 0; i < n; i++) { const k = (i / n + t * 0.35) % 1, a = i * 2.4 + t; this.cube(worldX(p.x) + Math.cos(a) * wide, y + k * high, worldZ(p.y) + Math.sin(a) * wide * 0.6, 1.5 * Math.sin(k * Math.PI), color, 2.4); } };
+    const wisp = (p: Point, y: number, tone: string) => { for (let i = 0; i < 22; i++) { const k = i / 22, a = i * 2.4 + t * 1.4; this.cube(worldX(p.x) + Math.cos(a) * 3.4 * (1 - k), y + k * 13 + Math.sin(t * 2.4 + p.x) * 1.4, worldZ(p.y) + Math.sin(a) * 2.6 * (1 - k), 2.6 * (1 - k * 0.7), i % 4 ? tone : '#ffffff', 1.9); } };
+    if (plan.kind === 'massi') {
+      plan.spots.forEach((_, i) => { const m = this.scenery.props[`masso${i}`], b = trial.solids[i]; m.position.set(worldX(b.x), 0, worldZ(b.y)); });
+      plan.marks.forEach((m, i) => { const on = plan.spots.some((_, n) => Math.hypot(trial.solids[n].x - m.x, trial.solids[n].y - m.y) < 1); this.prop(`lastra${i}`, on); if (on) halo(m, 2, '#ffb45a', 11, 18); else halo(m, 2, '#ffcf8a', 7, 9, 6); });
+      return;
+    }
+    if (plan.kind === 'guida') {
+      this.flame(worldX(plan.to.x), 2, worldZ(plan.to.y), 1.7, 16);
+      if (!over) for (const s of trial.souls) wisp(s, s.mode === 'safe' ? 3 : 7, s.mode === 'lost' ? '#8fb4ff' : '#ffd98a');
+      return;
+    }
+    const help = trial.helped;
+    if (!over && help >= 0) halo(plan.spots[help], 4, '#8fd8ff', 9, 34, 18);
+    if (plan.kind === 'lumi') {
+      plan.spots.forEach((p, i) => { if (lit[i] || over) this.flame(worldX(p.x) + 4, 12.4, worldZ(p.y), 1.05, 10); else this.cube(worldX(p.x) + 4, 14.4, worldZ(p.y), 2.2 + Math.sin(t * 2 + i) * 0.5, '#5fb8a4', 1.5); });
+      if (trial.ghost) { // un'eco d'argento, della statura di un ragazzo
+        const { x, y } = trial.ghost;
+        for (let i = 0; i < 64; i++) { const k = i / 64, a = i * 2.4 + t * 1.1, wide = k > 0.76 ? 3.6 : 5.4 - k * 3; this.cube(worldX(x) + Math.cos(a) * wide, 2 + k * 32, worldZ(y) + Math.sin(a) * wide * 0.6, 1.7 + Math.sin(t * 3 + i) * 0.4, i % 5 ? '#7af0d0' : '#ffffff', 1.7); }
+        halo({ x, y }, 34, '#ffd86a', 2, 5, 5);
+      }
+      plan.spots.forEach((p) => { if (trial.ghost && Math.hypot(trial.ghost.x - p.x, trial.ghost.y - p.y) < 3) this.flame(worldX(p.x) + 4, 12.4, worldZ(p.y), 1.05, 10); });
+    } else if (plan.kind === 'vero') {
+      plan.spots.forEach((p, i) => { const weak = trial.blink && i !== trial.truth && !over; this.flame(worldX(p.x) + (weak ? Math.sin(t * 40) * 1.2 : 0), 13.4, worldZ(p.y), weak ? 0.55 : 1.35, weak ? 6 : 12); });
+      for (let i = 0; i < trial.progress[0]; i++) wisp({ x: world.player.x + (i - (trial.progress[0] - 1) / 2) * 13, y: world.player.y }, 62, '#ffd86a');
+    } else if (plan.kind === 'filo') {
+      const tie = (a: Point, b: Point, tone: string, low = 25) => { const n = Math.max(2, Math.round(Math.hypot(a.x - b.x, a.y - b.y) / 2)); for (let i = 0; i <= n; i++) { const k = i / n; this.cube(worldX(a.x + (b.x - a.x) * k), 25 + (low - 25) * k - Math.sin(k * Math.PI) * 2, worldZ(a.y + (b.y - a.y) * k), 1.25, (i + Math.floor(t * 12)) % 6 ? tone : '#fff3c0', 2.2); } };
+      const path = over && thread.length < 2 ? [] : thread;
+      path.slice(1).forEach((n, i) => tie(plan.spots[path[i]], plan.spots[n], '#ffb52e'));
+      if (!over && path.length) tie(plan.spots[path[path.length - 1]], world.player, trial.tangled(world.player) ? '#ff4a3a' : '#ffd86a', 30);
+      if (!over && !path.length) halo(plan.spots[0], 26, '#ffc94a', 6, 14, 12);
+    } else plan.spots.forEach((p, i) => { // la luce del cristallo cala con il tempo che resta
+      const left = over ? 1 : lit[i];
+      if (left > 0) for (let n = 0; n < 24; n++) { const k = n / 24; if (k < left) this.cube(worldX(p.x) + Math.cos(n * 2.4 + t * 1.5) * 8, 2 + k * 30, worldZ(p.y) + Math.sin(n * 2.4 + t * 1.5) * 5, 2, left < 0.3 ? '#ff5a4a' : '#ffa0b8', 2.4); }
     });
   }
 

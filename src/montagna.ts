@@ -93,6 +93,7 @@ export function buildSentiero(): Scenery {
   k.haze('mist', [[-130, 4, edge - 60, 320, 46], [130, 6, edge - 80, 320, 50], [0, 40, far - 40, 460, 60]], 0.34, '#c86a6a');
   k.lamp(ex, 26, edge + 20, '#ffb45a'); k.lamp(ex, 40, far + 16, '#ffb23a'); k.lamp(-104, 34, -20, '#ff7a5a');
   k.chest(worldX(chest.x), worldZ(chest.y));
+  k.slabs(place('sentiero').finds);
   return k.finish({ pitch: 0.36, aim: 32 });
 }
 
@@ -134,6 +135,7 @@ export function buildCaverne(): Scenery {
   k.haze('beam', [[-70, 90, -66, 34, 220], [66, 96, -60, 30, 230]], 0.12, '#d8c8ff');
   k.lamp(-78, 26, -34, '#b48aff'); k.lamp(80, 26, -30, '#ffc85a'); k.lamp(ex, 34, edge - 6, '#ffd8a0');
   k.chest(worldX(chest.x), worldZ(chest.y));
+  k.slabs(place('caverne').finds); k.trial(place('caverne').trial!);
   return k.finish({ pitch: 0.38, aim: 30 });
 }
 
@@ -199,5 +201,6 @@ export function buildCuore(): Scenery {
   k.haze('beam', [[-46, 90, -50, 40, 240], [54, 96, -44, 36, 240]], 0.1, '#ffb0a0');
   k.lamp(ex, 30, edge + 26, '#ffcf8a'); k.lamp(-96, 26, -10, '#d89aff'); k.lamp(96, 26, -6, '#ffb070');
   k.chest(worldX(chest.x), worldZ(chest.y));
+  k.slabs(place('cuore').finds);
   return k.finish({ pitch: 0.38, aim: 34 }, (time) => { const beat = 0.85 + Math.sin(time * 2.2) ** 4 * 0.55; for (const { m, tone } of lit) m.color.copy(tone).multiplyScalar(beat); });
 }

@@ -64,6 +64,7 @@ export function buildFilari(): Scenery {
   k.haze('beam', [[-120, 90, -110, 60, 220], [-40, 84, -80, 50, 200], [60, 84, -50, 40, 200]], 0.13);
   k.lamp(hx, 12, hz + 22, '#ffb45a'); k.lamp(-104, 20, 20, '#ffcf8a'); k.lamp(0, 22, edge + 10, '#8fe0ff');
   k.chest(worldX(chest.x), worldZ(chest.y));
+  k.slabs(place('filari').finds);
   return k.finish({ pitch: 0.42, aim: 23 });
 }
 
@@ -110,6 +111,7 @@ export function buildLaghetto(): Scenery {
   k.haze('mist', [[-150, 34, edge - 60, 260, 46], [150, 38, edge - 70, 260, 46], [0, 6, pz - 8, 150, 18]], 0.42, '#dcecec');
   k.lamp(px - 26, 16, pz, '#6fa8ff'); k.lamp(px + 28, 16, pz + 4, '#7ad8e8');
   k.chest(worldX(chest.x), worldZ(chest.y));
+  k.slabs(place('laghetto').finds); k.trial(place('laghetto').trial!);
   return k.finish({ pitch: 0.45, aim: 20 }, (time, open) => {
     twinkle.forEach((p, i) => { (p.material as THREE.PointsMaterial).opacity = 0.75 + Math.sin(time * 1.1 + i * 2.6) * 0.2; });
     (stair.material as THREE.MeshBasicMaterial).opacity = open * (0.85 + Math.sin(time * 1.6) * 0.1);
@@ -174,6 +176,7 @@ export function buildPozzo(): Scenery {
   k.haze('mist', [[-120, 8, 0, 220, 26], [120, 8, 20, 220, 26]], 0.24, '#8ad8e0');
   k.lamp(sx, 40, edge + 8, '#7af0d8'); k.lamp(gx, 24, worldZ(40), '#a8e8f0'); k.lamp(104, 24, 6, '#6fa8ff');
   k.chest(worldX(chest.x), worldZ(chest.y));
+  k.slabs(place('pozzo').finds);
   return k.finish({ pitch: 0.42, aim: 24 }, (time) => {
     (film.material as THREE.MeshBasicMaterial).opacity = 0.28 + Math.sin(time * 0.9) * 0.05;
     spirits.forEach((m, i) => { m.position.y = 21 + Math.sin(time * 1.1 + i * 1.7) * 2.4; m.rotation.z = Math.sin(time * 0.8 + i) * 0.06; });
