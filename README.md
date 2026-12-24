@@ -44,6 +44,7 @@ Tocca un nemico per affrontarlo. Ogni nemico ha uno scudo e due punti deboli nas
 - **Bastianu:** dal terzo capitolo cammina con Atzara e in battaglia ha un turno suo a ogni giro. Suona dalle retrovie, quindi non viene colpito: può togliere uno scudo, ridare vita ad Atzara o darle un punto Boost.
 - **Capitoli dal II al VII:** si può cominciare direttamente da lì, dai pulsanti nella schermata iniziale, con Atzara già cresciuta.
 - **Salvataggio:** la partita si salva da sola nel browser dopo scontri, forzieri, bisaccia e pause. Resta su quel browser e quel dispositivo.
+- **Schermo intero:** sul telefono parte al primo tocco; dalla pausa si toglie e si rimette, anche sul computer. Il browser degli iPhone non lo permette.
 - **Ordine dei turni:** è in alto a sinistra, con il giro successivo dopo "poi".
 
 | Azione | Tastiera | Gamepad | Mouse o dito |

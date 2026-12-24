@@ -8,6 +8,7 @@ import { load, store, type Save } from './save';
 import { PLACE_TUNES, type Tune } from './score';
 import { hushMusic, music, musicOn, play, toggleMusic, toggleMute, unlockAudio } from './sfx';
 import { Director } from './scene';
+import { canFill, fill, isFull, toggleFull } from './screen';
 import { Stage } from './stage';
 import { BEHIND, STORY, TALKS, type Moment } from './story';
 import { CATCH_UP, DUE, FOES, LEARN, PLACES, TALE_XP, type Element, type Find, type FoeKind } from './tuning';
@@ -15,7 +16,7 @@ import { World, type Band } from './world';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const panel = $('panel'), title = $('panel-title'), text = $('panel-text'), hint = $('panel-hint');
-const button = $<HTMLButtonElement>('panel-button'), fresh = $<HTMLButtonElement>('panel-fresh'), chapters = [$<HTMLButtonElement>('panel-chapter'), $<HTMLButtonElement>('panel-chapter-3'), $<HTMLButtonElement>('panel-chapter-4'), $<HTMLButtonElement>('panel-chapter-5'), $<HTMLButtonElement>('panel-chapter-6'), $<HTMLButtonElement>('panel-chapter-7')], opinion = $<HTMLButtonElement>('panel-opinion'), sounds = $<HTMLButtonElement>('panel-music'), goal = $('goal'), life = $('life'), field = $('field');
+const button = $<HTMLButtonElement>('panel-button'), fresh = $<HTMLButtonElement>('panel-fresh'), chapters = [$<HTMLButtonElement>('panel-chapter'), $<HTMLButtonElement>('panel-chapter-3'), $<HTMLButtonElement>('panel-chapter-4'), $<HTMLButtonElement>('panel-chapter-5'), $<HTMLButtonElement>('panel-chapter-6'), $<HTMLButtonElement>('panel-chapter-7')], opinion = $<HTMLButtonElement>('panel-opinion'), sounds = $<HTMLButtonElement>('panel-music'), wide = $<HTMLButtonElement>('panel-screen'), goal = $('goal'), life = $('life'), field = $('field');
 
 const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 /** Il questionario di chi prova il gioco: finché è vuoto il pulsante "Dimmi che ne pensi" non compare. */
@@ -226,7 +227,7 @@ function go(): void {
   panel.hidden = true;
   button.blur();
   input.clear();
-  for (const b of [fresh, opinion, sounds, ...chapters]) b.hidden = true;
+  for (const b of [fresh, opinion, sounds, wide, ...chapters]) b.hidden = true;
   if (mode === 'start' && !saved) { askLevel(); return; }
   if (mode === 'chapter') { mode = 'explore'; field.hidden = false; world.next(); return; }
   if (mode === 'start' || mode === 'level') {
@@ -251,16 +252,24 @@ const levelName = () => (world.gentle ? 'Difficoltà: Storia. Passa ad Avventura
 
 const musicName = () => (musicOn() ? 'Musica accesa. Spegnila' : 'Musica spenta. Accendila');
 
+const screenName = () => (isFull() ? 'Esci dallo schermo intero' : 'Schermo intero');
+
 function pause(): void {
   if (mode !== 'explore') return;
   show('pause', 'Pausa', save() ? 'Partita salvata: puoi chiudere e riprendere quando vuoi.' : 'Questo browser non permette di salvare: se chiudi, la partita si perde.', 'Riprendi', 'Oppure premi Esc.');
   fresh.textContent = levelName();
   sounds.textContent = musicName();
   fresh.hidden = sounds.hidden = false;
+  wide.textContent = screenName(); wide.hidden = !canFill();
   opinion.hidden = !OPINION;
 }
 
 button.addEventListener('click', () => { gentle = false; go(); });
+// il primo tocco, e poi ogni "Gioca", "Riprendi" o "Continua": chi esce per sbaglio con il gesto "indietro" ci ritorna
+addEventListener('click', fill, { once: true, capture: true });
+for (const b of [button, ...chapters]) b.addEventListener('click', fill);
+wide.addEventListener('click', toggleFull);
+document.addEventListener('fullscreenchange', () => { wide.textContent = screenName(); });
 sounds.addEventListener('click', () => { toggleMusic(); sounds.textContent = musicName(); });
 opinion.addEventListener('click', () => { open(OPINION, '_blank', 'noopener'); });
 for (const [i, b] of chapters.entries()) b.addEventListener('click', () => { // salta a un capitolo, con lo stesso avviso se c'è una partita
