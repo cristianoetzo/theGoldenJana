@@ -20,7 +20,7 @@ import { buildFilari, buildLaghetto, buildPozzo } from './laghetto';
 import { Puppet, PUPPET, type Clip } from './puppet';
 import { buildNuraghe } from './nuraghe';
 import type { Actor, Extra, Shot, Step } from './story';
-import { PLACES, WATCH, type Element, type FoeKind, type Mood, type Place, type Point } from './tuning';
+import { PLACES, type Element, type FoeKind, type Mood, type Place, type Point } from './tuning';
 import { buildVigna } from './vigna';
 import type { Band, World } from './world';
 
@@ -221,7 +221,6 @@ export class Stage {
   private faces = new Map<string, HTMLCanvasElement>();
   private frames = new Map<string, THREE.Texture>();
   /** Attori delle scene, oltre ad Atzara. */
-  private sights = new Map<Band, THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>>();
   private actors = new Map<Extra, Player>();
   heroShown = true;
   /** I gruppi di nemici si vedono: le scene possono nasconderli. */
@@ -842,7 +841,6 @@ export class Stage {
     this.count = 0;
 
     this.drawHero(world, dt);
-    for (const [b, fan] of this.sights) { fan.visible = false; if (!world.bands.includes(b)) { fan.removeFromParent(); fan.geometry.dispose(); fan.material.dispose(); this.sights.delete(b); } }
     for (const [b, board] of this.bands) if (!world.bands.includes(b)) { this.drop(board); this.bands.delete(b); }
     for (const b of world.bands) {
       const kind = b.foes[0];
@@ -855,7 +853,6 @@ export class Stage {
       board.position.set(worldX(b.x), FLIES.has(kind) ? FLIGHT + Math.sin(b.phase * 5) * 1.6 : 0, worldZ(b.y));
       if (kind === 'erchitu') this.candles(board, 1);
       if (kind === 'mangiadora' || kind === 'caratza') this.stolen(board.position);
-      if (this.place.free && !b.last && !this.reel && this.crowd) this.drawSight(b);
       if (b.chasing || b.aware > 0) for (const y of [0, 2.4, 3.4, 4.4]) this.cube(board.position.x, board.position.y + CAST[kind].top + 3 + y, board.position.z, 1.2, b.chasing ? '#ff3a26' : '#ffc94a', 2.2);
     }
     this.drawFriend(world, dt);
@@ -920,20 +917,6 @@ export class Stage {
     this.draw();
   }
 
-  /** Dove guarda un nemico di ronda: un ventaglio di luce sul terreno, rosso quando insegue. */
-  private drawSight(b: Band): void {
-    let fan = this.sights.get(b);
-    if (!fan) {
-      fan = new THREE.Mesh(new THREE.CircleGeometry(WATCH.sight, 20, -WATCH.cone, WATCH.cone * 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }));
-      this.scene.add(fan);
-      this.sights.set(b, fan);
-    }
-    fan.visible = true;
-    fan.position.set(worldX(b.x), 0.7, worldZ(b.y));
-    fan.rotation.y = -b.aim;
-    fan.material.color.set(b.chasing ? '#ff3a26' : b.aware > 0 ? '#ffb03a' : '#fff0c0');
-    fan.material.opacity = b.chasing ? 0.3 : 0.13 + b.aware * 0.2;
-  }
   /** Le storie ancora da trovare e le pietre che suonano. */
   private drawSecrets(world: World): void {
     (this.place.finds ?? []).forEach((f, n) => {

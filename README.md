@@ -30,7 +30,7 @@ Tocca un nemico per affrontarlo. Ogni nemico ha uno scudo e due punti deboli nas
 
 - **Break:** un colpo su un punto debole toglie uno scudo. A zero il nemico perde il turno e subisce il doppio.
 - **Boost:** si guadagna un punto a ogni giro, se nel precedente non ne hai spesi. Se ne usano fino a tre per colpire più volte o più forte.
-- **Esplorazione (prova nel capitolo I):** i nemici fanno la ronda e vedono solo davanti a sé, dove il terreno è chiaro. Si possono aggirare, seminare, o prendere alle spalle per cominciare lo scontro in vantaggio: primo turno, un punto Boost in più, scudi più bassi di uno. È obbligatorio affrontare solo chi chiude la strada. Nel bosco bisogna ripetere la ninna nanna delle tre pietre.
+- **Esplorazione (prova nel capitolo I):** i nemici fanno la ronda e vedono solo davanti a sé; un segno giallo sulla testa dice che si sono accorti di Atzara, uno rosso che la inseguono. Si possono aggirare, seminare, o prendere alle spalle per cominciare lo scontro in vantaggio: primo turno, un punto Boost in più, scudi più bassi di uno. È obbligatorio affrontare solo chi chiude la strada. Nel bosco bisogna ripetere la ninna nanna delle tre pietre.
 - **Quaderno delle storie:** pietre incise e persone raccontano otto storie della tradizione sarda, ognuna con la sua fonte. Danno provviste ed esperienza, e si rileggono dalla bisaccia.
 - **Difficoltà:** "Avventura" oppure "Storia", con nemici più deboli e senza ripartire dall'ingresso. Si sceglie all'inizio e si cambia dalla pausa.
 - **Livelli:** ogni scontro vinto dà esperienza. A ogni livello Atzara cresce da sola e sceglie un dono: vita, filo o danni.
