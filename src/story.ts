@@ -2,7 +2,7 @@ import type { SoundName } from './sfx';
 import { DOMUS, FOUNTAIN, PLACES, STELE, type Element, type FoeKind, type FriendId, type MemoryId, type Mood, type Place, type Point, type SongId } from './tuning';
 
 /** Chi compare nelle scene oltre ad Atzara: persone della storia e i nemici che parlano. */
-export type Extra = 'elene' | 'padre' | 'gavinu' | 'jana' | 'madre' | 'efis' | 'luxia' | 'gorru' | 'bastianu' | 'mascherato' | 'mascherata' | 'liberato' | 'grazia' | 'rosa' | 'antoni' | 'mariedda' | 'barore' | Extract<FoeKind, 'erchitu' | 'mangiadora' | 'mere' | 'suta' | 'mamuthone' | 'issohadore' | 'guvernadore' | 'caratza' | 'maimone' | 'abba' | 'pana' | 'pupia' | 'filonzana' | 'telargiu'>;
+export type Extra = 'elene' | 'padre' | 'gavinu' | 'jana' | 'madre' | 'efis' | 'luxia' | 'gorru' | 'bastianu' | 'mascherato' | 'mascherata' | 'liberato' | 'grazia' | 'rosa' | 'antoni' | 'mariedda' | 'barore' | 'lumina' | 'larentu' | Extract<FoeKind, 'erchitu' | 'mangiadora' | 'mere' | 'suta' | 'mamuthone' | 'issohadore' | 'guvernadore' | 'caratza' | 'maimone' | 'abba' | 'pana' | 'pupia' | 'filonzana' | 'telargiu' | 'macedda' | 'numene'>;
 export type Actor = Extra | 'atzara';
 /** Una voce senza volto. */
 export const FACELESS = 'voce';
@@ -46,7 +46,7 @@ export type Step =
   | { join: FriendId }
   | { sound: SoundName }
   | { shake: number }
-  | { music: 'notte' | 'casa' | 'canto' | 'miniera' | 'gorru' | 'festa' | 'canzone' | 'laghetto' | 'isola' | null };
+  | { music: 'notte' | 'casa' | 'canto' | 'miniera' | 'gorru' | 'festa' | 'canzone' | 'laghetto' | 'isola' | 'janas' | null };
 
 export type Scene = Step[];
 export type Moment = 'arrive' | 'echo' | 'rise' | 'rise2' | 'clear' | 'end';
@@ -56,11 +56,12 @@ export const VOICES: Record<Voice, string> = {
   efis: 'Efis', luxia: 'Luxia', gorru: 'Gorru', mere: 'Su Mere', suta: 'Sa Cosa de Suta',
   rosa: 'Tzia Rosa', antoni: 'Antoni', maimone: 'Su Maimone', abba: 'S\'Abba Muda', pana: 'Una lavandaia',
   mariedda: 'Mariedda', barore: 'Tziu Barore', pupia: 'Una pupia', filonzana: 'Sa Filonzana', telargiu: 'Su Telargiu',
+  lumina: 'Lùmina', larentu: 'Tziu Larentu', macedda: 'Sa Musca Macedda', numene: 'Sa Chena Nùmene',
   bastianu: 'Bastianu', grazia: 'Grazia', mascherato: 'Un uomo mascherato', mascherata: 'Una donna mascherata', liberato: 'Un uomo senza maschera', mamuthone: 'Un Mamuthone', issohadore: 'Un Issohadore', guvernadore: 'Su Guvernadore', caratza: 'Sa Caratza',
 };
 
 const shot = (x: number, y: number, high: number, far: number, pitch: number, ms?: number): Step => ({ shot: { at: { x, y }, high, far, pitch }, ms });
-const [villaggio, vigna, nuraghe, bosco, campo, galleria, sala, piazza, vicoli, santuario, filari, laghetto, pozzo, porto, spiaggia, grotta] = PLACES;
+const [villaggio, vigna, nuraghe, bosco, campo, galleria, sala, piazza, vicoli, santuario, filari, laghetto, pozzo, porto, spiaggia, grotta, altopiano, necropoli, ipogeo] = PLACES;
 const hearth = { x: 206, y: 118 }, ring = nuraghe.encounters.at(-1)!, den = bosco.encounters.at(-1)!;
 const STRANGER = 'Un viandante';
 
@@ -1141,6 +1142,224 @@ const PORT_END: Scene = [
   { fade: 'nero', ms: 1200 }, { music: null },
 ];
 
+// ---- Capitolo VI: il santuario dimenticato ----
+
+const HERDER = 'Un pastore', LITTLE = 'Una voce di bambina';
+const HIGH_ARRIVE: Scene = [
+  { fade: 'nero', ms: 0 }, { foes: false }, { music: null },
+  { enter: 'atzara', at: { x: 144, y: 192 } }, { enter: 'bastianu', at: { x: 122, y: 198 } }, { enter: 'larentu', at: { x: 206, y: 84 }, look: { x: 250, y: 60 } },
+  shot(144, -50, 46, 430, 0.12, 0), { fade: 'scena', ms: 1600 }, { music: 'janas' }, shot(146, 20, 30, 330, 0.2, 6500), { wait: 2200 },
+  { title: 'Il santuario dimenticato', sub: 'Capitolo VI · Il Canto del Sacrificio' },
+  { narr: 'Tornarono in barca sull\'isola grande, poi camminarono per tre giorni. Arrivarono su un altopiano pieno di pietre alte come case.' },
+  { walk: 'atzara', to: { x: 146, y: 112 }, ms: 2000, along: true }, { walk: 'bastianu', to: { x: 120, y: 118 }, ms: 2100 }, shot(134, 94, 19, 225, 0.32, 1800),
+  { say: 'bastianu', text: 'Prima tre ore a remare, poi tre giorni a piedi. La prossima leggenda la cerchiamo vicino a casa mia.' },
+  { say: 'atzara', text: 'Nella visione c\'erano delle piccole porte nella roccia rossa. Devono essere qui vicino.' },
+  shot(170, 84, 19, 225, 0.32, 1600), { look: 'larentu', at: { x: 146, y: 112 } }, { look: 'atzara', at: { x: 206, y: 84 } }, { look: 'bastianu', at: { x: 206, y: 84 } },
+  { say: 'larentu', as: HERDER, text: 'Ehi, voi due! Parlate piano, che mi spaventate le pecore.' },
+  { say: 'atzara', text: 'Ci scusi. Cerchiamo le case delle Janas. Lei sa dove sono?' },
+  { say: 'larentu', as: HERDER, text: 'Le case di chi?' },
+  { say: 'atzara', text: 'Delle Janas, le piccole fate che vivono nella roccia.' },
+  { say: 'larentu', text: 'Mai sentite, parola di Larentu. Là dietro c\'è una parete piena di buchi, ma dentro non ci vive nessuno. Quando piove ci metto le pecore.' }, { wait: 500 },
+  { look: 'bastianu', at: { x: 146, y: 112 } }, { say: 'bastianu', text: 'Mette le pecore nelle case delle fate?' },
+  { say: 'atzara', text: 'I suoi nonni non le hanno mai raccontato una storia su quella parete?' },
+  { say: 'larentu', text: 'Forse sì. Ma da un po\' di tempo dimentico tutto. Stamattina non ricordavo più il nome del mio cane.' }, { sound: 'heart' }, { wait: 800 },
+  { say: 'atzara', text: 'Bastianu, è come nel bosco di Tziu Gavinu. L\'Ombra è arrivata anche qui.' },
+  { sound: 'swarm' }, { shake: 3 }, { look: 'larentu', at: { x: 144, y: 30 } }, { say: 'larentu', text: 'Le pietre! Si muovono! Io porto via le pecore, voi scappate!' },
+  { leave: 'larentu' }, { foes: true }, { sound: 'warn' }, shot(144, 96, 22, 260, 0.3, 1400),
+  { walk: 'atzara', to: altopiano.start, ms: 1100, along: true }, { walk: 'bastianu', to: { x: altopiano.start.x - 16, y: altopiano.start.y + 6 }, ms: 1100 }, { look: 'atzara', at: { x: 144, y: 0 } },
+];
+
+const HIGH_CLEAR: Scene = [
+  { fade: 'nero', ms: 350 },
+  { enter: 'atzara', at: { x: 134, y: 92 }, look: { x: 184, y: 86 } }, { enter: 'bastianu', at: { x: 110, y: 100 }, look: { x: 184, y: 86 } }, { enter: 'larentu', at: { x: 184, y: 86 }, look: { x: 134, y: 92 } },
+  shot(150, 78, 19, 220, 0.32, 0), { music: 'janas' }, { fade: 'scena', ms: 500 }, { wait: 500 },
+  { say: 'larentu', text: 'Murru! Si chiama Murru! Il mio cane si chiama Murru!' },
+  { say: 'bastianu', text: 'Le è tornata la memoria!' },
+  { say: 'larentu', text: 'E ricordo anche un\'altra cosa. Mia nonna lasciava sempre un pezzo di pane davanti a quei buchi. Diceva: "È per le piccole".' },
+  { say: 'atzara', text: 'Le piccole sono le Janas. Sua nonna le conosceva!' }, { wait: 500 },
+  { say: 'larentu', text: 'E io ci ho messo le pecore per trent\'anni. Che vergogna! Se le trovate, chiedete scusa da parte mia.' },
+  { look: 'atzara', at: { x: 144, y: 0 } }, { look: 'bastianu', at: { x: 144, y: 0 } }, { look: 'larentu', at: { x: 144, y: 0 } }, shot(146, 14, 32, 290, 0.2, 2400), { wait: 900 },
+  { say: 'larentu', text: 'Passate in mezzo alle due pietre più alte. La parete è subito dopo.' },
+];
+
+const NECRO_ARRIVE: Scene = [
+  { fade: 'nero', ms: 0 }, { prop: 'luci', on: false }, { foes: false }, { music: null },
+  { enter: 'atzara', at: { x: 144, y: 192 } }, { enter: 'bastianu', at: { x: 122, y: 198 } },
+  shot(144, -60, 70, 420, 0.08, 0), { fade: 'scena', ms: 1600 }, { music: 'janas' }, shot(144, 20, 42, 340, 0.18, 6500), { wait: 2400 },
+  { narr: 'Al tramonto arrivarono davanti a una parete di roccia rossa. C\'erano decine di porte piccolissime, tutte buie.' },
+  { walk: 'atzara', to: { x: 146, y: 126 }, ms: 1900, along: true }, { walk: 'bastianu', to: { x: 120, y: 132 }, ms: 2000 }, shot(136, 104, 20, 235, 0.3, 1600),
+  { say: 'atzara', text: 'Sono loro. Le porte della visione.' },
+  { say: 'bastianu', text: 'Sembra un paese intero, ma per persone alte come una bottiglia. Dove saranno andate tutte?' }, { wait: 500 },
+  { sound: 'song' }, { glow: { x: 146, y: 122 } }, { look: 'atzara', at: { x: 144, y: 0 } }, { look: 'bastianu', at: { x: 144, y: 0 } }, shot(144, 20, 32, 270, 0.2, 2400), { wait: 900 },
+  { say: 'voce', as: LITTLE, text: 'Atzara. Sei arrivata fin qui.' },
+  { say: 'atzara', text: 'Conosco questa voce! È quella che ho sentito al nuraghe, la prima notte!' },
+  { say: 'voce', as: LITTLE, text: 'Vieni a cercarmi nella casa più grande. Ma fai attenzione: l\'Ombra sta davanti alle porte e le tiene spente.' }, { glow: null },
+  { foes: true }, { sound: 'warn' }, { shake: 3 }, shot(142, 110, 22, 260, 0.3, 1400), { walk: 'atzara', to: necropoli.start, ms: 900, along: true }, { walk: 'bastianu', to: { x: necropoli.start.x - 16, y: necropoli.start.y + 6 }, ms: 900 }, { look: 'atzara', at: { x: 144, y: 0 } },
+];
+
+const NECRO_ECHO: Scene = [
+  { fade: 'nero', ms: 350 }, { foes: false },
+  { enter: 'atzara', at: { x: 94, y: 78 }, look: { x: 44, y: 40 } }, { enter: 'bastianu', at: { x: 118, y: 90 }, look: { x: 44, y: 40 } },
+  shot(66, 52, 20, 235, 0.28, 0), { music: null }, { fade: 'scena', ms: 500 },
+  { sound: 'song' }, { swarm: { x: 94, y: 76 }, to: necropoli.echo!, ms: 1500, gold: true }, { wait: 1200 },
+  { glow: { x: 44, y: 34 } }, { enter: 'madre', at: { x: 50, y: 40 }, look: { x: 24, y: 24 }, as: { ghost: true } }, { wait: 900 },
+  { narr: 'Eco del Passato. Atzara vide sua madre, giovanissima, uscire da una di quelle porte. Qualcuno le parlava da dentro.' },
+  { say: 'voce', as: LITTLE, text: 'Se vai via, non potrai più tornare. La porta non ti riconoscerà.' },
+  { say: 'madre', as: MOTHER, text: 'Lo so. Ma nel paese in fondo alla valle c\'è un ragazzo che lavora il legno. Canta tutto il giorno, e sbaglia sempre le parole.' },
+  { say: 'voce', as: LITTLE, text: 'Vuoi lasciare tutto per uno che non sa cantare?' },
+  { look: 'madre', at: { x: 120, y: 80 } }, { say: 'madre', as: MOTHER, text: 'Voglio vivere con lui. Sarà una vita sola, e corta. Ma sarà la mia.' }, { sound: 'heart' }, { wait: 800 },
+  { say: 'voce', as: LITTLE, text: 'Allora porta con te questo pendente. Se un giorno avrai una figlia, le mostrerà la strada per venire da me.' }, { sound: 'light' },
+  { swarm: { x: 50, y: 36 }, to: { x: 94, y: 76 }, ms: 1800, gold: true }, { leave: 'madre' }, { glow: null }, { wait: 1500 },
+  { say: 'bastianu', text: 'Il ragazzo che lavora il legno... È tuo padre!' },
+  { when: 'padre', then: [{ say: 'atzara', text: 'Sì. E canta ancora malissimo.' }], otherwise: [{ say: 'atzara', text: 'Sì, è lui. Non ricordavo più che cantasse.' }] },
+  { say: 'atzara', text: 'Ma perché mia madre viveva in una casa delle Janas?' },
+];
+
+const NECRO_CLEAR: Scene = [
+  { fade: 'nero', ms: 350 },
+  { enter: 'atzara', at: { x: 150, y: 78 }, look: { x: 144, y: 0 } }, { enter: 'bastianu', at: { x: 124, y: 86 }, look: { x: 144, y: 0 } },
+  shot(144, 20, 44, 330, 0.18, 0), { music: null }, { fade: 'scena', ms: 500 }, { wait: 700 },
+  { sound: 'song' }, { prop: 'luci', on: true }, { fx: 'luce', at: { x: 144, y: 16 } }, { shake: 1 }, { wait: 900 }, { music: 'janas' },
+  { narr: 'Le porte si accesero una dopo l\'altra, fino in cima alla parete.' },
+  shot(142, 56, 24, 245, 0.26, 2000),
+  { say: 'bastianu', text: 'È la cosa più bella che ho visto in vita mia. E io ho visto molti posti, soprattutto scappando.' },
+  { say: 'voce', as: LITTLE, text: 'Entrate, tutti e due. Il musicista deve solo abbassare la testa.' },
+  { say: 'bastianu', text: 'Perché dovrei abbassare la...' }, { sound: 'hit' }, { shake: 4 }, { wait: 500 },
+  { say: 'bastianu', text: 'Ahi! Ho capito perché.' },
+];
+
+const ROCK_ARRIVE: Scene = [
+  { fade: 'nero', ms: 0 }, { prop: 'cassa', on: false }, { prop: 'spenta', on: true }, { prop: 'canto', on: false }, { foes: false }, { music: null },
+  { enter: 'atzara', at: { x: 144, y: 192 } }, { enter: 'bastianu', at: { x: 122, y: 198 } },
+  shot(144, -20, 64, 320, 0.08, 0), { fade: 'scena', ms: 1500 }, { music: 'janas' }, shot(144, 30, 38, 330, 0.2, 6500), { wait: 2400 },
+  { narr: 'Dentro la roccia c\'era una sala grandissima, dipinta di rosso. Il soffitto era scolpito come il tetto di una casa.' },
+  { walk: 'atzara', to: { x: 146, y: 136 }, ms: 1700, along: true }, { walk: 'bastianu', to: { x: 120, y: 142 }, ms: 1800 }, shot(134, 110, 20, 240, 0.3, 1600),
+  { say: 'bastianu', text: 'Guarda il soffitto: sembra di legno, ma è tutto di pietra. Chissà quanto tempo ci hanno messo.' },
+  { look: 'atzara', at: { x: 144, y: 0 } }, { look: 'bastianu', at: { x: 144, y: 0 } }, shot(144, 14, 30, 260, 0.2, 2200), { wait: 700 },
+  { say: 'atzara', text: 'Anche quella porta in fondo è di pietra. È solo scolpita, dietro non c\'è niente.' },
+  { say: 'voce', as: LITTLE, text: 'Dietro c\'è una strada. Ma si apre solo a chi dona qualcosa di suo.' },
+  { say: 'atzara', text: 'Dove sei? Non riusciamo a vederti!' },
+  { say: 'voce', as: LITTLE, text: 'Mi hanno chiusa in una cassa. Prima mandate via le ombre, vi prego!' },
+  { foes: true }, { sound: 'warn' }, shot(140, 110, 22, 260, 0.3, 1400), { walk: 'atzara', to: ipogeo.start, ms: 800, along: true }, { walk: 'bastianu', to: { x: ipogeo.start.x - 16, y: ipogeo.start.y + 6 }, ms: 800 }, { look: 'atzara', at: { x: 144, y: 0 } },
+];
+
+const ROCK_RISE: Scene = [
+  { fade: 'nero', ms: 350 }, { foes: false }, { prop: 'cassa', on: true },
+  { enter: 'atzara', at: { x: 92, y: 104 }, look: { x: 150, y: 56 } }, { enter: 'bastianu', at: { x: 116, y: 96 }, look: { x: 150, y: 56 } },
+  shot(140, 66, 24, 245, 0.28, 0), { music: null }, { fade: 'scena', ms: 600 }, { wait: 700 },
+  { say: 'bastianu', text: 'Ecco la cassa! Apriamola!' }, { walk: 'bastianu', to: { x: 126, y: 74 }, ms: 900 }, { look: 'bastianu', at: { x: 150, y: 56 } }, { sound: 'swarm' }, { wait: 500 },
+  { when: 'fuoco', then: [{ say: 'atzara', text: 'Fermo! La nonna mi raccontava questa storia. Le Janas lasciano due casse uguali: in una c\'è un tesoro, nell\'altra c\'è Sa Musca Macedda.' }, { say: 'bastianu', text: 'E chi è Sa Musca Macedda?' }],
+    otherwise: [{ say: 'atzara', text: 'Fermo! Senti questo ronzio? C\'era una storia su una cassa che ronza, ma non me la ricordo più.' }, { say: 'bastianu', text: 'La conosco io! Dentro c\'è Sa Musca Macedda. Oh, no.' }] },
+  { say: 'voce', as: LITTLE, text: 'È una mosca enorme, che può distruggere un paese intero. Io sono nell\'altra cassa! State lontani da quella!' },
+  { sound: 'warn' }, { shake: 6 }, { wait: 400 }, { say: 'bastianu', text: 'Io però non l\'ho toccata. Si sta aprendo da sola!' },
+  { sound: 'crash' }, { shake: 9 }, { fx: 'break', at: { x: 150, y: 58 } }, { prop: 'cassa', on: false }, { enter: 'macedda', at: { x: 154, y: 60 }, look: { x: 118, y: 100 } }, { fx: 'ombra', at: { x: 150, y: 58 } }, { walk: 'bastianu', to: { x: 114, y: 98 }, ms: 450 }, { look: 'bastianu', at: { x: 150, y: 56 } }, shot(142, 68, 32, 290, 0.24, 900), { sound: 'bellow' }, { wait: 700 },
+  { title: 'Sa Musca Macedda', sub: 'La mosca che custodisce il tesoro' }, { music: 'gorru' },
+  { say: 'atzara', text: 'Se esce da qui, distruggerà il paese di Larentu. Dobbiamo fermarla adesso!' }, { sound: 'warn' }, { shake: 5 }, { wait: 400 },
+];
+
+const tellTruth: Scene = [
+  { say: 'atzara', text: 'Per fermare il Re dell\'Ombra, qualcuno deve diventare una Jana. Se lo faccio io, dimenticherò tutto. Mio padre, la nonna. Anche te.' }, { wait: 900 },
+  { say: 'bastianu', text: 'Allora ricorderò io per tutti e due.' },
+  { say: 'bastianu', text: 'Scriverò una canzone con la tua storia. Verrò a cantartela ogni anno, anche se non saprai più chi sono.' }, { sound: 'heart' }, { wait: 700 },
+  { say: 'atzara', text: 'È una promessa?' }, { say: 'bastianu', text: 'È una promessa.' },
+  { remember: 'promessa' }, { glow: { x: 112, y: 96 } }, { sound: 'light' }, { fx: 'boost', at: { x: 118, y: 96 } }, { wait: 1000 }, { glow: null },
+];
+const hideTruth: Scene = [
+  { say: 'atzara', text: 'Niente. Sono solo stanca.' },
+  { say: 'bastianu', text: 'Sei sicura? Quando dici una bugia guardi sempre per terra.' }, { wait: 500 },
+  { say: 'atzara', text: 'Sono sicura.' }, { sound: 'swarm' }, { fx: 'ombra', at: { x: 118, y: 96 } }, { wait: 700 },
+  { when: 'padre', then: [{ swarm: { x: 118, y: 94 }, to: { x: 144, y: 14 }, ms: 2000 }, { forget: 'padre' }, { wait: 1300 }, { say: 'atzara', text: 'Mio padre... Che profumo avevano le sue mani? Lo sapevo, un attimo fa.' }], otherwise: [{ wait: 600 }, { say: 'atzara', text: 'Ho sentito freddo. Qualcosa cercava il ricordo di mio padre, ma quello l\'ho già perso.' }] },
+  { say: 'lumina', text: 'È l\'Ombra! Ti ha sentita. Le cose che nascondiamo sono il suo cibo preferito.' }, { wait: 400 },
+];
+
+const ROCK_RISE2: Scene = [
+  { fade: 'nero', ms: 350 }, { foes: false }, { prop: 'cassa', on: false },
+  { enter: 'atzara', at: { x: 118, y: 96 }, look: { x: 168, y: 78 } }, { enter: 'bastianu', at: { x: 94, y: 106 }, look: { x: 168, y: 78 } },
+  shot(142, 74, 22, 235, 0.28, 0), { music: null }, { fade: 'scena', ms: 500 }, { wait: 500 },
+  { sound: 'light' }, { swarm: { x: 144, y: 20 }, to: { x: 168, y: 78 }, ms: 1500, gold: true }, { wait: 1300 }, { glow: { x: 168, y: 76 } }, { enter: 'lumina', at: { x: 168, y: 78 }, look: { x: 118, y: 96 } }, { sound: 'song' }, { wait: 900 },
+  { title: 'Lùmina', sub: 'L\'ultima Jana del santuario' }, { music: 'janas' }, { glow: null },
+  { say: 'lumina', text: 'Grazie! In quella cassa si stava malissimo. Finalmente ti vedo, Atzara.' },
+  { say: 'bastianu', text: 'È davvero una Jana. Mi arriva appena alla cintura!' },
+  { say: 'atzara', text: 'Sei tu che mi hai parlato al nuraghe. Come fai a sapere il mio nome?' },
+  { say: 'lumina', text: 'Ho riconosciuto il pendente. L\'ho fatto io, per tua madre.' }, { sound: 'heart' }, { wait: 700 },
+  { look: 'lumina', at: { x: 94, y: 106 } }, { say: 'lumina', text: 'Bastianu, devo dire una cosa ad Atzara. È giusto che la senta prima lei.' },
+  { say: 'bastianu', text: 'Va bene. Aspetto vicino all\'ingresso. E non tocco nessuna cassa.' }, { walk: 'bastianu', to: { x: 60, y: 176 }, ms: 1700 }, { leave: 'bastianu' },
+  { look: 'lumina', at: { x: 118, y: 96 } }, shot(144, 82, 17, 200, 0.28, 2200), { wait: 700 },
+  { say: 'lumina', text: 'Atzara, tua madre non era una donna come le altre. Era una Jana, come me.' }, { sound: 'heart' }, { wait: 1200 },
+  { say: 'atzara', text: 'Non è possibile. Era alta, cucinava, si ammalava. Era una persona normale!' },
+  { say: 'lumina', text: 'Lo era diventata. Le Janas non muoiono mai. Lei ha rinunciato a vivere per sempre, per stare con tuo padre e poi con te.' }, { wait: 600 },
+  { say: 'atzara', text: '"Cercami dove comincia la vita." Voleva dire qui. La sua vita è cominciata qui.' },
+  { say: 'lumina', text: 'Sì. Tu sei figlia di due mondi, e per questo senti i Canti. Però sei umana. Per diventare una Jana dovresti rinunciare alla tua vita di adesso.' },
+  { say: 'atzara', text: 'E perché dovrei diventarlo?' },
+  { say: 'lumina', text: 'Perché il Re dell\'Ombra non si batte con la forza. Lui mangia quello che le persone dimenticano: le storie, i nomi, chi hanno amato. Più il mondo dimentica, più lui cresce.' },
+  { say: 'lumina', text: 'Per fermarlo serve una nuova custode del Filo della Vita. Le sette stelle del pendente sono i sette Canti. Tua madre sapeva che un giorno qualcuno avrebbe dovuto scegliere.' }, { wait: 500 },
+  { say: 'atzara', text: 'Che cosa succede a chi diventa custode?' },
+  { say: 'lumina', text: 'Dimentica la sua vita umana. Non subito, un po\' alla volta. Prima i nomi, poi le voci, poi i volti.' }, { music: null }, { sound: 'heart' }, { wait: 1200 },
+  { when: 'padre', then: [{ say: 'atzara', text: 'Anche il volto di mio padre?' }], otherwise: [{ say: 'atzara', text: 'Di mio padre ho già perso un ricordo. Dimenticherò anche il suo volto?' }] },
+  { say: 'lumina', text: 'Sì. Anche il suo.' }, { wait: 1200 },
+  { say: 'lumina', text: 'Non devi rispondere oggi. C\'è ancora un santuario, sulla montagna più alta. Fino a quel momento puoi tornare indietro, e nessuno ti dirà niente.' },
+  { enter: 'bastianu', at: { x: 60, y: 176 } }, { walk: 'bastianu', to: { x: 96, y: 104 }, ms: 1700 }, { look: 'bastianu', at: { x: 118, y: 96 } }, { look: 'atzara', at: { x: 96, y: 104 } }, shot(128, 88, 18, 210, 0.3, 1500),
+  { say: 'bastianu', text: 'Avete finito? Atzara, sei bianca come il latte. Che cosa ti ha detto?' }, { wait: 400 },
+  { choose: 'Atzara dice la verità a Bastianu?', options: [
+    { label: 'Sì, gli racconta tutto', note: 'Bastianu soffrirà, ma Atzara non dovrà portare questo peso da sola.', then: tellTruth },
+    { label: 'No, gli nasconde tutto', note: 'Bastianu resterà tranquillo, ma l\'Ombra può approfittarne e rubare un ricordo del padre.', then: hideTruth },
+  ] },
+  { sound: 'crash' }, { shake: 7 }, { look: 'atzara', at: { x: 144, y: 10 } }, { look: 'bastianu', at: { x: 144, y: 10 } }, { look: 'lumina', at: { x: 144, y: 10 } }, shot(144, 34, 40, 310, 0.18, 1700), { wait: 1000 },
+  { say: 'lumina', text: 'La porta scolpita! Qualcuno la sta attraversando dall\'altra parte!' },
+  { sound: 'bellow' }, { swarm: { x: 144, y: 6 }, to: { x: 144, y: 46 }, ms: 1300 }, { wait: 1000 }, { fx: 'ombra', at: { x: 144, y: 48 } }, { enter: 'numene', at: { x: 144, y: 46 }, look: { x: 136, y: 98 } }, { wait: 1200 },
+  { title: 'Sa Chena Nùmene', sub: 'Quella senza nome' }, { music: 'gorru' },
+  { say: 'numene', text: 'Come mi chiamavo? Qualcuno di voi ricorda come mi chiamavo?' }, { wait: 500 },
+  { say: 'atzara', text: 'Non ha più la faccia. Chi è?' },
+  { say: 'lumina', text: 'È fatta di tutte le persone che il mondo ha dimenticato. L\'Ombra le ha messe insieme, e adesso loro non sanno più chi sono.' },
+  { say: 'numene', text: 'Allora datemi i vostri nomi. Datemi tutto quello che ricordate!' }, { sound: 'warn' }, { shake: 5 },
+  shot(138, 70, 29, 265, 0.24, 1500), { say: 'lumina', text: 'Atzara, il sesto Canto! Si risveglia solo se doni qualcosa di tuo!' },
+  { say: 'atzara', text: 'Allora dono un po\' della mia vita. Per loro, che non hanno più nessuno.' },
+  { prop: 'spenta', on: false }, { prop: 'canto', on: true }, { sound: 'song' }, { glow: { x: 118, y: 92 } }, { swarm: { x: 82, y: 16 }, to: { x: 118, y: 92 }, ms: 2400, gold: true }, { fx: 'luce', at: { x: 118, y: 96 } }, { wait: 1800 },
+  { learn: 'sacrificio' }, { title: 'Il Canto del Sacrificio', sub: 'Nuova abilità · Dono di Vita' },
+  { say: 'lumina', text: 'La tua luce romperà gli scudi, ma ogni volta perderai un po\' di vita. E attenta: lei può farti dimenticare le tue abilità.' }, { glow: null }, { leave: 'lumina' }, { sound: 'warn' }, { shake: 6 }, { wait: 400 },
+];
+
+const ROCK_CLEAR: Scene = [
+  { fade: 'nero', ms: 350 }, { foes: false }, { prop: 'cassa', on: false },
+  { enter: 'numene', at: { x: 160, y: 58 }, look: { x: 124, y: 88 } }, { enter: 'atzara', at: { x: 122, y: 90 }, look: { x: 160, y: 58 } }, { enter: 'bastianu', at: { x: 94, y: 104 }, look: { x: 160, y: 58 } }, { enter: 'lumina', at: { x: 196, y: 84 }, look: { x: 160, y: 58 } },
+  shot(142, 62, 32, 285, 0.24, 0), { music: null }, { fade: 'scena', ms: 600 }, { wait: 900 },
+  { say: 'numene', text: 'Sono stanca. E non so ancora come mi chiamo.' },
+  { walk: 'atzara', to: { x: 134, y: 76 }, ms: 1200 }, { look: 'atzara', at: { x: 160, y: 58 } },
+  { say: 'atzara', text: 'Il tuo vero nome non lo so, e mi dispiace. Ma posso dartene uno nuovo.' }, { wait: 500 },
+  { say: 'atzara', text: 'Ti chiamerò Ammentu. Nella nostra lingua vuol dire ricordo.' }, { sound: 'heart' }, { wait: 1100 }, { music: 'casa' },
+  { say: 'numene', as: 'Ammentu', text: 'Ammentu. È un bel nome. Adesso qualcuno mi ricorda.' },
+  { sound: 'light' }, { glow: { x: 160, y: 54 } }, { fx: 'luce', at: { x: 160, y: 58 } }, { swarm: { x: 160, y: 52 }, to: { x: 144, y: -60 }, ms: 2800, gold: true }, { wait: 500 }, { leave: 'numene' }, { wait: 1900 }, { glow: null },
+  { narr: 'Il velo grigio si sciolse in centinaia di piccole luci. Ognuna, volando via, disse piano il proprio nome.' },
+  shot(154, 78, 19, 220, 0.3, 1900), { look: 'atzara', at: { x: 196, y: 84 } }, { look: 'bastianu', at: { x: 196, y: 84 } }, { look: 'lumina', at: { x: 134, y: 76 } },
+  { say: 'lumina', text: 'In tanti secoli, noi Janas abbiamo solo cercato di chiudere fuori l\'Ombra. Nessuna di noi le ha mai chiesto come si chiamava.' },
+  { say: 'atzara', text: 'Vieni con noi, Lùmina. Non devi più restare qui da sola.' },
+  { say: 'lumina', text: 'Se vado via io, le porte si spengono. Ma ci rivedremo ancora una volta, te lo prometto.' }, { wait: 500 },
+  { look: 'atzara', at: { x: 144, y: 0 } }, { look: 'bastianu', at: { x: 144, y: 0 } }, { look: 'lumina', at: { x: 144, y: 0 } }, shot(144, 26, 30, 265, 0.22, 1900), { wait: 500 },
+  { say: 'bastianu', text: 'Quindi usciamo da lì? Ma quella porta è di pietra piena!' },
+  { say: 'lumina', text: 'Atzara, toccala e dona un po\' della tua luce. Adesso la porta ti riconosce. Sei di famiglia.' },
+];
+
+const HIGH_END: Scene = [
+  { fade: 'nero', ms: 500 }, { set: 'altopiano', mood: 'notte' }, { foes: false }, { prop: 'luna', on: true },
+  { enter: 'atzara', at: { x: 122, y: 98 }, look: { x: 152, y: 100 } }, { enter: 'bastianu', at: { x: 98, y: 108 }, look: { x: 152, y: 100 } }, { enter: 'larentu', at: { x: 186, y: 96 }, look: { x: 122, y: 98 } }, { glow: { x: 154, y: 104 }, fire: true },
+  shot(120, -60, 76, 430, 0.08, 0), shot(144, 78, 22, 260, 0.28, 6200), { music: 'casa' }, { fade: 'scena', ms: 1300 }, { wait: 3300 },
+  { narr: 'La porta li riportò sull\'altopiano. Era notte, e Larentu aveva acceso un fuoco.' },
+  { say: 'larentu', text: 'Eccovi! Allora, le avete trovate, le Janas?' },
+  { say: 'atzara', text: 'Ne abbiamo trovata una. Dice che le pecore possono restare, quando piove.' },
+  { say: 'larentu', text: 'Domani le porto il pane, come faceva mia nonna. E stasera racconto tutto ai miei nipoti, prima di dimenticarlo un\'altra volta.' },
+  { say: 'atzara', text: 'Lo racconti spesso, per favore. È più importante di quanto crede.' }, { wait: 600 },
+  shot(114, 88, 17, 195, 0.32, 1900), { look: 'atzara', at: { x: 98, y: 108 } }, { look: 'bastianu', at: { x: 122, y: 98 } },
+  { when: 'promessa', then: [{ say: 'bastianu', text: 'Ho già l\'inizio della canzone. Parla di una pastora che non credeva alle leggende.' }, { say: 'atzara', text: 'E come finisce?' }, { say: 'bastianu', text: 'Non lo so ancora. Per questo vengo con te fino in cima.' }],
+    otherwise: [{ say: 'bastianu', text: 'Atzara, nella roccia le voci rimbombano. Ho sentito quello che ti ha detto Lùmina.' }, { say: 'atzara', text: 'Dovevo dirtelo io. Avevo paura che mi chiedessi di non farlo.' }, { say: 'bastianu', text: 'Decidi tu. Ma se un giorno dimenticherai tutto, ti racconterò io chi eri.' }] },
+  { wait: 500 }, { music: null }, { mood: 'rossa', ms: 2600 }, { sound: 'bellow' }, { shake: 3 }, { look: 'atzara', at: { x: 120, y: 0 } }, { look: 'bastianu', at: { x: 120, y: 0 } }, { look: 'larentu', at: { x: 120, y: 0 } }, shot(110, -50, 80, 400, 0.08, 3000), { wait: 2600 },
+  { say: 'bastianu', text: 'La luna! È diventata rossa di nuovo!' },
+  { say: 'atzara', text: 'Arcu de Luna è laggiù, dietro quei monti. Si dovrebbero vedere le luci delle case. Non ce n\'è nemmeno una.' }, { sound: 'heart' }, { wait: 900 },
+  { say: 'larentu', text: 'La montagna più alta è a due giorni da qui. I vecchi dicevano che lassù è nato il primo canto del mondo.' },
+  { say: 'atzara', text: 'Allora partiamo adesso.' },
+  { sound: 'win' }, { title: 'Fine del capitolo VI', sub: 'La strada continua verso la montagna del primo canto' },
+  { fade: 'nero', ms: 1200 }, { music: null }, { glow: null },
+];
+
 export const STORY: Record<Place['id'], Partial<Record<Moment, Scene>>> = {
   villaggio: { arrive: PROLOGUE, clear: VILLAGE_CLEAR },
   vigna: { arrive: VINE_ARRIVE, clear: VINE_CLEAR },
@@ -1158,4 +1377,7 @@ export const STORY: Record<Place['id'], Partial<Record<Moment, Scene>>> = {
   porto: { arrive: PORT_ARRIVE, clear: PORT_CLEAR },
   spiaggia: { arrive: SHORE_ARRIVE, echo: SHORE_ECHO, clear: SHORE_CLEAR },
   grotta: { arrive: LOOM_ARRIVE, rise: LOOM_RISE, rise2: LOOM_RISE2, clear: LOOM_CLEAR, end: PORT_END },
+  altopiano: { arrive: HIGH_ARRIVE, clear: HIGH_CLEAR },
+  necropoli: { arrive: NECRO_ARRIVE, echo: NECRO_ECHO, clear: NECRO_CLEAR },
+  ipogeo: { arrive: ROCK_ARRIVE, rise: ROCK_RISE, rise2: ROCK_RISE2, clear: ROCK_CLEAR, end: HIGH_END },
 };

@@ -51,6 +51,13 @@ export class Hero implements HeroData {
       for (const id of ['corniola', 'lutto', 'bronzo'] as const) h.wear(id);
       h.remember('madre'); h.learn('compassione');
     }
+    if (chapter > 5) {
+      h.level = 36;
+      Object.assign(h.gifts, { vita: 12, filo: 11, forza: 12 }); Object.assign(h.bag, { pane: 13, mirto: 11 });
+      h.take({ items: [], gear: ['lucia', 'bisso', 'arpione'] });
+      for (const id of ['lucia', 'bisso', 'arpione'] as const) h.wear(id);
+      h.remember('amico'); h.learn('liberta');
+    }
     return h;
   }
 

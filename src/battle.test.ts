@@ -205,3 +205,40 @@ describe('Filo del Destino', () => {
     expect(start('ombra').b.knows('destino')).toBe(false);
   });
 });
+
+describe('Dono di Vita e oblio', () => {
+  const fight = (foes: FoeKind[], random = () => 0.5, songs: ('sacrificio' | 'liberta')[] = ['sacrificio']) => { const b = new Battle(foes, { hp: 400, thread: 90, stats: { ...new Hero().stats, hp: 400, thread: 90 }, bag: { pane: 0, mirto: 0 }, songs }, random, new Map(), undefined, 1); b.begin(); return b; };
+
+  it('costa un quarto della vita piena e toglie uno scudo anche a chi non teme la luce', () => {
+    const b = fight(['cavuru', 'idolo']), { hp } = b, events = b.act('dono', 0, 0);
+    expect(find(events, 'offer')).toEqual([{ type: 'offer', amount: 100, hp: hp - 100 }]);
+    expect(b.foes.map((f) => f.maxShield - f.shield)).toEqual([1, 2]); // l'idolo è debole alla luce: ne perde un altro
+    expect(b.foes.every((f) => f.hp < f.maxHp)).toBe(true);
+  });
+  it('non si può usare se costerebbe tutta la vita', () => {
+    const b = fight(['idolo']);
+    b.hp = 100;
+    expect(b.canUse('dono')).toBe(false);
+    b.hp = 101;
+    expect(b.canUse('dono')).toBe(true);
+  });
+  it('se lo scudo cade per il dono, la luce colpisce a scudo rotto', () => {
+    const b = fight(['cavuru']);
+    b.foes[0].shield = 1;
+    const kinds = b.act('dono', 0, 0).map((e) => e.type);
+    expect(kinds.indexOf('break')).toBeGreaterThan(-1);
+    expect(kinds.indexOf('break')).toBeLessThan(kinds.indexOf('hit'));
+  });
+  it('un\'abilità dimenticata torna dopo due turni di Atzara, e intanto le altre restano', () => {
+    const b = fight(['ammutadori'], () => 0.1), stolen = b.lost!.skill;
+    expect([b.canUse(stolen), b.canUse('zirogna')]).toEqual([false, true]);
+    b.act('difesa', 0, 0);
+    expect(b.canUse(stolen)).toBe(false);
+    const back = find(b.act('difesa', 0, 0), 'forget').filter((e) => e.who === -1);
+    expect(back).toEqual([{ type: 'forget', who: -1, skill: stolen, left: 0 }]);
+  });
+  it('il Filo del Destino prevede anche l\'oblio', () => {
+    const b = fight(['numene'], () => 0.1, ['liberta']), plans = find(b.act('destino', 0, 0), 'fate').map((e) => e.plans[0]);
+    expect(plans).toContain('oblio');
+  });
+});

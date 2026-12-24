@@ -10,7 +10,7 @@ import { BOOST, FOES, FRIENDS, HERO, ITEMS, SKILLS, type FriendId, type ItemId, 
 const IDS = Object.keys(SKILLS) as SkillId[];
 
 /** Come il Filo del Destino racconta la prossima mossa di un nemico. */
-const PLANS: Record<Plan, string> = { colpo: 'Colpirà', carica: 'Si prepara', forte: 'Colpo forte!', nodo: 'Ti annoderà' };
+const PLANS: Record<Plan, string> = { colpo: 'Colpirà', carica: 'Si prepara', forte: 'Colpo forte!', nodo: 'Ti annoderà', oblio: 'Farà dimenticare' };
 
 interface Tag { box: HTMLButtonElement; plan: HTMLElement; shield: HTMLElement; badge: HTMLElement; weak: HTMLElement; bar: HTMLElement; shieldNow: number; brokenNow: boolean }
 
@@ -48,14 +48,16 @@ export class BattleView {
   private haze = 0;
   private fate = 0;
   private level = 1;
+  /** L'abilità che Atzara non ricorda. */
+  private lost: SkillId | null = null;
 
   constructor(private readonly over: HTMLElement, private readonly deck: HTMLElement, private readonly stage: Stage, private readonly input: Input) {
     this.order.setAttribute('aria-label', 'Ordine dei turni');
     this.call.setAttribute('aria-live', 'polite');
     this.less.setAttribute('aria-label', 'Meno Boost'); this.more.setAttribute('aria-label', 'Più Boost');
     IDS.forEach((id, i) => {
-      const s = SKILLS[id], row = make('button', 'skill');
-      row.append(icon(id), make('span', 'name', s.name), make('span', 'cost', s.cost ? String(s.cost) : ''));
+      const s = SKILLS[id], row = make('button', id in ITEMS ? 'skill item' : 'skill');
+      row.append(icon(id), make('span', 'name', s.name), make('span', 'cost', s.life ? 'vita' : s.cost ? String(s.cost) : ''));
       row.addEventListener('click', () => { if (!this.choosing) return; if (this.skill === i && matchMedia('(hover: hover)').matches) this.confirm(); else { this.skill = i; this.refresh(); } });
       row.addEventListener('mousedown', (e) => e.preventDefault()); // il fuoco resta alla tastiera
       this.rows.push(row);
@@ -83,6 +85,7 @@ export class BattleView {
     this.target = 0;
     this.stone = false;
     this.haze = this.fate = 0;
+    this.lost = null;
     this.stage.enterFight(battle.foes);
     for (const t of this.tags) t.box.remove();
     this.tags = battle.foes.map((f, i) => {
@@ -165,7 +168,7 @@ export class BattleView {
   private confirm(): void {
     if (!this.choosing) return;
     const id = IDS[this.skill];
-    if (!this.battle.canUse(id)) { play('empty'); this.say(id in ITEMS ? 'La bisaccia ne è vuota' : 'Non c\'è abbastanza filo'); return; }
+    if (!this.battle.canUse(id)) { play('empty'); this.say(id in ITEMS ? 'La bisaccia ne è vuota' : this.battle.lost?.skill === id ? 'Atzara non se la ricorda più' : SKILLS[id].life ? 'Non le resta abbastanza vita' : 'Non c\'è abbastanza filo'); return; }
     this.choosing = false;
     const events = this.battle.act(id, this.boost, this.target);
     this.refresh();
@@ -174,10 +177,12 @@ export class BattleView {
 
   private refresh(): void {
     this.rows.forEach((r, i) => { r.hidden = !this.battle.knows(IDS[i]); });
-    this.menu.classList.toggle('few', this.rows.filter((r) => !r.hidden).length <= 6);
+    const shown = this.rows.filter((r) => !r.hidden).length;
+    this.menu.classList.toggle('few', shown <= 6);
+    this.menu.classList.toggle('many', shown > 12);
     const id = IDS[this.skill], s = SKILLS[id];
-    this.rows.forEach((r, i) => { r.classList.toggle('on', i === this.skill); r.classList.toggle('poor', !this.battle.canUse(IDS[i])); r.setAttribute('aria-pressed', String(i === this.skill)); if (IDS[i] in ITEMS) r.querySelector('.cost')!.textContent = `×${this.battle.bag[IDS[i] as ItemId]}`; });
-    this.text.replaceChildren(make('b', '', s.name), s.text);
+    this.rows.forEach((r, i) => { r.classList.toggle('on', i === this.skill); r.classList.toggle('poor', !this.battle.canUse(IDS[i])); r.classList.toggle('lost', IDS[i] === this.lost); r.querySelector('.name')!.textContent = IDS[i] === this.lost ? '? ? ?' : SKILLS[IDS[i]].name; r.setAttribute('aria-pressed', String(i === this.skill)); if (IDS[i] in ITEMS) r.querySelector('.cost')!.textContent = `×${this.battle.bag[IDS[i] as ItemId]}`; });
+    this.text.replaceChildren(make('b', '', id === this.lost ? '? ? ?' : s.name), id === this.lost ? 'Atzara non ricorda questa abilità. Le tornerà in mente tra poco.' : s.text);
     this.pips.replaceChildren(...Array.from({ length: BOOST.max }, (_, i) => make('i', i < this.bp ? (i >= this.bp - this.boost ? 'spent' : 'full') : '')));
     this.pips.setAttribute('aria-label', `${this.bp} punti Boost, ${this.boost} da spendere`);
     this.deck.classList.toggle('waiting', !this.choosing);
@@ -324,6 +329,37 @@ export class BattleView {
         this.float('hero', e.amount ? `-${e.amount} Boost` : 'Nessun effetto', e.amount ? 'pain' : 'plain');
         this.refresh();
         await this.wait(520);
+      } else if (e.type === 'offer') {
+        await this.wait(stage.heroPlay('cast'));
+        stage.burst('hero', 'blood', 26); stage.burst('hero', 'gold', 26);
+        play('heart');
+        this.float('hero', `-${e.amount} vita`, 'pain');
+        this.shownHp = e.hp;
+        this.setStatus(e.hp, this.shownThread);
+        await this.wait(520);
+      } else if (e.type === 'crack') {
+        this.tags[e.who].shieldNow = e.shield;
+        this.refreshTag(e.who);
+        stage.burst(e.who, 'bone', 12);
+        play('parry');
+        await this.wait(160);
+      } else if (e.type === 'forget') {
+        if (e.who < 0) {
+          if (e.left) continue;
+          this.lost = null;
+          this.float('hero', 'Ricorda!', 'cure');
+          this.refresh();
+          await this.wait(300);
+          continue;
+        }
+        stage.foeLunge(e.who);
+        play('swarm');
+        await this.wait(300);
+        stage.burst('hero', 'shade', 40);
+        this.lost = e.skill;
+        this.say(`Atzara dimentica: ${SKILLS[e.skill].name}`);
+        this.refresh();
+        await this.wait(1100);
       } else if (e.type === 'gift') {
         this.bp = e.bp;
         stage.friendPlay('hero');
@@ -353,7 +389,7 @@ export class BattleView {
         t.shieldNow = e.shield;
         t.bar.style.width = `${e.hp / battle.foes[i].maxHp * 100}%`;
         this.refreshTag(i);
-        await this.wait(e === events.at(-1) ? 300 : skill === 'vento' ? 60 : 230);
+        await this.wait(e === events.at(-1) ? 300 : SKILLS[skill].all ? 60 : 230);
       } else if (e.type === 'break') {
         this.tags[e.who].brokenNow = true;
         this.refreshTag(e.who);
@@ -432,6 +468,6 @@ export class BattleView {
     if (skill === 'zirogna') { const t = stage.heroPlay('slash', i); await this.wait(t * 0.6); play('whip'); await this.wait(t * 0.4); stage.burst(i, 'bone', 8); }
     else if (skill === 'nota') { stage.friendPlay(i); play('nota'); await this.wait(600); }
     else if (skill === 'filo') { const t = stage.heroPlay('thread'); await this.wait(t * 0.85); play('throw'); stage.heroThread(i); await this.wait(t * 0.15); }
-    else if (skill === 'luce' || skill === 'vento') { await this.wait(stage.heroPlay('cast')); play(skill === 'luce' ? 'light' : 'wind'); stage.effect(skill, i, boost); if (SKILLS[skill].all) for (const o of this.battle.foes.keys()) if (o !== i && !this.tags[o].box.classList.contains('gone')) stage.effect(skill, o, boost); await this.wait(280); }
+    else if (skill === 'luce' || skill === 'vento' || skill === 'dono') { await this.wait(stage.heroPlay('cast')); const shown = skill === 'vento' ? 'vento' : 'luce'; play(skill === 'vento' ? 'wind' : 'light'); stage.effect(shown, i, boost); if (SKILLS[skill].all) for (const o of this.battle.foes.keys()) if (o !== i && !this.tags[o].box.classList.contains('gone')) stage.effect(shown, o, boost); await this.wait(280); }
   }
 }

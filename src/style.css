@@ -155,10 +155,17 @@ dd { margin: 0; }
 #deck .skill { position: relative; display: flex; align-items: center; gap: calc(.6 * var(--u)); min-height: calc(3 * var(--u)); padding: calc(.1 * var(--u)) calc(.5 * var(--u)); border-radius: calc(.3 * var(--u)); background: #ffffff0a; line-height: 1; text-align: left; }
 .skill .icon { flex: none; width: calc(2.5 * var(--u)); height: calc(2.5 * var(--u)); }
 .skill .cost { margin-left: auto; color: #ffd86a; }
+@media (min-width: 761px) and (min-height: 501px) { /* con tante abilità le provviste stanno in una colonna stretta, solo icone */
+  #deck .menu.many { grid-auto-columns: auto; grid-template-columns: repeat(3, calc(12.3 * var(--u))) calc(5.2 * var(--u)); }
+  #deck .many .skill { gap: calc(.4 * var(--u)); padding-inline: calc(.3 * var(--u)); }
+  .many .item { grid-column: 4; }
+  .many .item .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 #deck .skill:hover:enabled { background: #ffffff1c; }
 #deck .skill.on { background: linear-gradient(#b8322a, #741a20); box-shadow: inset 0 0 0 max(1px, calc(.14 * var(--u))) var(--gilt); }
 #deck .skill.poor { color: #a3968a; }
 .skill.poor .icon { filter: grayscale(.9) brightness(.7); }
+#deck .skill.lost { color: #c8a4ff; }
 .waiting .menu, .waiting .action, .waiting .about { opacity: .45; }
 .action { grid-area: action; display: grid; gap: calc(.8 * var(--u)); }
 .boost { display: flex; align-items: center; justify-content: space-between; gap: calc(.5 * var(--u)); }
