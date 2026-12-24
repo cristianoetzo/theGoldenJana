@@ -4,9 +4,11 @@ export interface Point { x: number; y: number }
 /** Ogni luogo è un piano delle stesse misure: x va verso destra, y verso chi guarda. */
 export const ROOM = { width: 288, depth: 176 };
 
-export const WALK = { speed: 74, touch: 13, exit: 18, chest: 18 };
+export const WALK = { speed: 74, touch: 13, exit: 18, chest: 18, find: 17, stone: 15, rise: 34 };
 /** I nemici girano attorno a casa e inseguono chi si avvicina. */
 export const ROAM = { speed: 20, chase: 44, sight: 52, leash: 74 };
+/** Nei luoghi liberi i nemici fanno la ronda: vedono solo davanti a sé, si accorgono di Atzara e poi corrono. */
+export const WATCH = { speed: 24, chase: 62, sight: 78, near: 20, cone: 1.05, notice: 0.45, leash: 104, rest: 1.4, tired: 3.2, behind: 1.75, calm: 4 };
 
 // ---- combattimento a turni ----
 
@@ -155,6 +157,10 @@ export const LOST_TURNS = 2;
 export type FoeKind = 'ombra' | 'sirbone' | 'mangiadora' | 'erchitu' | 'pipistrello' | 'argia' | 'mere' | 'suta' | 'mamuthone' | 'issohadore' | 'guvernadore' | 'caratza' | 'riflesso' | 'pana' | 'annegau' | 'maimone' | 'abba' | 'pupia' | 'cavuru' | 'filonzana' | 'telargiu' | 'ammutadori' | 'idolo' | 'macedda' | 'numene' | 'reula' | 'stria' | 're' | 'ismentigadu';
 export interface FoeStats { name: string; hp: number; shield: number; weak: Element[]; attack: number; speed: number; /** Il colpo caricato: danno, avviso, nome e filo che porta via. */ heavy?: { power: number; warn: string; name: string; steals?: number; /** Vita che riprende colpendo. */ drains?: number }; /** Con quale probabilità, invece di colpire, annoda Atzara e le toglie punti Boost. */ tangles?: number; /** Con quale probabilità, invece di colpire, le fa dimenticare un'abilità. */ forgets?: number; xp: number; /** Probabilità di lasciare ogni cosa. */ drops: Record<ItemId | 'gear', number>; /** Un'illusione di questo nemico: gli somiglia in tutto, ma i colpi la attraversano. */ fakes?: FoeKind }
 /** Ogni livello oltre il primo rende i nemici più duri. */
+/** Chi coglie i nemici alle spalle comincia per primo, con un punto Boost in più e i loro scudi più bassi. */
+export const EDGE = { bp: 1, shield: 1 };
+/** Difficoltà "Storia". */
+export const GENTLE = { hp: 0.7, attack: 0.6 };
 export const FOE_GROWTH = { hp: 0.12, attack: 0.09 };
 export const FOES: Record<FoeKind, FoeStats> = {
   ombra: { name: 'Ombra', hp: 24, shield: 2, weak: ['vento', 'zirogna'], attack: 4, speed: 13, xp: 10, drops: { pane: 0.3, mirto: 0.2, gear: 0.05 } },
@@ -192,7 +198,13 @@ export const FOES: Record<FoeKind, FoeStats> = {
 
 export type Mood = 'vetta' | 'cristalli' | 'cuore' | 'altopiano' | 'sera' | 'roccia' | 'calma' | 'vele' | 'telaio' | 'filari' | 'laghetto' | 'pozzo' | 'festa' | 'vicoli' | 'santuario' | 'tramonto' | 'notte' | 'alba' | 'rossa' | 'bosco' | 'cava' | 'galleria' | 'abisso';
 /** last: compare solo quando gli altri gruppi del luogo sono battuti; se sono più d'uno, uno alla volta. */
-export interface Encounter extends Point { foes: FoeKind[]; last?: boolean }
+export interface Encounter extends Point { foes: FoeKind[]; last?: boolean;
+  /** Nei luoghi liberi: gli altri punti della ronda. */
+  route?: Point[];
+  /** Nei luoghi liberi: sta davanti al varco e non si può evitare. */
+  guard?: boolean }
+/** Un segreto: una pietra incisa o una persona, con una storia da raccogliere. */
+export interface Find extends Point { tale: TaleId; items: ItemId[]; who?: 'bisente' | 'filumena' }
 export interface Place {
   id: 'villaggio' | 'vigna' | 'nuraghe' | 'bosco' | 'campo' | 'galleria' | 'sala' | 'piazza' | 'vicoli' | 'santuario' | 'filari' | 'laghetto' | 'pozzo' | 'porto' | 'spiaggia' | 'grotta' | 'altopiano' | 'necropoli' | 'ipogeo' | 'sentiero' | 'caverne' | 'cuore';
   name: string;
@@ -205,6 +217,11 @@ export interface Place {
   field: Point;
   /** Livello dei nemici che ci vivono. */
   level: number;
+  /** Luogo libero: gli scontri si possono evitare, valgono più esperienza e cedono quando cade chi chiude la strada. */
+  free?: { goal: string; xp: number; tip?: string };
+  finds?: Find[];
+  /** Pietre che suonano: ripetere le note nell'ordine giusto chiama chi si nasconde. */
+  puzzle?: { stones: Point[]; order: number[] };
   chest: Point & { gear: GearId; items: ItemId[] };
   /** Il varco che si apre quando il luogo è libero. */
   exit: Point & { hint: string };
@@ -288,11 +305,28 @@ export const GEODES = [[72, 50], [216, 50], [30, 136], [258, 136]].map(([x, y]) 
 /** Nel cuore della montagna: le stele dei canti ai lati della sala. */
 export const STELAE = [[46, 40], [242, 40], [24, 84], [264, 84], [34, 136], [254, 136]].map(([x, y]) => ({ x, y, half: 8 }));
 
+/** Le storie vere della tradizione sarda che Atzara raccoglie nel quaderno, ognuna con la sua fonte. */
+export type TaleId = 'coccu' | 'pane' | 'vino' | 'masedu' | 'janas' | 'erchitu' | 'carru' | 'ortobene';
+/** Quanta esperienza vale una storia trovata. */
+export const TALE_XP = 15;
+export const TALES: Record<TaleId, { name: string; text: string; source: string }> = {
+  coccu: { name: 'Su coccu', text: 'È una pietra nera chiusa nell\'argento, e protegge dal malocchio. Si regala ai neonati, legata con un nastro verde. Se un giorno si spezza, vuol dire che ha preso il colpo al posto di chi la portava.', source: 'L\'Unione Sarda, 16 giugno 2025' },
+  pane: { name: 'Su pani pintau', text: 'A Meana Sardo il pane degli sposi si decora con le forbici, un coltellino e l\'unghia: cuori, foglie, uva e spighe. Si chiama pintau, dipinto, perché sembra un quadro. Agli invitati si regalava al posto della bomboniera.', source: 'L\'Unione Sarda, 2 settembre 2024' },
+  vino: { name: 'Il vino dei nuraghi', text: 'Nel pozzo nuragico di Sa Osa, vicino a Cabras, sono stati trovati semi d\'uva di più di tremila anni fa. Chi costruiva i nuraghi coltivava già la vite e faceva il vino.', source: 'SardegnaTurismo, La terra del vino da oltre tre millenni' },
+  masedu: { name: 'Tziu Masedu', text: 'È un vecchietto che si arrabbia se qualcuno lo sveglia di notte, e punisce i bambini rumorosi. Per stare tranquilli bastava lasciare vicino al letto un vestito portato durante il giorno.', source: 'L\'Unione Sarda, 8 aprile 2024' },
+  janas: { name: 'Le Janas', text: 'Vestono di rosso e tessono fili d\'oro e d\'argento. Escono solo di notte, perché la loro pelle è così sottile che il sole le ucciderebbe. Chiamano per tre volte chi hanno scelto: premiano gli onesti e puniscono gli avidi.', source: 'L\'Unione Sarda, 13 luglio 2025' },
+  erchitu: { name: 'I tre muggiti', text: 'Chi ha commesso una colpa molto grave, di notte diventa un bue bianco: su Erchitu. Se muggisce tre volte davanti a una casa, entro un anno la morte busserà a quella porta.', source: 'L\'Unione Sarda, 26 marzo 2025' },
+  carru: { name: 'Su carru gocciu', text: 'Nelle notti più buie passa un carro invisibile: si sentono solo le ruote che cigolano. Il nome vuol dire carro che gocciola, perché lascia gocce sulla strada fino alla casa di chi sta per morire. Meglio non cercare di vederlo.', source: 'L\'Unione Sarda, 17 marzo 2025' },
+  ortobene: { name: 'Il tesoro dell\'Ortobene', text: 'Un contadino cercava il suo carro rubato sul monte Ortobene. Trovò una gallina con i pulcini d\'oro e un mare di monete. Ne riempì la bisaccia, ma due cani gliela strapparono. Il tesoro era maledetto, e forse è ancora lassù.', source: 'L\'Unione Sarda, 11 novembre 2024' },
+};
+
 export const PLACES: Place[] = [
   {
     id: 'villaggio', name: 'Arcu de Luna', mood: 'alba', start: { x: 144, y: 152 }, field: { x: 144, y: 146 },
     solids: [FOUNTAIN, WELL, CART, ...TABLES],
-    encounters: [{ x: 60, y: 62, foes: ['ombra', 'ombra'] }, { x: 222, y: 58, foes: ['sirbone', 'ombra'] }],
+    encounters: [{ x: 60, y: 62, foes: ['ombra', 'ombra'], route: [{ x: 60, y: 128 }, { x: 104, y: 128 }] }, { x: 178, y: 30, foes: ['sirbone', 'ombra'], route: [{ x: 204, y: 44 }], guard: true }],
+    free: { goal: 'raggiungi il cancello', xp: 1.35, tip: 'I nemici vedono solo davanti a sé. Puoi girare al largo, oppure prenderli alle spalle e cominciare in vantaggio.' },
+    finds: [{ x: 250, y: 138, tale: 'coccu', items: ['mirto'] }, { x: 126, y: 34, tale: 'pane', items: ['pane', 'pane'] }],
     level: 1,
     chest: { x: 50, y: 14, gear: 'filigrana', items: ['pane'] },
     exit: { x: 178, y: 6, hint: 'Il cancello è aperto: passa dall\'arco' },
@@ -300,7 +334,9 @@ export const PLACES: Place[] = [
   {
     id: 'vigna', name: 'Le vigne', mood: 'tramonto', start: { x: 144, y: 156 }, field: { x: 144, y: 90 },
     solids: [...VINES, VINE_CART],
-    encounters: [{ x: 56, y: 88, foes: ['sirbone', 'ombra', 'ombra'] }, { x: 228, y: 120, foes: ['sirbone', 'sirbone'] }, { x: 144, y: 24, foes: ['sirbone', 'ombra', 'ombra'] }],
+    encounters: [{ x: 56, y: 88, foes: ['sirbone', 'ombra', 'ombra'], route: [{ x: 144, y: 88 }, { x: 144, y: 120 }, { x: 144, y: 88 }] }, { x: 228, y: 104, foes: ['sirbone', 'sirbone'], route: [{ x: 160, y: 88 }, { x: 144, y: 40 }, { x: 160, y: 88 }] }],
+    free: { goal: 'sali per il sentiero in fondo', xp: 1.35, tip: 'Persone e pietre incise conoscono vecchie storie. Avvicinati per ascoltarle.' },
+    finds: [{ x: 236, y: 50, tale: 'vino', items: ['mirto'], who: 'bisente' }, { x: 40, y: 150, tale: 'masedu', items: ['pane'] }],
     level: 3,
     chest: { x: 262, y: 26, gear: 'mastruca', items: ['pane', 'mirto'] },
     exit: { x: 144, y: 8, hint: 'La via è libera: sali per il sentiero' },
@@ -308,7 +344,9 @@ export const PLACES: Place[] = [
   {
     id: 'nuraghe', name: 'Il nuraghe', mood: 'rossa', start: { x: 144, y: 160 }, field: { x: 144, y: 92 },
     solids: [...STONES, ...FIRES],
-    encounters: [{ x: 60, y: 70, foes: ['ombra', 'ombra', 'ombra'] }, { x: 226, y: 116, foes: ['sirbone', 'ombra', 'sirbone'] }, { x: 60, y: 126, foes: ['sirbone', 'sirbone'] }, { x: 144, y: 62, foes: ['erchitu'], last: true }],
+    encounters: [{ x: 60, y: 70, foes: ['pipistrello', 'ombra', 'pipistrello'], route: [{ x: 60, y: 120 }, { x: 112, y: 112 }] }, { x: 226, y: 116, foes: ['sirbone', 'ombra', 'sirbone'], route: [{ x: 226, y: 84 }, { x: 176, y: 104 }] }, { x: 144, y: 62, foes: ['erchitu'], last: true }],
+    free: { goal: 'avvicinati alla torre', xp: 1.35 },
+    finds: [{ x: 48, y: 146, tale: 'janas', items: ['pane', 'mirto'], who: 'filumena' }, { x: 264, y: 30, tale: 'erchitu', items: ['mirto'] }],
     level: 4,
     chest: { x: 204, y: 10, gear: 'votiva', items: ['pane', 'pane', 'mirto'] },
     exit: { x: DOMUS.x, y: DOMUS.y + 12, hint: 'Una luce chiama dalla porta nella roccia' },
@@ -316,7 +354,10 @@ export const PLACES: Place[] = [
   {
     id: 'bosco', name: 'Il bosco che dimentica', mood: 'bosco', start: { x: 144, y: 160 }, field: { x: 144, y: 96 },
     solids: [...BOULDERS, STELE],
-    encounters: [{ x: 58, y: 72, foes: ['ombra', 'sirbone', 'ombra'] }, { x: 232, y: 96, foes: ['ombra', 'ombra', 'ombra'] }, { x: 80, y: 128, foes: ['sirbone', 'sirbone'] }, { x: 144, y: 58, foes: ['mangiadora'], last: true }],
+    encounters: [{ x: 58, y: 84, foes: ['ombra', 'sirbone', 'ombra'], route: [{ x: 58, y: 124 }, { x: 128, y: 112 }] }, { x: 232, y: 92, foes: ['pipistrello', 'sirbone', 'pipistrello'], route: [{ x: 160, y: 104 }, { x: 226, y: 128 }] }, { x: 144, y: 58, foes: ['mangiadora'], last: true }],
+    free: { goal: 'ascolta le tre pietre e ripeti la ninna nanna', xp: 1.35 },
+    finds: [{ x: 266, y: 72, tale: 'carru', items: ['pane'] }, { x: 24, y: 140, tale: 'ortobene', items: ['mirto', 'mirto'] }],
+    puzzle: { stones: [{ x: 80, y: 74 }, { x: 112, y: 30 }, { x: 204, y: 74 }], order: [1, 0, 2] },
     level: 5,
     chest: { x: 246, y: 22, gear: 'corallo', items: ['pane', 'pane', 'mirto'] },
     exit: { x: 52, y: 34, hint: 'Eco del Passato: segui la luce tra gli alberi' },

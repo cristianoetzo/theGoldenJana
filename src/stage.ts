@@ -11,7 +11,7 @@ import { buildBosco } from './bosco';
 import { buildCorte } from './corte';
 import { buildPiazza, buildSantuario, buildVicoli } from './maschere';
 import { buildCampo, buildGalleria, buildSala } from './miniera';
-import { argia, bard, bat, bells, boar, boy, bronze, CANDLES, crab, deep, eater, elder, fisher, fly, freed, giant, girl, governor, herder, idol, jana, king, loom, luminous, masked, master, miner, mother, nameless, nightmare, owl, ox, penitent, piper, pupia, reeds, roper, rosa, shade, shepherd, sister, sorrow, sorter, spinner, veiled, visage, wanderer, washer, water } from './figures';
+import { argia, bard, bat, bells, boar, boy, bronze, CANDLES, crab, deep, eater, elder, fisher, fly, freed, giant, girl, governor, herder, idol, jana, king, loom, luminous, masked, master, miner, mother, nameless, nightmare, owl, ox, penitent, piper, pupia, reeds, roper, rosa, vintner, herbalist, shade, shepherd, sister, sorrow, sorter, spinner, veiled, visage, wanderer, washer, water } from './figures';
 import { buildCaverne, buildCuore, buildSentiero } from './montagna';
 import { billboard, pixelTexture, worldX, worldZ, type Scenery } from './kit';
 import { buildAltopiano, buildIpogeo, buildNecropoli } from './domus';
@@ -38,8 +38,10 @@ const TINTS: Record<Tint, string> = { shade: '#7a55b8', crystal: '#8fe4ff', gold
 
 type Kind = FoeKind | Extra;
 /** Come si modella ogni figura; step è il passo della camminata o il battito d'ali. */
-const MODELS: Record<Kind, (step: number) => THREE.Group> = { reula: penitent, stria: owl, re: king, ismentigadu: sorrow, pizzinnu: boy, cantadore: bard, ammutadori: nightmare, idolo: idol, macedda: fly, numene: nameless, lumina: luminous, larentu: herder, pupia, cavuru: crab, filonzana: spinner, telargiu: loom, mariedda: girl, barore: fisher, pana: washer, annegau: reeds, maimone: bronze, abba: water, rosa, antoni: freed, ombra: shade, sirbone: boar, mangiadora: eater, erchitu: ox, elene: elder, padre: shepherd, gavinu: wanderer, jana, madre: mother, pipistrello: bat, argia, mere: master, suta: deep, gorru: giant, efis: miner, luxia: sorter, mamuthone: bells, issohadore: roper, guvernadore: governor, caratza: visage, riflesso: visage, bastianu: piper, mascherato: masked, mascherata: veiled, liberato: freed, grazia: sister };
+const MODELS: Record<Kind, (step: number) => THREE.Group> = { reula: penitent, stria: owl, re: king, ismentigadu: sorrow, pizzinnu: boy, cantadore: bard, ammutadori: nightmare, idolo: idol, macedda: fly, numene: nameless, lumina: luminous, larentu: herder, pupia, cavuru: crab, filonzana: spinner, telargiu: loom, mariedda: girl, barore: fisher, pana: washer, annegau: reeds, maimone: bronze, abba: water, rosa, bisente: vintner, filumena: herbalist, antoni: freed, ombra: shade, sirbone: boar, mangiadora: eater, erchitu: ox, elene: elder, padre: shepherd, gavinu: wanderer, jana, madre: mother, pipistrello: bat, argia, mere: master, suta: deep, gorru: giant, efis: miner, luxia: sorter, mamuthone: bells, issohadore: roper, guvernadore: governor, caratza: visage, riflesso: visage, bastianu: piper, mascherato: masked, mascherata: veiled, liberato: freed, grazia: sister };
 /** Formati delle figure: pixel per unità del modello e misura di un pixel nel mondo. */
+/** I colori delle pietre che suonano: rossa, azzurra, oro. */
+export const STONE_TONES = ['#ff5a3a', '#5ac8ff', '#ffc94a'];
 const CAST: Record<Kind, { size: { width: number; height: number }; foot: number; sink: number; detail: number; pixel: number; top: number }> = {
   reula: { size: { width: 136, height: 236 }, foot: 24, sink: 12, detail: 2.7, pixel: 0.235, top: 50 },
   stria: { size: { width: 290, height: 270 }, foot: 46, sink: 14, detail: 2.6, pixel: 0.2, top: 46 },
@@ -71,6 +73,8 @@ const CAST: Record<Kind, { size: { width: number; height: number }; foot: number
   erchitu: { size: { width: 250, height: 230 }, foot: 42, sink: 30, detail: 2.6, pixel: 0.25, top: 50 },
   elene: { size: { width: 116, height: 190 }, foot: 20, sink: 10, detail: 2.75, pixel: 0.25, top: 44 },
   padre: { size: { width: 112, height: 204 }, foot: 20, sink: 10, detail: 2.75, pixel: 0.25, top: 48 },
+  bisente: { size: { width: 132, height: 212 }, foot: 20, sink: 10, detail: 2.75, pixel: 0.25, top: 49 },
+  filumena: { size: { width: 116, height: 196 }, foot: 18, sink: 9, detail: 2.7, pixel: 0.25, top: 45 },
   gavinu: { size: { width: 116, height: 204 }, foot: 20, sink: 10, detail: 2.75, pixel: 0.25, top: 48 },
   jana: { size: { width: 96, height: 170 }, foot: 16, sink: 8, detail: 2.3, pixel: 0.13, top: 22 },
   madre: { size: { width: 112, height: 196 }, foot: 18, sink: 9, detail: 2.7, pixel: 0.25, top: 45 },
@@ -124,7 +128,7 @@ const mixAir = (a: Air, b: Air, k: number): Air => {
   return { sky: tint(a.sky, b.sky), fog: tint(a.fog, b.fog), near: n(a.near, b.near), up: tint(a.up, b.up), down: tint(a.down, b.down), soft: n(a.soft, b.soft), sun: tint(a.sun, b.sun), moon: tint(a.moon, b.moon), power: n(a.power, b.power), from: a.from.map((v, i) => n(v, b.from[i])) as Air['from'] };
 };
 /** Ritaglio del volto: larghezza e inizio dall'alto in parti dell'immagine, direzione e spostamento dal centro. */
-const FACES: Record<Kind, [wide: number, from: number, turn: number, aside?: number]> = { reula: [0.52, 0.06, 0], stria: [0.28, 0.24, 0], re: [0.34, 0.04, 0], ismentigadu: [0.3, 0.05, 0], pizzinnu: [0.56, 0.08, 0], cantadore: [0.56, 0.03, 0], ammutadori: [0.56, 0.3, 0], idolo: [0.4, 0.08, 0], macedda: [0.36, 0.16, 0], numene: [0.32, 0.04, 0], lumina: [0.54, 0.09, 0], larentu: [0.56, 0.08, 0], pupia: [0.5, 0.26, 0], cavuru: [0.8, -0.1, 1], filonzana: [0.34, 0.2, 0], telargiu: [0.44, 0.3, 0], mariedda: [0.52, 0.05, 0], barore: [0.6, 0, 0], pana: [0.52, 0.05, 0], annegau: [0.44, 0.21, 0], maimone: [0.32, 0.31, 0], abba: [0.36, 0.13, 0], rosa: [0.52, 0.05, 0], antoni: [0.56, 0.03, 0], ombra: [0.7, 0.12, 0], sirbone: [0.56, 0.22, 0, -0.12], mangiadora: [0.4, 0.13, 0], erchitu: [0.42, 0.2, 0, -0.11], elene: [0.56, 0.06, 0], padre: [0.56, 0.03, 0], gavinu: [0.56, 0.03, 0], jana: [0.56, 0.05, 0], madre: [0.52, 0.05, 0], pipistrello: [0.42, 0.16, 0], argia: [0.52, 0.3, 0], mere: [0.44, 0.03, 0], suta: [0.42, 0.24, 0], gorru: [0.3, 0.04, 0], efis: [0.56, 0.05, 0], luxia: [0.56, 0.05, 0], mamuthone: [0.5, 0.07, 0], issohadore: [0.5, 0.05, 0], guvernadore: [0.5, 0.1, 0], caratza: [0.62, 0.2, 0], riflesso: [0.62, 0.2, 0], bastianu: [0.56, 0.03, 0], mascherato: [0.56, 0.03, 0], mascherata: [0.52, 0.05, 0], liberato: [0.56, 0.03, 0], grazia: [0.52, 0.05, 0] };
+const FACES: Record<Kind, [wide: number, from: number, turn: number, aside?: number]> = { reula: [0.52, 0.06, 0], stria: [0.28, 0.24, 0], re: [0.34, 0.04, 0], ismentigadu: [0.3, 0.05, 0], pizzinnu: [0.56, 0.08, 0], cantadore: [0.56, 0.03, 0], ammutadori: [0.56, 0.3, 0], idolo: [0.4, 0.08, 0], macedda: [0.36, 0.16, 0], numene: [0.32, 0.04, 0], lumina: [0.54, 0.09, 0], larentu: [0.56, 0.08, 0], pupia: [0.5, 0.26, 0], cavuru: [0.8, -0.1, 1], filonzana: [0.34, 0.2, 0], telargiu: [0.44, 0.3, 0], mariedda: [0.52, 0.05, 0], barore: [0.6, 0, 0], pana: [0.52, 0.05, 0], annegau: [0.44, 0.21, 0], maimone: [0.32, 0.31, 0], abba: [0.36, 0.13, 0], rosa: [0.52, 0.05, 0], bisente: [0.56, 0.03, 0], filumena: [0.52, 0.05, 0], antoni: [0.56, 0.03, 0], ombra: [0.7, 0.12, 0], sirbone: [0.56, 0.22, 0, -0.12], mangiadora: [0.4, 0.13, 0], erchitu: [0.42, 0.2, 0, -0.11], elene: [0.56, 0.06, 0], padre: [0.56, 0.03, 0], gavinu: [0.56, 0.03, 0], jana: [0.56, 0.05, 0], madre: [0.52, 0.05, 0], pipistrello: [0.42, 0.16, 0], argia: [0.52, 0.3, 0], mere: [0.44, 0.03, 0], suta: [0.42, 0.24, 0], gorru: [0.3, 0.04, 0], efis: [0.56, 0.05, 0], luxia: [0.56, 0.05, 0], mamuthone: [0.5, 0.07, 0], issohadore: [0.5, 0.05, 0], guvernadore: [0.5, 0.1, 0], caratza: [0.62, 0.2, 0], riflesso: [0.62, 0.2, 0], bastianu: [0.56, 0.03, 0], mascherato: [0.56, 0.03, 0], mascherata: [0.52, 0.05, 0], liberato: [0.56, 0.03, 0], grazia: [0.52, 0.05, 0] };
 const DIRECTIONS = 8, FLIGHT = 9;
 const HERO_PIXEL = 0.236;
 /** Quanto resta di Atzara quando rinasce Jana. */
@@ -359,7 +363,9 @@ export class Stage {
     this.cut(place.start);
   }
   /** Gorru non lascia mai la sua sala. */
-  private settle(): void { if (this.place.giant) this.enter('gorru', this.place.giant); else this.leave('gorru'); }
+  private settle(): void { if (this.place.giant) this.enter('gorru', this.place.giant); else this.leave('gorru'); this.folk(); }
+  /** La gente del posto, che resta lì anche fuori dalle scene. */
+  private folk(): void { for (const { finds = [] } of PLACES) for (const f of finds) if (f.who) { if (!this.place.finds?.includes(f)) this.leave(f.who); else if (!this.actors.has(f.who)) this.enter(f.who, f); } }
 
   // ---- scene ----
 
@@ -439,7 +445,7 @@ export class Stage {
     this.heroShown = this.crowd = true;
     this.reel = this.flight = null;
     this.shine(null);
-    if (this.place !== world.place) { this.arrive(world.place); this.cut(world.player); }
+    if (this.place !== world.place) { this.arrive(world.place); this.cut(world.player); } else this.folk();
   }
   private drawActors(dt: number): void {
     for (const [who, a] of this.actors) {
@@ -847,7 +853,7 @@ export class Stage {
       board.position.set(worldX(b.x), FLIES.has(kind) ? FLIGHT + Math.sin(b.phase * 5) * 1.6 : 0, worldZ(b.y));
       if (kind === 'erchitu') this.candles(board, 1);
       if (kind === 'mangiadora' || kind === 'caratza') this.stolen(board.position);
-      if (b.chasing) for (const y of [0, 2.4, 3.4, 4.4]) this.cube(board.position.x, board.position.y + CAST[kind].top + 3 + y, board.position.z, 1.2, '#ff3a26', 2.2);
+      if (b.chasing || b.aware > 0) for (const y of [0, 2.4, 3.4, 4.4]) this.cube(board.position.x, board.position.y + CAST[kind].top + 3 + y, board.position.z, 1.2, b.chasing ? '#ff3a26' : '#ffc94a', 2.2);
     }
     this.drawFriend(world, dt);
     this.drawActors(dt);
@@ -868,6 +874,7 @@ export class Stage {
       const awake = world.hero.songs.includes(world.place.rubble!.needs), { canto, spenta } = this.scenery.props;
       if (!this.reel) { canto.visible = awake; spenta.visible = !awake; }
     }
+    if (here && !this.reel) this.drawSecrets(world);
     const { frana, catena, rotta } = this.scenery.props, { echo, rubble } = this.place;
     if (frana && this.place === world.place) frana.visible = !world.broken;
     const gorru = this.actors.get('gorru');
@@ -908,6 +915,20 @@ export class Stage {
     this.scenery.animate(this.time, this.open);
     this.moveCamera(world.player, dt);
     this.draw();
+  }
+
+  /** Le storie ancora da trovare e le pietre che suonano. */
+  private drawSecrets(world: World): void {
+    (this.place.finds ?? []).forEach((f, n) => {
+      if (world.found.includes(n)) return;
+      const high = f.who ? 56 : 16;
+      for (let i = 0; i < 7; i++) { const k = (i / 7 + this.time * 0.3) % 1, a = i * 2.4 + this.time; this.cube(worldX(f.x) + Math.cos(a) * 6, high + k * 10, worldZ(f.y) + Math.sin(a) * 3, 1.3 * Math.sin(k * Math.PI), i % 2 ? '#8fd8ff' : '#ffffff', 2.2); }
+    });
+    this.place.puzzle?.stones.forEach((s, i) => {
+      const lit = !world.open && !world.risen && world.tune.lit === i, tone = STONE_TONES[i];
+      this.prop(`nota${i}`, lit);
+      if (lit) for (let n = 0; n < 26; n++) { const k = (n / 26 + this.time * 0.8) % 1, a = n * 2.4 + this.time * 2; this.cube(worldX(s.x) + Math.cos(a) * (9 + k * 4), k * 46, worldZ(s.y) + Math.sin(a) * 5, 2 * (1 - k), tone, 2.6); }
+    });
   }
 
   private moveCamera(player: Point, dt: number): void {

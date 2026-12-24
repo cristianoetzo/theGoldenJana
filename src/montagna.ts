@@ -155,11 +155,13 @@ export function buildCuore(): Scenery {
   skyMoon(k, 0, 118, edge - 210, 92); starry(k, edge - 216);
 
   // ---- le stele: sei canti accesi, il settimo aspetta ----
+  const lit: { m: THREE.MeshBasicMaterial; tone: THREE.Color }[] = []; // pulsano insieme, come un cuore
   STELAE.forEach((s, i) => {
     const x = worldX(s.x), z = worldZ(s.y), h = i > 3 ? 15 : 40;
     k.block(x, 2, z, 21, 4, 14, 0, 0, '#8a7690');
     k.block(x, 4 + h / 2, z, 16, h, 8, 0, 0, '#9c88a2'); k.block(x, 5 + h, z, 12, 5, 7, 0, 0, '#ac98b0');
     const mark = k.add(carving(['#ffd070', '#ff9a5a', '#8fe4ff', '#8af0c0', '#d8b0ff', '#ffb0b0'][i], i > 3 ? 0.7 : 1.05), x, i > 3 ? 12 : 26, z + 4.8); mark.castShadow = false;
+    const m = mark.material as THREE.MeshBasicMaterial; lit.push({ m, tone: m.color.clone() });
   });
   const mark = (lit: boolean) => { const g = k.add(new THREE.Group(), 0, 0, 0), m = carving(lit ? '#ffe08a' : null, 2.2); m.position.set(ex, 74, edge - 5); m.castShadow = false; g.add(m); return g; };
   k.block(ex, 74, edge - 12, 38, 46, 12, 0, 0, '#a08ca6'); // la stele del settimo canto, sopra la porta
@@ -197,5 +199,5 @@ export function buildCuore(): Scenery {
   k.haze('beam', [[-46, 90, -50, 40, 240], [54, 96, -44, 36, 240]], 0.1, '#ffb0a0');
   k.lamp(ex, 30, edge + 26, '#ffcf8a'); k.lamp(-96, 26, -10, '#d89aff'); k.lamp(96, 26, -6, '#ffb070');
   k.chest(worldX(chest.x), worldZ(chest.y));
-  return k.finish({ pitch: 0.38, aim: 34 });
+  return k.finish({ pitch: 0.38, aim: 34 }, (time) => { const beat = 0.85 + Math.sin(time * 2.2) ** 4 * 0.55; for (const { m, tone } of lit) m.color.copy(tone).multiplyScalar(beat); });
 }

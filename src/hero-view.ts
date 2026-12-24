@@ -3,7 +3,7 @@ import type { Hero, Loot } from './hero';
 import { icon } from './icons';
 import type { Input } from './input';
 import { play } from './sfx';
-import { GEAR, GIFTS, ITEMS, MEMORIES, SKILLS, SLOTS, SONGS, type GearId, type GiftId, type ItemId, type Slot } from './tuning';
+import { GEAR, GIFTS, ITEMS, MEMORIES, SKILLS, SLOTS, SONGS, TALES, type Find, type GearId, type GiftId, type ItemId, type Slot } from './tuning';
 import type { World } from './world';
 
 const SLOT_NAMES: Record<Slot, string> = { lama: 'Zirogna', gioiello: 'Gioiello', veste: 'Veste' };
@@ -59,6 +59,16 @@ export class HeroView {
     const opened = this.open(head, ...(before ? [this.growth(hero, before)] : []), ...(list.childElementCount ? [list] : []), foot);
     this.finish(foot, hero);
     if (loot.gear.length) play('win');
+    return opened;
+  }
+
+  /** Una storia trovata: si legge, e resta nel quaderno. */
+  tale(hero: Hero, { tale, items }: Find, before: { level: number; xp: number; goal: number; gained: number }): Promise<void> {
+    const page = make('blockquote', 'page'), list = make('ul', 'loot'), foot = make('div', 'foot');
+    page.append(make('p', '', TALES[tale].text), make('small', '', `Tradizione sarda. Fonte: ${TALES[tale].source}`));
+    for (const id of new Set(items)) { const li = make('li'), words = make('span'), n = items.filter((i) => i === id).length; words.append(make('b', '', `${SKILLS[id].name}${n > 1 ? ` ×${n}` : ''}`), make('small', '', 'Nella bisaccia')); li.append(icon(id), words); list.append(li); }
+    const opened = this.open(make('h2', '', TALES[tale].name), page, this.growth(hero, before), list, foot);
+    this.finish(foot, hero);
     return opened;
   }
 
@@ -118,6 +128,20 @@ export class HeroView {
     return part;
   }
 
+  /** Il quaderno delle storie: ogni voce si apre con un clic. */
+  private notebook(hero: Hero): HTMLElement {
+    const part = make('section', 'notes'), all = Object.keys(TALES).length;
+    part.append(make('h3', '', `Quaderno delle storie, ${hero.tales.length} di ${all}`));
+    if (!hero.tales.length) part.append(make('p', 'none', 'Cerca le pietre incise e parla con chi incontri'));
+    for (const id of hero.tales) {
+      const text = make('p', '', TALES[id].text), name = this.button('tile', [make('b', '', TALES[id].name)], () => { text.hidden = !text.hidden; name.setAttribute('aria-expanded', String(!text.hidden)); play('pick'); });
+      text.append(make('small', '', `Fonte: ${TALES[id].source}`)); text.hidden = true;
+      name.setAttribute('aria-expanded', 'false');
+      part.append(name, text);
+    }
+    return part;
+  }
+
   private fill(world: World, focus?: string): void {
     const { hero } = world, s = hero.stats, facts = make('dl', 'facts');
     const fact = (name: string, value: string) => { const d = make('div'); d.append(make('dt', '', name), make('dd', '', value)); facts.append(d); };
@@ -154,7 +178,7 @@ export class HeroView {
       return part;
     });
     const shelves = make('div', 'shelves');
-    shelves.append(food, ...gear, this.mind(hero));
+    shelves.append(food, ...gear, this.mind(hero), this.notebook(hero));
     const back = this.button('main', ['Chiudi'], () => this.close());
     this.box.replaceChildren(make('h2', '', 'Bisaccia'), facts, shelves, back);
     const again = this.box.querySelector<HTMLButtonElement>(`[data-id="${focus}"]:not(:disabled)`);

@@ -4,19 +4,24 @@ import { BattleView } from './battle-view';
 import { HeroView } from './hero-view';
 import { Input } from './input';
 import { load, store, type Save } from './save';
-import { play, toggleMute, unlockAudio } from './sfx';
+import { PLACE_TUNES, type Tune } from './score';
+import { hushMusic, music, musicOn, play, toggleMusic, toggleMute, unlockAudio } from './sfx';
 import { Director } from './scene';
 import { Stage } from './stage';
-import { BEHIND, STORY, type Moment } from './story';
-import { FOES, PLACES, type Element, type FoeKind } from './tuning';
+import { BEHIND, STORY, TALKS, type Moment } from './story';
+import { FOES, PLACES, TALE_XP, type Element, type Find, type FoeKind } from './tuning';
 import { World, type Band } from './world';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const panel = $('panel'), title = $('panel-title'), text = $('panel-text'), hint = $('panel-hint');
-const button = $<HTMLButtonElement>('panel-button'), fresh = $<HTMLButtonElement>('panel-fresh'), chapters = [$<HTMLButtonElement>('panel-chapter'), $<HTMLButtonElement>('panel-chapter-3'), $<HTMLButtonElement>('panel-chapter-4'), $<HTMLButtonElement>('panel-chapter-5'), $<HTMLButtonElement>('panel-chapter-6'), $<HTMLButtonElement>('panel-chapter-7')], goal = $('goal'), life = $('life'), field = $('field');
+const button = $<HTMLButtonElement>('panel-button'), fresh = $<HTMLButtonElement>('panel-fresh'), chapters = [$<HTMLButtonElement>('panel-chapter'), $<HTMLButtonElement>('panel-chapter-3'), $<HTMLButtonElement>('panel-chapter-4'), $<HTMLButtonElement>('panel-chapter-5'), $<HTMLButtonElement>('panel-chapter-6'), $<HTMLButtonElement>('panel-chapter-7')], opinion = $<HTMLButtonElement>('panel-opinion'), sounds = $<HTMLButtonElement>('panel-music'), goal = $('goal'), life = $('life'), field = $('field');
 
 const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
-let mode: 'start' | 'explore' | 'battle' | 'pause' | 'sheet' | 'scene' | 'chapter' = 'start';
+/** Il questionario di chi prova il gioco: finché è vuoto il pulsante "Dimmi che ne pensi" non compare. */
+const OPINION = '';
+/** Le note che Atzara deve ripetere, dette a parole dopo due errori. */
+const STONES = ['rossa', 'azzurra', 'oro'];
+let mode: 'level' | 'start' | 'explore' | 'battle' | 'pause' | 'sheet' | 'scene' | 'chapter' = 'start';
 const input = new Input($('game'));
 const stage = openStage();
 /** I punti deboli scoperti restano noti per tutta la partita. */
@@ -39,7 +44,9 @@ const world = new World({
   crack: () => { const { rubble } = world.place, soft = rubble!.needs !== 'coraggio'; play(soft ? 'song' : 'crash'); stage?.crumble(rubble!, soft); save(); },
   // si salva a scena finita: chi chiude a metà ritrova la scelta
   open: () => { play('win'); queueMicrotask(async () => { await scene('clear'); heart(); save(); }); },
-  meet: (band) => { void encounter(band); },
+  meet: (band, behind) => { void encounter(band, behind); },
+  find: (find) => { void discover(find); },
+  note: (stone, how) => { play((['pietra0', 'pietra1', 'pietra2'] as const)[stone]); if (how === 'wrong') play('empty'); },
   chest: (loot) => { void sheet(() => sheets.spoils('Nel forziere', world.hero, loot)); },
   finish: () => {
     queueMicrotask(async () => {
@@ -50,9 +57,10 @@ const world = new World({
       save();
       heart();
       const time = `${clock(playing)} di gioco, livello ${hero.level}.`;
-      if (!more) { show('pause', 'Fine', `Grazie per aver giocato ad Atzara: Il Canto delle Janas. ${time}`, 'Resta nella montagna', 'Una storia di Cristiano. La partita è salvata: dalla porta d\'oro puoi rivedere il finale.'); return; }
+      if (!more) { show('pause', 'Fine', `Grazie per aver giocato ad Atzara: Il Canto delle Janas. ${time}`, 'Resta nella montagna', 'Una storia di Cristiano. La partita è salvata: dalla porta d\'oro puoi rivedere il finale.'); opinion.hidden = !OPINION; return; }
       const songs = ['Un canto risvegliato', 'Due canti risvegliati', 'Tre canti risvegliati', 'Quattro canti risvegliati', 'Cinque canti risvegliati', 'Sei canti risvegliati'][closes! - 1];
       show('chapter', `Fine del capitolo ${NUMERALS[closes! - 1]}`, `${songs} su sette. ${time} Atzara conserva ${hero.memories.length === 1 ? 'un ricordo' : `${hero.memories.length} ricordi`}.`, 'Continua', ['', 'Capitolo II: Le miniere dei giganti', 'Capitolo III: La città delle maschere', 'Capitolo IV: Il laghetto tra le vigne', 'Capitolo V: L\'isola senza vento', 'Capitolo VI: Il santuario dimenticato', 'Capitolo VII: La montagna del primo canto'][closes!]);
+      opinion.hidden = !OPINION;
     });
   },
 });
@@ -108,9 +116,11 @@ function welcome(s: Save): void {
 let from = 0;
 
 function refreshField(): void {
-  const left = world.seen.length;
-  goal.textContent = world.open ? world.place.exit.hint : world.seen[0]?.last ? `${world.place.name} · affronta ${FOES[world.seen[0].foes[0]].name}` : `${world.place.name} · ${left === 1 ? 'resta 1 gruppo' : `restano ${left} gruppi`} di nemici`;
+  const left = world.seen.length, { free, finds = [], puzzle } = world.place, tip = $('tip');
+  goal.textContent = world.open ? world.place.exit.hint : free && !world.risen ? `${world.place.name} · ${puzzle && world.tune.slips > 1 ? `la ninna nanna: ${puzzle.order.map((i) => STONES[i]).join(', ')}` : free.goal}` : world.seen[0]?.last ? `${world.place.name} · affronta ${FOES[world.seen[0].foes[0]].name}` : `${world.place.name} · ${left === 1 ? 'resta 1 gruppo' : `restano ${left} gruppi`} di nemici`;
   const { hero } = world, { hp, thread } = hero.stats;
+  if (finds.length) goal.textContent += ` · storie ${world.found.length} di ${finds.length}`;
+  tip.textContent = free?.tip && !world.open ? free.tip : '';
   life.textContent = `Liv. ${hero.level} · Vita ${world.hp}/${hp} · Filo ${world.thread}/${thread}`;
 }
 
@@ -139,32 +149,50 @@ async function scene(moment: Moment): Promise<void> {
 }
 const openBag = () => { if (mode === 'explore') { play('pick'); void sheet(() => sheets.bag(world)); } };
 
-async function encounter(band: Band): Promise<void> {
+/** Un segreto trovato: prima si ascolta chi lo racconta, poi la storia finisce nel quaderno. */
+async function discover(find: Find): Promise<void> {
+  const { hero } = world, before = { level: hero.level, xp: hero.xp, goal: hero.goal, gained: TALE_XP }, full = hero.stats;
+  if (find.who && director) {
+    mode = 'scene'; field.hidden = true;
+    await director.run([{ look: 'atzara', at: find }, ...TALKS[find.who]]);
+  }
+  play('song');
+  hero.gain(TALE_XP);
+  await sheet(() => sheets.tale(hero, find, before));
+  const now = hero.stats; // salire di livello porta anche la vita e il filo nuovi
+  world.hp += Math.max(0, now.hp - full.hp); world.thread += Math.max(0, now.thread - full.thread);
+  save();
+}
+
+async function encounter(band: Band, behind = false): Promise<void> {
   if (!stage || !view) return;
   mode = 'battle';
+  heard = band.foes.includes('re') || band.foes.includes('ismentigadu') ? 're' : band.last ? 'guardiano' : 'lotta';
   play('meet');
   field.hidden = true;
-  curtain('', 700);
-  const { hero } = world, foes = band.foes.includes('riflesso') ? [...band.foes].sort(() => Math.random() - 0.5) : band.foes, battle = new Battle(foes, { hp: world.hp, thread: world.thread, stats: hero.stats, bag: hero.bag, songs: hero.songs, friends: hero.friends, haze: world.sober() }, Math.random, known, undefined, world.place.level);
+  curtain(behind ? 'Presi alle spalle!' : '', behind ? 1200 : 700);
+  const { hero } = world, foes = band.foes.includes('riflesso') ? [...band.foes].sort(() => Math.random() - 0.5) : band.foes, battle = new Battle(foes, { hp: world.hp, thread: world.thread, stats: hero.stats, bag: hero.bag, songs: hero.songs, friends: hero.friends, haze: world.sober(), edge: behind, gentle: world.gentle }, Math.random, known, undefined, world.place.level);
   const won = await view.fight(battle, hero.level);
   view.close();
-  stage.leaveFight(won ? world.player : world.place.start);
+  if (!won) world.lost();
+  stage.leaveFight(world.player);
   field.hidden = false;
   curtain('', 700);
   input.clear();
   mode = 'explore';
   if (won) {
-    const loot = hero.spoils(band.foes), before = { level: hero.level, xp: hero.xp, goal: hero.goal, gained: loot.xp };
+    const loot = hero.spoils(band.foes);
+    loot.xp = Math.round(loot.xp * (world.place.free?.xp ?? 1));
+    const before = { level: hero.level, xp: hero.xp, goal: hero.goal, gained: loot.xp };
     hero.gain(loot.xp);
     hero.take(loot);
     await sheet(() => sheets.spoils('Vittoria', hero, loot, before));
     const now = hero.stats; // la vita guadagnata salendo di livello è già piena
     world.won(band, battle.hp + Math.max(0, now.hp - battle.stats.hp), battle.thread + Math.max(0, now.thread - battle.stats.thread));
-    if (mode === 'explore' && world.bands.length && !world.seen[0].last) save();
+    if (mode === 'explore' && world.bands.length && !world.seen[0]?.last) save();
   } else {
-    world.lost();
     save();
-    show('pause', 'Atzara è caduta', 'Si rialza all\'ingresso con le forze intere. Esperienza e bottino restano, i nemici battuti non tornano.', 'Riprova', 'Un nemico a scudo rotto perde il turno e subisce il doppio.');
+    show('pause', 'Atzara è caduta', world.gentle ? 'Si rialza poco lontano, con le forze intere. Non ha perso niente.' : 'Si rialza all\'ingresso con le forze intere. Esperienza e bottino restano, i nemici battuti non tornano.', 'Riprova', 'Un nemico a scudo rotto perde il turno e subisce il doppio.');
   }
 }
 
@@ -173,41 +201,71 @@ function go(): void {
   panel.hidden = true;
   button.blur();
   input.clear();
-  for (const b of [fresh, ...chapters]) b.hidden = true;
+  for (const b of [fresh, opinion, sounds, ...chapters]) b.hidden = true;
+  if (mode === 'start' && !saved) { askLevel(); return; }
   if (mode === 'chapter') { mode = 'explore'; field.hidden = false; world.next(); return; }
-  if (mode === 'start') {
+  if (mode === 'start' || mode === 'level') {
     mode = 'explore';
     known = new Map(saved?.known.map(([k, v]) => [k, new Set(v)]));
     playing = saved?.seconds ?? 0;
-    if (saved) world.resume(saved); else world.begin(from);
-    saved = null;
+    if (saved) world.resume(saved); else { world.gentle = gentle; world.begin(from); }
+    saved = null; from = 0;
     save();
   } else mode = 'explore';
   field.hidden = false;
 }
 
+/** La difficoltà si sceglie all'inizio e si cambia quando si vuole dalla pausa. */
+let gentle = false;
+function askLevel(): void {
+  show('level', 'Come vuoi giocare?', 'Avventura: gli scontri vanno ragionati, e chi cade riparte dall\'ingresso del luogo. Storia: nemici più deboli, e chi cade si rialza lì vicino.', 'Avventura', 'Puoi cambiare idea in ogni momento dalla pausa.');
+  fresh.textContent = 'Storia';
+  fresh.hidden = false;
+}
+const levelName = () => (world.gentle ? 'Difficoltà: Storia. Passa ad Avventura' : 'Difficoltà: Avventura. Passa a Storia');
+
+const musicName = () => (musicOn() ? 'Musica accesa. Spegnila' : 'Musica spenta. Accendila');
+
 function pause(): void {
   if (mode !== 'explore') return;
   show('pause', 'Pausa', save() ? 'Partita salvata: puoi chiudere e riprendere quando vuoi.' : 'Questo browser non permette di salvare: se chiudi, la partita si perde.', 'Riprendi', 'Oppure premi Esc.');
+  fresh.textContent = levelName();
+  sounds.textContent = musicName();
+  fresh.hidden = sounds.hidden = false;
+  opinion.hidden = !OPINION;
 }
 
-button.addEventListener('click', go);
+button.addEventListener('click', () => { gentle = false; go(); });
+sounds.addEventListener('click', () => { toggleMusic(); sounds.textContent = musicName(); });
+opinion.addEventListener('click', () => { open(OPINION, '_blank', 'noopener'); });
 for (const [i, b] of chapters.entries()) b.addEventListener('click', () => { // salta a un capitolo, con lo stesso avviso se c'è una partita
   if (saved && !b.dataset.sure) { b.dataset.sure = 'yes'; b.textContent = `Cancella la partita e vai al capitolo ${NUMERALS[i + 1]}`; return; }
   saved = null;
   from = PLACES.findIndex((p) => p.id === (['campo', 'piazza', 'filari', 'porto', 'altopiano', 'sentiero'] as const)[i]);
   go();
-  from = 0;
 });
-fresh.addEventListener('click', () => { // il secondo clic conferma: la partita salvata si perde
+fresh.addEventListener('click', () => {
+  if (mode === 'level') { gentle = true; go(); return; }
+  if (mode === 'pause') { world.gentle = !world.gentle; fresh.textContent = levelName(); save(); return; }
+  // il secondo clic conferma: la partita salvata si perde
   if (!fresh.dataset.sure) { fresh.dataset.sure = 'yes'; fresh.textContent = 'Cancella la partita e ricomincia'; return; }
   saved = null;
+  from = 0;
   go();
 });
 if (saved) welcome(saved);
 document.addEventListener('visibilitychange', () => { if (document.hidden && (mode === 'explore' || mode === 'pause')) save(); });
 $('bag-open').addEventListener('click', openBag);
+$('pause-open').addEventListener('click', pause);
 addEventListener('blur', pause);
+
+/** Fuori dalle scene la musica segue il gioco: lo scontro, oppure il luogo. */
+let heard: Tune | null = null;
+function score(): void {
+  hushMusic(mode === 'pause' || mode === 'chapter');
+  if (mode === 'explore' || mode === 'sheet') heard = world.place.id === 'cuore' && world.open ? 'rinascita' : PLACE_TUNES[world.place.id];
+  if (mode === 'explore' || mode === 'sheet' || mode === 'battle') music(heard);
+}
 
 let last = performance.now();
 function frame(now: number): void {
@@ -222,6 +280,7 @@ function frame(now: number): void {
   if (mode !== 'explore' && mode !== 'battle' && mode !== 'scene' && input.take('confirm') && document.activeElement instanceof HTMLButtonElement) document.activeElement.click();
   if (mode === 'explore') { world.update(dt, input.move(stage!.project('hero', 'foot'))); refreshField(); } else if (mode !== 'scene') world.moving = false;
   if (mode === 'explore' || mode === 'battle' || mode === 'scene') playing += Math.min(dt, 100) / 1000;
+  score();
   stage!.render(world, dt);
   if (mode === 'battle') view!.update();
   requestAnimationFrame(frame);

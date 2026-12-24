@@ -5,7 +5,7 @@ import { World, type Band } from './world';
 
 function setup() {
   const log: string[] = [], met: Band[] = [];
-  const world = new World({ arrive: (p) => log.push(p.id), rise: (n) => log.push(`capo${n}`), open: () => log.push('varco'), meet: (b) => met.push(b), finish: () => log.push('fine'), echo: () => log.push('eco'), crack: () => log.push('frana'), chest: () => log.push('forziere') });
+  const world = new World({ arrive: (p) => log.push(p.id), rise: (n) => log.push(`capo${n}`), open: () => log.push('varco'), meet: (b) => met.push(b), finish: () => log.push('fine'), echo: () => log.push('eco'), crack: () => log.push('frana'), chest: () => log.push('forziere'), find: (f) => log.push(f.tale), note: (n, how) => { if (how !== 'demo') log.push(`${how}${n}`); } });
   world.begin();
   return { world, log, met };
 }
@@ -51,24 +51,97 @@ describe('World', () => {
   it('i luoghi si aprono in ordine, i nemici più forti compaiono per ultimi e ciò che li chiude cede solo al suo canto', () => {
     const { world, log } = setup(), full = world.hero.stats.hp;
     world.won(world.bands[0], 10, 0);
+    const go = (p: { x: number; y: number }) => { Object.assign(world.player, { x: p.x, y: p.y }); world.update(16, { x: 0, y: 0 }); };
     expect(world.hp).toBe(Math.min(full, 10 + HERO.restHp));
     for (const place of PLACES) {
       expect(world.place).toBe(place);
+      if (place.free) { // si passa senza combattere, tranne chi chiude la strada
+        if (place.puzzle) for (const i of place.puzzle.order) { go(place.start); go(place.puzzle.stones[i]); } else if (place.encounters.some((e) => e.last)) go(place.encounters.find((e) => e.last)!);
+        const boss = world.bands.find((b) => b.guard || b.last);
+        if (boss) world.won(boss, 10, 0); else go(place.exit);
+        expect([world.open, world.bands]).toEqual([true, []]);
+      }
       while (world.bands.length) { const [b] = world.seen; expect(b.last && world.bands.some((o) => !o.last)).toBe(false); world.won(b, 10, 0); }
       if (place.id === 'bosco') world.hero.learn('memoria');
-      const go = (p: { x: number; y: number }) => { Object.assign(world.player, { x: p.x, y: p.y }); world.update(16, { x: 0, y: 0 }); };
       if (place.echo) go(place.echo);
       if (place.rubble) { go(place.exit); world.hero.learn(place.rubble.needs); go({ x: place.rubble.x, y: place.rubble.y + place.rubble.half + 7 }); }
       go(place.exit);
       if (place.closes) expect(world.next()).toBe(place.closes < 7);
     }
-    expect(log).toEqual(['villaggio', 'varco', 'vigna', 'varco', 'nuraghe', 'capo0', 'varco', 'bosco', 'capo0', 'varco', 'fine', 'campo', 'varco', 'galleria', 'varco', 'eco', 'sala', 'capo0', 'capo1', 'varco', 'frana', 'fine', 'piazza', 'varco', 'vicoli', 'varco', 'eco', 'santuario', 'capo0', 'capo1', 'varco', 'frana', 'fine', 'filari', 'varco', 'laghetto', 'varco', 'eco', 'pozzo', 'capo0', 'capo1', 'varco', 'frana', 'fine', 'porto', 'varco', 'spiaggia', 'varco', 'eco', 'grotta', 'capo0', 'capo1', 'varco', 'frana', 'fine', 'altopiano', 'varco', 'necropoli', 'varco', 'eco', 'ipogeo', 'capo0', 'capo1', 'varco', 'frana', 'fine', 'sentiero', 'varco', 'caverne', 'varco', 'eco', 'cuore', 'capo0', 'capo1', 'varco', 'fine']);
+    expect(log).toEqual(['villaggio', 'varco', 'vigna', 'varco', 'nuraghe', 'capo0', 'varco', 'bosco', 'right1', 'right0', 'right2', 'capo0', 'varco', 'fine', 'campo', 'varco', 'galleria', 'varco', 'eco', 'sala', 'capo0', 'capo1', 'varco', 'frana', 'fine', 'piazza', 'varco', 'vicoli', 'varco', 'eco', 'santuario', 'capo0', 'capo1', 'varco', 'frana', 'fine', 'filari', 'varco', 'laghetto', 'varco', 'eco', 'pozzo', 'capo0', 'capo1', 'varco', 'frana', 'fine', 'porto', 'varco', 'spiaggia', 'varco', 'eco', 'grotta', 'capo0', 'capo1', 'varco', 'frana', 'fine', 'altopiano', 'varco', 'necropoli', 'varco', 'eco', 'ipogeo', 'capo0', 'capo1', 'varco', 'frana', 'fine', 'sentiero', 'varco', 'caverne', 'varco', 'eco', 'cuore', 'capo0', 'capo1', 'varco', 'fine']);
+  });
+});
+
+describe('nemici di ronda', () => {
+  const still = { x: 0, y: 0 };
+  const facing = (x: number, y: number) => { const s = setup(), b = s.world.bands[0]; Object.assign(b, { aim: 0, pause: 99 }); Object.assign(s.world.player, { x: b.x + x, y: b.y + y }); return { ...s, b }; };
+  it('davanti si accorge di Atzara e la insegue, dietro no', () => {
+    const front = facing(50, 0), back = facing(-50, 0);
+    for (let i = 0; i < 30; i++) { front.world.update(20, still); back.world.update(20, still); }
+    expect([front.b.chasing, back.b.chasing, back.b.aware]).toEqual([true, false, 0]);
+  });
+  it('chi li prende alle spalle parte in vantaggio, chi è inseguito no', () => {
+    const seen: boolean[] = [];
+    for (const [x, chasing] of [[-10, false], [10, false], [-10, true]] as const) {
+      const w = new World({ arrive() {}, rise() {}, open() {}, meet: (_, behind) => seen.push(behind), finish() {}, echo() {}, crack() {}, chest() {}, find() {}, note() {} });
+      w.begin();
+      Object.assign(w.bands[0], { aim: 0, pause: chasing ? 0 : 99, chasing });
+      Object.assign(w.player, { x: w.bands[0].x + x, y: w.bands[0].y });
+      w.update(1, still);
+    }
+    expect(seen).toEqual([true, false, false]);
+  });
+  it('chi scappa viene lasciato in pace', () => {
+    const { world, met } = setup();
+    Object.assign(world.bands[0], { chasing: true, pause: 0 });
+    Object.assign(world.player, { x: 100, y: 62 });
+    for (let i = 0; i < 100 && world.bands[0].chasing; i++) world.update(20, { x: 0.7, y: 0.7 });
+    expect([met.length, world.bands[0].chasing]).toEqual([0, false]);
+  });
+  it('in "Storia" chi cade si rialza lì vicino, in "Avventura" all\'ingresso', () => {
+    const { world } = setup(), spot = { x: 260, y: 160 };
+    Object.assign(world.player, spot);
+    world.update(16, still);
+    world.lost();
+    expect(world.player).toMatchObject(PLACES[0].start);
+    Object.assign(world.player, spot);
+    world.update(16, still);
+    world.gentle = true;
+    world.lost();
+    expect(world.player).toMatchObject(spot);
+  });
+});
+
+describe('segreti ed enigma', () => {
+  it('una storia si trova una volta sola e resta nel quaderno', () => {
+    const { world, log } = setup(), [f] = PLACES[0].finds!;
+    for (let i = 0; i < 2; i++) { Object.assign(world.player, { x: f.x, y: f.y + 12 }); world.update(16, { x: 0, y: 0 }); }
+    expect(log).toEqual(['villaggio', f.tale]);
+    expect([world.hero.tales, world.hero.bag.mirto]).toEqual([[f.tale], 1]);
+  });
+  it('le pietre cantano da sole; una nota sbagliata fa ricominciare', () => {
+    const { world, log } = setup(), sung: number[] = [];
+    world.begin(3);
+    const { start, puzzle } = world.place, { stones, order } = puzzle!;
+    const go = (p: { x: number; y: number }) => { Object.assign(world.player, { x: p.x, y: p.y }); world.update(16, { x: 0, y: 0 }); };
+    world.bands = world.bands.filter((b) => b.last);
+    for (let i = 0; i < 110; i++) { world.update(50, { x: 0, y: 0 }); if (world.tune.lit >= 0 && sung.at(-1) !== world.tune.lit) sung.push(world.tune.lit); }
+    expect(sung).toEqual(order);
+    for (const i of [order[0], order[2], order[0], order[1], order[2]]) { go(start); go(stones[i]); }
+    expect(log.slice(-6)).toEqual(['right1', 'wrong2', 'right1', 'right0', 'right2', 'capo0']);
+    expect(world.seen.map((b) => b.last)).toEqual([true]);
   });
 });
 
 describe('luoghi', () => {
+  it('le pietre che suonano sono lontane: andando da una all\'altra non se ne tocca una terza', () => {
+    for (const { puzzle } of PLACES) for (const a of puzzle?.stones ?? []) for (const b of puzzle!.stones) for (const c of puzzle!.stones) {
+      if (a === b || c === a || c === b) continue;
+      for (let k = 0; k <= 1; k += 0.05) expect(Math.hypot(a.x + (b.x - a.x) * k - c.x, a.y + (b.y - a.y) * k - c.y)).toBeGreaterThan(WALK.stone + 8);
+    }
+  });
   it.each(PLACES)('$id: partenza, gruppi e varco sono liberi', (place) => {
-    for (const p of [place.start, { x: place.chest.x, y: place.chest.y + 16 }, ...place.encounters, place.exit, ...(place.echo ? [place.echo] : [])])
+    for (const p of [place.start, { x: place.chest.x, y: place.chest.y + 16 }, ...place.encounters, ...place.encounters.flatMap((e) => e.route ?? []), place.exit, ...(place.echo ? [place.echo] : [])])
       expect(place.solids.filter((s) => Math.abs(p.x - s.x) < s.half + 6 && Math.abs(p.y - s.y) < s.half + 6), `${p.x},${p.y}`).toEqual([]);
   });
 
@@ -85,9 +158,10 @@ describe('luoghi', () => {
         }
         return [...seen.values()];
       };
-      const fixed = [...p.solids, { ...p.chest, half: 7 }], closed = walk([...fixed, ...(p.rubble ? [p.rubble] : [])]), open = walk(fixed);
+      const fixed = [...p.solids, { ...p.chest, half: 7 }, ...[...p.finds ?? [], ...p.puzzle?.stones ?? []].map((f) => ({ ...f, half: 5 }))], closed = walk([...fixed, ...(p.rubble ? [p.rubble] : [])]), open = walk(fixed);
       const near = (spots: { x: number; y: number }[], goal: { x: number; y: number }, reach: number) => spots.some((s) => Math.hypot(s.x - goal.x, s.y - goal.y) < reach);
       expect(near(closed, p.chest, WALK.chest), `${p.id}: forziere`).toBe(true);
+      for (const f of [...p.finds ?? [], ...p.puzzle?.stones ?? []]) expect(near(closed, f, WALK.find), `${p.id}: ${f.x},${f.y}`).toBe(true);
       if (p.echo) expect(near(closed, p.echo, WALK.exit), `${p.id}: eco`).toBe(true);
       if (p.rubble) { const r = p.rubble; expect(closed.some((s) => Math.max(Math.abs(s.x - r.x), Math.abs(s.y - r.y)) < r.half + half + 3), `${p.id}: chiusura`).toBe(true); }
       expect(near(open, p.exit, WALK.exit), `${p.id}: uscita`).toBe(true);

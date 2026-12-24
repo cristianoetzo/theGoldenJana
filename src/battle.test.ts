@@ -261,3 +261,21 @@ describe('Rinascita', () => {
     expect(fight(['reula']).canUse('rinascita')).toBe(true);
   });
 });
+
+describe('vantaggio e difficoltà', () => {
+  const fighter = (extra: object) => { const h = new Hero(); return { hp: h.stats.hp, thread: h.stats.thread, stats: h.stats, bag: h.bag, ...extra }; };
+  it('chi prende i nemici alle spalle muove per primo, con più Boost e scudi più bassi', () => {
+    const plain = new Battle(['ombra', 'ombra'], fighter({})), edge = new Battle(['ombra', 'ombra'], fighter({ edge: true }));
+    expect(edge.foes[0].shield).toBe(plain.foes[0].shield - 1);
+    expect(edge.foes[0].maxShield).toBe(plain.foes[0].maxShield);
+    expect(edge.bp).toBe(plain.bp + 1);
+    expect(edge.begin().filter((e) => e.type === 'turn').map((e) => e.who)).toEqual(['hero']);
+    expect(plain.begin().some((e) => e.type === 'strike')).toBe(true);
+  });
+  it('in "Storia" i nemici sono più deboli', () => {
+    const plain = new Battle(['sirbone'], fighter({}), () => 0.5), soft = new Battle(['sirbone'], fighter({ gentle: true }), () => 0.5);
+    expect(soft.foes[0].hp).toBeLessThan(plain.foes[0].hp);
+    for (const b of [plain, soft]) { b.begin(); b.act('zirogna', 0, 0); }
+    expect(soft.hp).toBeGreaterThan(plain.hp);
+  });
+});

@@ -52,6 +52,7 @@ export class Director {
     this.veil.style.transition = 'none'; this.veil.style.opacity = '0';
     this.input.clear();
     world.moving = false;
+    music(null); // la scena sceglie da sé la sua musica, e il silenzio è una scelta
     for (const step of scene) await this.play(step);
     this.walks.forEach((w) => this.arrive(w));
     this.walks = [];

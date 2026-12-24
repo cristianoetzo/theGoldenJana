@@ -1,3 +1,6 @@
+import { Jukebox } from './music';
+import type { Tune } from './score';
+
 type Note = [freq: number, to: number, ms: number, type: OscillatorType, gain: number, delay?: number];
 
 const SOUNDS = {
@@ -23,19 +26,38 @@ const SOUNDS = {
   ballu: [[440, 440, 120, 'square', 0.03], [494, 494, 120, 'square', 0.03, 130], [587, 587, 120, 'square', 0.03, 260], [494, 494, 220, 'square', 0.03, 390], [220, 220, 620, 'sawtooth', 0.03]],
   bells: [[1250, 1180, 130, 'square', 0.03], [840, 800, 220, 'square', 0.04, 50], [1520, 1450, 120, 'square', 0.025, 170], [760, 720, 260, 'square', 0.035, 230]],
   heart: [[58, 40, 260, 'sine', 0.32], [50, 36, 340, 'sine', 0.26, 300]],
+  /** Il respiro spezzato di un bambino. */
+  breath: [[210, 330, 260, 'triangle', 0.05], [320, 190, 420, 'triangle', 0.045, 300], [230, 350, 200, 'triangle', 0.045, 900], [340, 180, 560, 'triangle', 0.04, 1130]],
   crash: [[140, 38, 700, 'sawtooth', 0.12], [90, 30, 900, 'square', 0.1, 80], [420, 90, 300, 'square', 0.05, 40]],
+  pietra0: [[523, 523, 620, 'triangle', 0.1], [1046, 1046, 420, 'sine', 0.04]],
+  pietra1: [[392, 392, 620, 'triangle', 0.11], [784, 784, 420, 'sine', 0.04]],
+  pietra2: [[659, 659, 900, 'triangle', 0.1], [1318, 1318, 600, 'sine', 0.035]],
   win: [[523, 523, 130, 'triangle', 0.12], [659, 659, 130, 'triangle', 0.12, 130], [784, 784, 320, 'triangle', 0.12, 260]],
 } satisfies Record<string, Note[]>;
 
 let ctx: AudioContext | null = null;
 let muted = false;
+/** Tutto passa da qui: se effetti e musica si sommano, il volume si piega invece di gracchiare. */
+let desk: DynamicsCompressorNode | null = null;
+let jukebox: Jukebox | null = null;
 
 /** Va chiamata da un clic o da un tasto, altrimenti il browser blocca l'audio. */
 export function unlockAudio(): void {
-  try { ctx ??= new AudioContext(); void ctx.resume(); } catch { ctx = null; }
+  try {
+    if (!ctx) {
+      ctx = new AudioContext();
+      desk = new DynamicsCompressorNode(ctx, { threshold: -14, knee: 12, ratio: 5, attack: 0.004, release: 0.2 });
+      desk.connect(ctx.destination);
+      jukebox = new Jukebox(ctx, desk);
+      tune();
+      jukebox.play(wanted);
+      document.addEventListener('visibilitychange', () => { void (document.hidden ? ctx?.suspend() : ctx?.resume()); });
+    }
+    void ctx.resume();
+  } catch { ctx = null; }
 }
 
-export function toggleMute(): boolean { muted = !muted; return muted; }
+export function toggleMute(): boolean { muted = !muted; tune(); return muted; }
 
 export type SoundName = keyof typeof SOUNDS;
 
@@ -51,44 +73,31 @@ function sound(notes: Note[]): void {
     osc.frequency.exponentialRampToValueAtTime(to, end);
     vol.gain.setValueAtTime(gain, start);
     vol.gain.exponentialRampToValueAtTime(0.0001, end);
-    osc.connect(vol).connect(ctx.destination);
+    osc.connect(vol).connect(desk!);
     osc.start(start);
     osc.stop(end);
   }
 }
 
-/** Musica delle scene: un bordone e frasi brevi, alla maniera delle launeddas (una canna tiene la nota, due cantano). */
-const TUNES = {
-  notte: { drone: 98, beat: 520, notes: [0, 294, 0, 262, 233, 0, 0, 196, 0, 233, 262, 0, 233, 196, 0, 0] },
-  canto: { drone: 82, beat: 640, notes: [311, 0, 330, 0, 0, 294, 0, 0, 247, 0, 0, 262, 0, 0, 0, 0] },
-  miniera: { drone: 73, beat: 430, notes: [220, 0, 0, 220, 247, 0, 262, 0, 220, 0, 0, 196, 175, 0, 0, 0] },
-  gorru: { drone: 55, beat: 760, notes: [165, 0, 196, 0, 220, 0, 0, 0, 247, 0, 220, 0, 196, 0, 0, 0] },
-  festa: { drone: 73, beat: 300, notes: [294, 0, 349, 330, 294, 0, 262, 0, 294, 349, 392, 349, 330, 0, 262, 0] },
-  canzone: { drone: 98, beat: 420, notes: [392, 0, 494, 523, 587, 0, 523, 0, 494, 0, 440, 494, 392, 0, 0, 0] },
-  laghetto: { drone: 87, beat: 560, notes: [349, 0, 0, 440, 0, 392, 0, 0, 330, 0, 349, 0, 262, 0, 0, 0] },
-  isola: { drone: 73, beat: 600, notes: [294, 0, 0, 0, 349, 0, 330, 0, 0, 0, 247, 0, 262, 0, 0, 0] },
-  janas: { drone: 98, beat: 500, notes: [587, 0, 494, 0, 523, 440, 0, 0, 392, 0, 440, 494, 392, 0, 0, 0] },
-  montagna: { drone: 65, beat: 480, notes: [262, 0, 0, 311, 0, 294, 0, 0, 233, 0, 262, 0, 196, 0, 0, 0] },
-  re: { drone: 49, beat: 340, notes: [196, 0, 233, 196, 0, 0, 185, 0, 196, 0, 294, 277, 0, 233, 0, 0] },
-  rinascita: { drone: 98, beat: 360, notes: [392, 0, 494, 587, 659, 0, 587, 494, 523, 0, 587, 659, 784, 0, 0, 0] },
-  casa: { drone: 98, beat: 270, notes: [392, 440, 494, 440, 392, 0, 494, 523, 587, 523, 494, 440, 494, 392, 0, 0] },
-};
-let tune: { name: keyof typeof TUNES; timer: number } | null = null;
-
-export function music(name: keyof typeof TUNES | null): void {
-  if (tune?.name === name) return;
-  if (tune) clearInterval(tune.timer);
-  tune = null;
-  if (!name) return;
-  const { drone, beat, notes } = TUNES[name];
-  let i = 0;
-  const step = () => {
-    if (document.hidden) return;
-    const f = notes[i % notes.length];
-    if (i % 4 === 0) sound([[drone, drone, beat * 5, 'triangle', 0.045], [drone * 1.5, drone * 1.5, beat * 5, 'sine', 0.025]]);
-    if (f) sound([[f, f, beat * 1.7, 'square', 0.014], [f / 2, f / 2, beat * 1.4, 'triangle', 0.03]]);
-    i++;
-  };
-  step();
-  tune = { name, timer: window.setInterval(step, beat) };
+let wanted: Tune | null = null;
+/** Cambia brano sfumando; null è il silenzio. Si può chiamare a ogni fotogramma. */
+export function music(name: Tune | null): void {
+  if (wanted === name) return;
+  wanted = name;
+  jukebox?.play(name);
+  if (name && name !== 'lotta') jukebox?.song('lotta'); // gli scontri arrivano all'improvviso: la loro musica è già pronta
 }
+
+/** In pausa e tra i menu la musica resta, più piano. */
+export function hushMusic(low: boolean): void { if (low !== hushed) { hushed = low; tune(); } }
+let hushed = false;
+
+let tuneless = false;
+try { tuneless = localStorage.getItem('golden-jana-musica') === 'no'; } catch { /* senza memoria la musica parte accesa */ }
+export const musicOn = () => !tuneless;
+export function toggleMusic(): void {
+  tuneless = !tuneless;
+  try { localStorage.setItem('golden-jana-musica', tuneless ? 'no' : 'si'); } catch { /* vale per questa volta */ }
+  tune();
+}
+function tune(): void { if (jukebox) jukebox.level = muted || tuneless ? 0 : hushed ? 0.4 : 1; }

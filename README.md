@@ -30,6 +30,9 @@ Tocca un nemico per affrontarlo. Ogni nemico ha uno scudo e due punti deboli nas
 
 - **Break:** un colpo su un punto debole toglie uno scudo. A zero il nemico perde il turno e subisce il doppio.
 - **Boost:** si guadagna un punto a ogni giro, se nel precedente non ne hai spesi. Se ne usano fino a tre per colpire più volte o più forte.
+- **Esplorazione (prova nel capitolo I):** i nemici fanno la ronda e vedono solo davanti a sé; un segno giallo sulla testa dice che si sono accorti di Atzara, uno rosso che la inseguono. Si possono aggirare, seminare, o prendere alle spalle per cominciare lo scontro in vantaggio: primo turno, un punto Boost in più, scudi più bassi di uno. È obbligatorio affrontare solo chi chiude la strada. Nel bosco bisogna ripetere la ninna nanna delle tre pietre.
+- **Quaderno delle storie:** pietre incise e persone raccontano otto storie della tradizione sarda, ognuna con la sua fonte. Danno provviste ed esperienza, e si rileggono dalla bisaccia.
+- **Difficoltà:** "Avventura" oppure "Storia", con nemici più deboli e senza ripartire dall'ingresso. Si sceglie all'inizio e si cambia dalla pausa.
 - **Livelli:** ogni scontro vinto dà esperienza. A ogni livello Atzara cresce da sola e sceglie un dono: vita, filo o danni.
 - **Bottino:** nemici e forzieri lasciano provviste (pane carasau, mirto) e pezzi unici da indossare. Si gestiscono dalla bisaccia; in battaglia una provvista costa il turno.
 - **Zirogna:** l'arma di Atzara è la frusta di nerbo di bue. Il colpo base non costa filo, e ogni punto Boost aggiunge una frustata.
@@ -65,6 +68,8 @@ npm test        # test delle regole
 npm run build   # crea dist/index.html, un solo file che contiene tutto
 ```
 
+Il pulsante "Dimmi che ne pensi" compare a fine capitolo e in pausa quando `OPINION` in `src/main.ts` contiene l'indirizzo di un questionario.
+
 I numeri che cambiano la sensazione del gioco (abilità, nemici, scudi, luoghi) sono tutti in `src/tuning.ts`.
 
 ## Com'è fatto
@@ -74,6 +79,7 @@ I numeri che cambiano la sensazione del gioco (abilità, nemici, scudi, luoghi) 
 - `src/save.ts`: il salvataggio nel browser, con il controllo dei dati riletti.
 - `src/hero-view.ts`: i premi dopo uno scontro e la bisaccia.
 - `src/battle-view.ts`: la schermata di battaglia, che racconta quegli eventi.
+- `src/score.ts` e `src/music.ts`: le partiture (18 brani originali, scritti come testo) e gli strumenti che le suonano, costruiti dal codice: launeddas, organetto, canto a tenore, flauto, corde pizzicate, tamburi e campanacci. Nessun file audio.
 - `src/icons.ts` e `src/hud.ts`: le icone (128×128, disegnate dal codice) e la cornice dei comandi.
 - `src/style.css`: tutte le misure seguono `--u`, un centesimo della scena in 16:9; sul telefono in orizzontale la scena riempie lo schermo, in verticale i comandi scendono sotto.
 - `src/world.ts`: l'esplorazione, con i gruppi di nemici e il passaggio tra i luoghi.

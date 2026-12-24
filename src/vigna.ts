@@ -75,5 +75,6 @@ export function buildVigna(): Scenery {
   for (const [x, z] of [[-30, 18], [14, 26], [40, 18]]) k.lamp(town.x + x, height(town.x + x, town.z + z) + 8, town.z + z);
   k.haze('beam', [[-150, 90, -150, 80, 220], [-90, 90, -110, 46, 220], [-20, 80, -70, 60, 200], [70, 80, -30, 34, 200]], 0.15);
   k.chest(worldX(PLACES[1].chest.x), worldZ(PLACES[1].chest.y));
+  k.slabs(PLACES[1].finds);
   return k.finish({ pitch: 0.43, aim: 22 });
 }

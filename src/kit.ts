@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { random } from './painter';
 import * as paint from './scenery-paint';
-import { ROOM } from './tuning';
+import { ROOM, type Find } from './tuning';
 
 /** Unità di mondo per pixel di disegno: tutti gli sprite hanno pixel della stessa misura. */
 export const PIXEL = 0.5;
@@ -19,6 +19,14 @@ export function pixelTexture(canvas: HTMLCanvasElement, repeat = false): THREE.C
   t.colorSpace = THREE.SRGBColorSpace;
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
+}
+
+/** Un punto di luce dai bordi morbidi: i puntini netti più piccoli di un pixel si accendono e spengono quando la telecamera si muove. */
+export function softDot(): THREE.CanvasTexture {
+  const c = document.createElement('canvas'), g = c.getContext('2d')!, shade = (c.width = c.height = 32, g.createRadialGradient(16, 16, 0, 16, 16, 16));
+  shade.addColorStop(0, '#ffffffff'); shade.addColorStop(0.35, '#ffffffb0'); shade.addColorStop(1, '#ffffff00');
+  g.fillStyle = shade; g.fillRect(0, 0, 32, 32);
+  return new THREE.CanvasTexture(c);
 }
 
 /** Illumina le figure piatte come il terreno su cui poggiano. */
@@ -114,6 +122,7 @@ export class Kit {
   private rocks: THREE.BufferGeometry[] = [];
   private shards = new Map<string, THREE.BufferGeometry[]>();
   private stands = new Map<string, { map: THREE.Texture; w: number; h: number; flip: boolean; near: boolean; at: THREE.Matrix4[] }>();
+  private planted = 0;
   private dummy = new THREE.Object3D();
 
   constructor(seed: number) { this.r = random(seed); }
@@ -303,6 +312,19 @@ export class Kit {
   }
 
   /** Cassapanca sarda: legno scuro, rosone intagliato, coperchio che si apre. */
+  /** Una pietra incisa con una spirale: dentro c'è una storia. */
+  slab(x: number, z: number, w = 9, h = 15, tone = '#a9a698', mark = '#e9dcb4'): void {
+    this.block(x, h / 2, z, w, h, 4.4, 0, 0, tone); this.block(x, h + 0.8, z, w * 0.72, 2.6, 4, 0, 0, tone); this.block(x, 1, z + 0.6, w + 3.4, 2.4, 7, 0, 0, '#8d8a7c');
+    this.carve(x, h * 0.55, z + 2.4, w * 0.86, h * 0.8, mark);
+  }
+  /** Una spirale incisa; con glow brilla di luce propria. */
+  carve(x: number, y: number, z: number, w: number, h: number, color: string, glow = 0): THREE.Mesh {
+    const map = pixelTexture(paint.spiral()), tint = new THREE.Color(color);
+    return this.add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), glow ? new THREE.MeshBasicMaterial({ map, color: tint.multiplyScalar(glow), alphaTest: 0.5 }) : new THREE.MeshLambertMaterial({ map, color: tint, alphaTest: 0.5 })), x, y, z);
+  }
+  /** Le pietre incise di un luogo; al posto di una persona non ce n'è. */
+  slabs(finds: readonly Find[] = []): void { for (const f of finds) if (!f.who) this.slab(worldX(f.x), worldZ(f.y)); }
+
   chest(x: number, z: number): THREE.Object3D {
     const c = this.add(new THREE.Group(), x, 0, z), wood = new THREE.MeshLambertMaterial({ map: mat.wood().map, color: '#d79a63' }), gold = new THREE.MeshLambertMaterial({ color: '#e0a83c' });
     this.box(wood, 17, 8, 9, 0, 1.4, 0, c);
@@ -400,7 +422,8 @@ export class Kit {
     const near = h > 20 && this.inFront(x, z), key = `${texture.uuid}${flip}${near}`;
     let s = this.stands.get(key);
     if (!s) this.stands.set(key, s = { map: texture, w, h, flip, near, at: [] });
-    this.dummy.position.set(x, y, z); this.dummy.rotation.set(0, 0, 0); this.dummy.scale.setScalar(scale); this.dummy.updateMatrix();
+    // due figure piatte alla stessa identica profondità sfarfallano: ognuna sta un soffio più avanti o più indietro delle vicine
+    this.dummy.position.set(x, y, z + (this.planted++ * 0.618 % 1 - 0.5) * 0.7); this.dummy.rotation.set(0, 0, 0); this.dummy.scale.setScalar(scale); this.dummy.updateMatrix();
     s.at.push(this.dummy.matrix.clone());
   }
 
