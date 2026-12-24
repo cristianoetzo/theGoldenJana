@@ -1,20 +1,22 @@
 import './style.css';
 import { Battle } from './battle';
 import { BattleView } from './battle-view';
+import type { Loot, Stats } from './hero';
 import { HeroView } from './hero-view';
 import { Input } from './input';
 import { load, store, type Save } from './save';
 import { PLACE_TUNES, type Tune } from './score';
 import { hushMusic, music, musicOn, play, toggleMusic, toggleMute, unlockAudio } from './sfx';
 import { Director } from './scene';
+import { canFill, fill, isFull, toggleFull } from './screen';
 import { Stage } from './stage';
 import { BEHIND, STORY, TALKS, type Moment } from './story';
-import { FOES, PLACES, TALE_XP, type Element, type Find, type FoeKind } from './tuning';
+import { CATCH_UP, DUE, FOES, LEARN, PLACES, TALE_XP, type Element, type Find, type FoeKind } from './tuning';
 import { World, type Band } from './world';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const panel = $('panel'), title = $('panel-title'), text = $('panel-text'), hint = $('panel-hint');
-const button = $<HTMLButtonElement>('panel-button'), fresh = $<HTMLButtonElement>('panel-fresh'), chapters = [$<HTMLButtonElement>('panel-chapter'), $<HTMLButtonElement>('panel-chapter-3'), $<HTMLButtonElement>('panel-chapter-4'), $<HTMLButtonElement>('panel-chapter-5'), $<HTMLButtonElement>('panel-chapter-6'), $<HTMLButtonElement>('panel-chapter-7')], opinion = $<HTMLButtonElement>('panel-opinion'), sounds = $<HTMLButtonElement>('panel-music'), goal = $('goal'), life = $('life'), field = $('field');
+const button = $<HTMLButtonElement>('panel-button'), fresh = $<HTMLButtonElement>('panel-fresh'), chapters = [$<HTMLButtonElement>('panel-chapter'), $<HTMLButtonElement>('panel-chapter-3'), $<HTMLButtonElement>('panel-chapter-4'), $<HTMLButtonElement>('panel-chapter-5'), $<HTMLButtonElement>('panel-chapter-6'), $<HTMLButtonElement>('panel-chapter-7')], opinion = $<HTMLButtonElement>('panel-opinion'), sounds = $<HTMLButtonElement>('panel-music'), wide = $<HTMLButtonElement>('panel-screen'), goal = $('goal'), life = $('life'), field = $('field');
 
 const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 /** Il questionario di chi prova il gioco: finché è vuoto il pulsante "Dimmi che ne pensi" non compare. */
@@ -47,6 +49,10 @@ const world = new World({
   meet: (band, behind) => { void encounter(band, behind); },
   find: (find) => { void discover(find); },
   note: (stone, how) => { play((['pietra0', 'pietra1', 'pietra2'] as const)[stone]); if (how === 'wrong') play('empty'); },
+  trial: (news) => {
+    if (news === 'done') { void solved(); return; }
+    play(news === 'right' ? 'light' : news === 'wrong' ? 'empty' : world.trial?.plan.kind === 'massi' ? 'parry' : 'pick');
+  },
   chest: (loot) => { void sheet(() => sheets.spoils('Nel forziere', world.hero, loot)); },
   finish: () => {
     queueMicrotask(async () => {
@@ -119,6 +125,7 @@ function refreshField(): void {
   const left = world.seen.length, { free, finds = [], puzzle } = world.place, tip = $('tip');
   goal.textContent = world.open ? world.place.exit.hint : free && !world.risen ? `${world.place.name} · ${puzzle && world.tune.slips > 1 ? `la ninna nanna: ${puzzle.order.map((i) => STONES[i]).join(', ')}` : free.goal}` : world.seen[0]?.last ? `${world.place.name} · affronta ${FOES[world.seen[0].foes[0]].name}` : `${world.place.name} · ${left === 1 ? 'resta 1 gruppo' : `restano ${left} gruppi`} di nemici`;
   const { hero } = world, { hp, thread } = hero.stats;
+  if (world.trial && !world.open) { const [n, all] = world.trial.progress; goal.textContent += ` (${n} di ${all})`; }
   if (finds.length) goal.textContent += ` · storie ${world.found.length} di ${finds.length}`;
   tip.textContent = free?.tip && !world.open ? free.tip : '';
   life.textContent = `Liv. ${hero.level} · Vita ${world.hp}/${hp} · Filo ${world.thread}/${thread}`;
@@ -151,17 +158,36 @@ const openBag = () => { if (mode === 'explore') { play('pick'); void sheet(() =>
 
 /** Un segreto trovato: prima si ascolta chi lo racconta, poi la storia finisce nel quaderno. */
 async function discover(find: Find): Promise<void> {
-  const { hero } = world, before = { level: hero.level, xp: hero.xp, goal: hero.goal, gained: TALE_XP }, full = hero.stats;
+  const { hero } = world, before = { level: hero.level, xp: hero.xp, goal: hero.goal, gained: Math.max(TALE_XP, Math.round(hero.goal * LEARN.tale)) }, full = hero.stats;
   if (find.who && director) {
     mode = 'scene'; field.hidden = true;
     await director.run([{ look: 'atzara', at: find }, ...TALKS[find.who]]);
   }
   play('song');
-  hero.gain(TALE_XP);
+  hero.gain(before.gained);
   await sheet(() => sheets.tale(hero, find, before));
-  const now = hero.stats; // salire di livello porta anche la vita e il filo nuovi
-  world.hp += Math.max(0, now.hp - full.hp); world.thread += Math.max(0, now.thread - full.thread);
+  grow(full);
   save();
+}
+
+/** L'enigma è sciolto: Atzara impara qualcosa, poi la strada si apre. */
+async function solved(): Promise<void> {
+  const { hero } = world, gained = Math.round(hero.goal * LEARN.trial * eager()), before = { level: hero.level, xp: hero.xp, goal: hero.goal, gained }, full = hero.stats, loot: Loot = { items: ['pane', 'mirto'], gear: [] };
+  play('song');
+  hero.gain(gained); hero.take(loot);
+  await sheet(() => sheets.spoils('Enigma risolto', hero, loot, before));
+  grow(full);
+  world.solved();
+}
+/** Salire di livello porta anche la vita e il filo nuovi. */
+function grow(full: Stats): void {
+  const now = world.hero.stats;
+  world.hp += Math.max(0, now.hp - full.hp); world.thread += Math.max(0, now.thread - full.thread);
+}
+/** Chi ha evitato molti scontri impara più in fretta, e non resta indietro. */
+function eager(): number {
+  const chapter = PLACES.slice(0, PLACES.indexOf(world.place)).filter((p) => p.closes).length;
+  return 1 + Math.max(0, DUE[chapter] - world.hero.level) * CATCH_UP;
 }
 
 async function encounter(band: Band, behind = false): Promise<void> {
@@ -182,7 +208,7 @@ async function encounter(band: Band, behind = false): Promise<void> {
   mode = 'explore';
   if (won) {
     const loot = hero.spoils(band.foes);
-    loot.xp = Math.round(loot.xp * (world.place.free?.xp ?? 1));
+    loot.xp = Math.round(loot.xp * (world.place.free?.xp ?? 1) * eager());
     const before = { level: hero.level, xp: hero.xp, goal: hero.goal, gained: loot.xp };
     hero.gain(loot.xp);
     hero.take(loot);
@@ -201,7 +227,7 @@ function go(): void {
   panel.hidden = true;
   button.blur();
   input.clear();
-  for (const b of [fresh, opinion, sounds, ...chapters]) b.hidden = true;
+  for (const b of [fresh, opinion, sounds, wide, ...chapters]) b.hidden = true;
   if (mode === 'start' && !saved) { askLevel(); return; }
   if (mode === 'chapter') { mode = 'explore'; field.hidden = false; world.next(); return; }
   if (mode === 'start' || mode === 'level') {
@@ -226,16 +252,24 @@ const levelName = () => (world.gentle ? 'Difficoltà: Storia. Passa ad Avventura
 
 const musicName = () => (musicOn() ? 'Musica accesa. Spegnila' : 'Musica spenta. Accendila');
 
+const screenName = () => (isFull() ? 'Esci dallo schermo intero' : 'Schermo intero');
+
 function pause(): void {
   if (mode !== 'explore') return;
   show('pause', 'Pausa', save() ? 'Partita salvata: puoi chiudere e riprendere quando vuoi.' : 'Questo browser non permette di salvare: se chiudi, la partita si perde.', 'Riprendi', 'Oppure premi Esc.');
   fresh.textContent = levelName();
   sounds.textContent = musicName();
   fresh.hidden = sounds.hidden = false;
+  wide.textContent = screenName(); wide.hidden = !canFill();
   opinion.hidden = !OPINION;
 }
 
 button.addEventListener('click', () => { gentle = false; go(); });
+// il primo tocco, e poi ogni "Gioca", "Riprendi" o "Continua": chi esce per sbaglio con il gesto "indietro" ci ritorna
+addEventListener('click', fill, { once: true, capture: true });
+for (const b of [button, ...chapters]) b.addEventListener('click', fill);
+wide.addEventListener('click', toggleFull);
+document.addEventListener('fullscreenchange', () => { wide.textContent = screenName(); });
 sounds.addEventListener('click', () => { toggleMusic(); sounds.textContent = musicName(); });
 opinion.addEventListener('click', () => { open(OPINION, '_blank', 'noopener'); });
 for (const [i, b] of chapters.entries()) b.addEventListener('click', () => { // salta a un capitolo, con lo stesso avviso se c'è una partita

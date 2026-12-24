@@ -1,11 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { move } from './physics';
 import { HERO, PLACES, ROOM, WALK } from './tuning';
+import { solveThread, Trial } from './trials';
 import { World, type Band } from './world';
+
+/** Risolve l'enigma del luogo saltando da un punto all'altro. */
+function solve(world: World): void {
+  const trial = world.trial!, { plan } = trial, still = { x: 0, y: 0 };
+  world.bands = [];
+  const go = (p: { x: number; y: number }) => { Object.assign(world.player, { x: p.x, y: p.y }); world.update(16, still); };
+  const touch = (i: number) => { go(world.place.start); go(plan.spots[i]); };
+  if (plan.kind === 'lumi') plan.order.forEach(touch);
+  else if (plan.kind === 'vero') while (!trial.done) touch(trial.truth);
+  else if (plan.kind === 'filo') solveThread(plan.spots).forEach(touch);
+  else if (plan.kind === 'dono') plan.spots.forEach((_, i) => touch(i));
+  else if (plan.kind === 'guida') { plan.spots.forEach((_, i) => touch(i)); go(plan.to); }
+  else { trial.solids.slice(0, 1).forEach((b) => Object.assign(b, plan.marks[1])); Object.assign(trial.solids[1], { x: plan.marks[0].x + 16, y: plan.marks[0].y }); Object.assign(world.player, { x: plan.marks[0].x + 30, y: plan.marks[0].y }); for (let i = 0; i < 60; i++) world.update(16, { x: -1, y: 0 }); }
+}
 
 function setup() {
   const log: string[] = [], met: Band[] = [];
-  const world = new World({ arrive: (p) => log.push(p.id), rise: (n) => log.push(`capo${n}`), open: () => log.push('varco'), meet: (b) => met.push(b), finish: () => log.push('fine'), echo: () => log.push('eco'), crack: () => log.push('frana'), chest: () => log.push('forziere'), find: (f) => log.push(f.tale), note: (n, how) => { if (how !== 'demo') log.push(`${how}${n}`); } });
+  const world = new World({ arrive: (p) => log.push(p.id), rise: (n) => log.push(`capo${n}`), open: () => log.push('varco'), meet: (b) => met.push(b), finish: () => log.push('fine'), echo: () => log.push('eco'), crack: () => log.push('frana'), chest: () => log.push('forziere'), find: (f) => log.push(f.tale), note: (n, how) => { if (how !== 'demo') log.push(`${how}${n}`); }, trial: (news) => { if (news === 'done') world.solved(); } });
   world.begin();
   return { world, log, met };
 }
@@ -56,9 +71,12 @@ describe('World', () => {
     for (const place of PLACES) {
       expect(world.place).toBe(place);
       if (place.free) { // si passa senza combattere, tranne chi chiude la strada
-        if (place.puzzle) for (const i of place.puzzle.order) { go(place.start); go(place.puzzle.stones[i]); } else if (place.encounters.some((e) => e.last)) go(place.encounters.find((e) => e.last)!);
-        const boss = world.bands.find((b) => b.guard || b.last);
-        if (boss) world.won(boss, 10, 0); else go(place.exit);
+        if (place.puzzle) for (const i of place.puzzle.order) { go(place.start); go(place.puzzle.stones[i]); }
+        const guard = world.bands.find((b) => b.guard);
+        if (guard) world.won(guard, 10, 0);
+        if (place.trial) solve(world); else if (!place.puzzle && place.encounters.some((e) => e.last)) go(place.encounters.find((e) => e.last)!);
+        for (let boss; (boss = world.bands.find((b) => b.last));) world.won(boss, 10, 0);
+        if (!world.open) go(place.exit);
         expect([world.open, world.bands]).toEqual([true, []]);
       }
       while (world.bands.length) { const [b] = world.seen; expect(b.last && world.bands.some((o) => !o.last)).toBe(false); world.won(b, 10, 0); }
@@ -83,7 +101,7 @@ describe('nemici di ronda', () => {
   it('chi li prende alle spalle parte in vantaggio, chi è inseguito no', () => {
     const seen: boolean[] = [];
     for (const [x, chasing] of [[-10, false], [10, false], [-10, true]] as const) {
-      const w = new World({ arrive() {}, rise() {}, open() {}, meet: (_, behind) => seen.push(behind), finish() {}, echo() {}, crack() {}, chest() {}, find() {}, note() {} });
+      const w = new World({ arrive() {}, rise() {}, open() {}, meet: (_, behind) => seen.push(behind), finish() {}, echo() {}, crack() {}, chest() {}, find() {}, note() {}, trial() {} });
       w.begin();
       Object.assign(w.bands[0], { aim: 0, pause: chasing ? 0 : 99, chasing });
       Object.assign(w.player, { x: w.bands[0].x + x, y: w.bands[0].y });
@@ -142,7 +160,7 @@ describe('luoghi', () => {
   });
   it.each(PLACES)('$id: partenza, gruppi e varco sono liberi', (place) => {
     for (const p of [place.start, { x: place.chest.x, y: place.chest.y + 16 }, ...place.encounters, ...place.encounters.flatMap((e) => e.route ?? []), place.exit, ...(place.echo ? [place.echo] : [])])
-      expect(place.solids.filter((s) => Math.abs(p.x - s.x) < s.half + 6 && Math.abs(p.y - s.y) < s.half + 6), `${p.x},${p.y}`).toEqual([]);
+      expect([...place.solids, ...(place.trial ? new Trial(place.trial, [], place.start).solids : [])].filter((s) => Math.abs(p.x - s.x) < s.half + 6 && Math.abs(p.y - s.y) < s.half + 6), `${p.x},${p.y}`).toEqual([]);
   });
 
   it('in ogni luogo Atzara può raggiungere a piedi il forziere, l\'eco, ciò che chiude il varco e l\'uscita', () => {
@@ -158,9 +176,10 @@ describe('luoghi', () => {
         }
         return [...seen.values()];
       };
-      const fixed = [...p.solids, { ...p.chest, half: 7 }, ...[...p.finds ?? [], ...p.puzzle?.stones ?? []].map((f) => ({ ...f, half: 5 }))], closed = walk([...fixed, ...(p.rubble ? [p.rubble] : [])]), open = walk(fixed);
+      const fixed = [...p.solids, { ...p.chest, half: 7 }, ...[...p.finds ?? [], ...p.puzzle?.stones ?? []].map((f) => ({ ...f, half: 5 })), ...(p.trial ? new Trial(p.trial, [], p.start).solids : [])], closed = walk([...fixed, ...(p.rubble ? [p.rubble] : [])]), open = walk(fixed);
       const near = (spots: { x: number; y: number }[], goal: { x: number; y: number }, reach: number) => spots.some((s) => Math.hypot(s.x - goal.x, s.y - goal.y) < reach);
       expect(near(closed, p.chest, WALK.chest), `${p.id}: forziere`).toBe(true);
+      for (const f of p.trial?.kind === 'massi' ? [] : p.trial?.spots ?? []) expect(near(closed, f, WALK.stone), `${p.id}: enigma ${f.x},${f.y}`).toBe(true);
       for (const f of [...p.finds ?? [], ...p.puzzle?.stones ?? []]) expect(near(closed, f, WALK.find), `${p.id}: ${f.x},${f.y}`).toBe(true);
       if (p.echo) expect(near(closed, p.echo, WALK.exit), `${p.id}: eco`).toBe(true);
       if (p.rubble) { const r = p.rubble; expect(closed.some((s) => Math.max(Math.abs(s.x - r.x), Math.abs(s.y - r.y)) < r.half + half + 3), `${p.id}: chiusura`).toBe(true); }

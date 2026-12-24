@@ -1666,4 +1666,24 @@ export const TALKS: Record<NonNullable<Find['who']>, Scene> = {
     { say: 'atzara', text: 'Non avete paura, da sola, vicino a quella porta nella roccia?' },
     { say: 'filumena', text: 'Paura di chi? Quella è una casa delle Janas. Se ti chiamano, rispondi con educazione. E prendi qualcosa per la strada.' },
   ],
+  efis: [
+    { say: 'efis', text: 'Non dire a Luxia che sono sceso. Mi sono vergognato di averti lasciata andare da sola.' },
+    { say: 'atzara', text: 'Efis! E le ombre?' },
+    { say: 'efis', text: 'Me ne sto fermo e buono. Senti, qui i vecchi accendevano le lanterne sempre nello stesso ordine. Se la montagna ricorda qualcosa, ricorda quello.' },
+  ],
+  mascherata: [
+    { say: 'mascherata', text: 'Sei tu, la ragazza senza maschera. Io qui vengo ad ascoltare. Una volta, a quest\'ora, in questo vicolo si cantava.' },
+    { say: 'atzara', text: 'Ti manca?' },
+    { say: 'mascherata', text: 'Non lo so. Però i piedi mi portano sempre qui. Tieni, questo lo tenevo per chi avesse avuto fame.' },
+  ],
+  mariedda: [
+    { say: 'mariedda', text: 'Sst! Il nonno crede che io sia al porto. Volevo vedere se qui c\'è un po\' di vento per l\'aquilone.' },
+    { say: 'atzara', text: 'È pericoloso, Mariedda. Le pupias girano dappertutto.' },
+    { say: 'mariedda', text: 'Ma ci sono le voci perdute! Se le prendi per mano ti seguono. Però se qualcuno ti corre dietro si spaventano, come me.' },
+  ],
+  larentu: [
+    { say: 'larentu', text: 'Non fateci caso. Ho portato un pezzo di pane alle piccole, come faceva mia nonna.' },
+    { say: 'atzara', text: 'Ne saranno felici, Tziu Larentu. E Murru?' },
+    { say: 'larentu', text: 'Con le pecore. Ora che ricordo il suo nome, mi ascolta. Tenete, ne ho portato anche per voi. E attenti a quel filo: mia nonna diceva che non deve mai incrociarsi.' },
+  ],
 };

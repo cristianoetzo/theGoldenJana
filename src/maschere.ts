@@ -101,6 +101,7 @@ export function buildPiazza(): Scenery {
   k.wall(-240, front + 44, -26, front + 44, 8, 8); k.wall(26, front + 44, 240, front + 44, 8, 8);
   k.haze('mist', [[-150, 46, edge - 90, 300, 60], [150, 50, edge - 100, 300, 60]], 0.3, '#d88aa0');
   k.chest(worldX(chest.x), worldZ(chest.y));
+  k.slabs(place('piazza').finds);
   return k.finish({ pitch: 0.4, aim: 24 });
 }
 
@@ -151,6 +152,7 @@ export function buildVicoli(): Scenery {
   k.wall(-240, front + 44, -28, front + 44, 8, 8); k.wall(28, front + 44, 240, front + 44, 8, 8);
   k.haze('mist', [[-130, 14, edge + 20, 220, 40], [130, 14, edge + 26, 220, 40], [0, 50, edge - 80, 420, 80]], 0.3, '#8a9ad8');
   k.chest(worldX(chest.x), worldZ(chest.y));
+  k.slabs(place('vicoli').finds); k.trial(place('vicoli').trial!);
   return k.finish({ pitch: 0.42, aim: 24 }, (time) => { glow.material.opacity = 0.6 + Math.sin(time * 1.7) * 0.2; });
 }
 
@@ -208,5 +210,6 @@ export function buildSantuario(): Scenery {
   k.haze('beam', [[gx, 60, edge + 26, 30, 150], [0, 80, -50, 44, 200]], 0.12, '#ffd8a0');
   k.haze('mist', [[-130, 10, 0, 200, 34], [130, 10, 10, 200, 34]], 0.22, '#d89a80');
   k.chest(worldX(chest.x), worldZ(chest.y));
+  k.slabs(place('santuario').finds);
   return k.finish({ pitch: 0.4, aim: 25 });
 }

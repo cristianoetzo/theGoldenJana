@@ -79,6 +79,7 @@ export function buildAltopiano(): Scenery {
   k.haze('beam', [[-100, 90, -70, 60, 210]], 0.1);
   k.lamp(px + 30, 16, pz + 40, '#ffb45a'); k.lamp(ex, 26, edge + 22, '#ffe0a0'); k.lamp(110, 24, 20, '#ffd8a0');
   k.chest(worldX(chest.x), worldZ(chest.y));
+  k.slabs(place('altopiano').finds);
   return k.finish({ pitch: 0.41, aim: 24 });
 }
 
@@ -147,6 +148,7 @@ export function buildNecropoli(): Scenery {
   k.lamp(ex, 24, edge + 26, '#ffb060'); k.lamp(-104, 28, edge + 26, '#ff9a5a'); k.lamp(108, 28, edge + 26, '#ff9a5a');
   k.chest(worldX(chest.x), worldZ(chest.y));
   lit.visible = false;
+  k.slabs(place('necropoli').finds); k.trial(place('necropoli').trial!);
   return k.finish({ pitch: 0.4, aim: 27 });
 }
 
@@ -212,5 +214,6 @@ export function buildIpogeo(): Scenery {
   k.haze('mist', [[-120, 8, 0, 220, 26], [120, 8, 20, 220, 26]], 0.18, '#e8a080');
   k.lamp(dx, 26, edge + 24, '#ffcf8a'); k.lamp(-100, 26, edge + 34, '#ff9a5a'); k.lamp(100, 26, edge + 34, '#ff9a5a');
   k.chest(worldX(chest.x), worldZ(chest.y));
+  k.slabs(place('ipogeo').finds);
   return k.finish({ pitch: 0.4, aim: 27 });
 }

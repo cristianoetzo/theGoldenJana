@@ -60,6 +60,7 @@ export function buildCampo(): Scenery {
   k.scatter(paint.tuft(4), 70, (x, z) => Math.hypot(x, z * 1.35) > 112);
   k.haze('beam', [[-120, 74, -40, 36, 200], [40, 78, -60, 30, 200]], 0.13);
   k.haze('mist', [[-160, 40, edge - 120, 280, 60], [160, 44, edge - 130, 280, 60]], 0.45, '#ffcfa0');
+  k.slabs(place('campo').finds);
   return k.finish({ pitch: 0.4, aim: 25 }, (time) => { wheel.rotation.z = time * 0.35; });
 }
 
@@ -95,6 +96,7 @@ export function buildGalleria(): Scenery {
   for (let x = -220; x < 230; x += 34) if (Math.abs(x) > 30) k.rock(x, front + 46, r.between(8, 13), -3, CAVE);
   k.haze('mist', [[-120, 22, edge + 2, 220, 50], [130, 24, edge + 4, 220, 50], [0, 20, edge - 8, 90, 60]], 0.3, '#8a7aa0');
   k.chest(worldX(chest.x), worldZ(chest.y));
+  k.slabs(place('galleria').finds); k.trial(place('galleria').trial!);
   return k.finish({ pitch: 0.42, aim: 24 });
 }
 
@@ -138,5 +140,6 @@ export function buildSala(): Scenery {
   k.haze('mist', [[-110, 24, gz - 14, 220, 60], [110, 24, gz - 14, 220, 60], [0, 120, edge - 50, 420, 120]], 0.3, '#5a7ac8');
   k.haze('beam', [[-60, 96, -70, 40, 240], [70, 100, -60, 34, 240]], 0.1, '#9fd0ff');
   k.chest(worldX(chest.x), worldZ(chest.y));
+  k.slabs(place('sala').finds);
   return k.finish({ pitch: 0.38, aim: 32 });
 }
