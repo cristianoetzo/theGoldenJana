@@ -57,7 +57,7 @@ export class BattleView {
     this.less.setAttribute('aria-label', 'Meno Boost'); this.more.setAttribute('aria-label', 'Più Boost');
     IDS.forEach((id, i) => {
       const s = SKILLS[id], row = make('button', id in ITEMS ? 'skill item' : 'skill');
-      row.append(icon(id), make('span', 'name', s.name), make('span', 'cost', s.life ? 'vita' : s.cost ? String(s.cost) : ''));
+      row.append(icon(id), make('span', 'name', s.name), make('span', 'cost', s.life ? 'vita' : s.once ? '×1' : s.cost ? String(s.cost) : ''));
       row.addEventListener('click', () => { if (!this.choosing) return; if (this.skill === i && matchMedia('(hover: hover)').matches) this.confirm(); else { this.skill = i; this.refresh(); } });
       row.addEventListener('mousedown', (e) => e.preventDefault()); // il fuoco resta alla tastiera
       this.rows.push(row);
@@ -86,6 +86,7 @@ export class BattleView {
     this.stone = false;
     this.haze = this.fate = 0;
     this.lost = null;
+    this.faces.delete('hero'); // può essere cambiata dall'ultimo scontro
     this.stage.enterFight(battle.foes);
     for (const t of this.tags) t.box.remove();
     this.tags = battle.foes.map((f, i) => {
@@ -168,7 +169,7 @@ export class BattleView {
   private confirm(): void {
     if (!this.choosing) return;
     const id = IDS[this.skill];
-    if (!this.battle.canUse(id)) { play('empty'); this.say(id in ITEMS ? 'La bisaccia ne è vuota' : this.battle.lost?.skill === id ? 'Atzara non se la ricorda più' : SKILLS[id].life ? 'Non le resta abbastanza vita' : 'Non c\'è abbastanza filo'); return; }
+    if (!this.battle.canUse(id)) { play('empty'); this.say(id in ITEMS ? 'La bisaccia ne è vuota' : this.battle.lost?.skill === id ? 'Atzara non se la ricorda più' : this.battle.spent.has(id) ? 'Rinascere è possibile una volta sola' : SKILLS[id].life ? 'Non le resta abbastanza vita' : 'Non c\'è abbastanza filo'); return; }
     this.choosing = false;
     const events = this.battle.act(id, this.boost, this.target);
     this.refresh();
@@ -329,6 +330,14 @@ export class BattleView {
         this.float('hero', e.amount ? `-${e.amount} Boost` : 'Nessun effetto', e.amount ? 'pain' : 'plain');
         this.refresh();
         await this.wait(520);
+      } else if (e.type === 'rebirth') {
+        await this.wait(stage.heroPlay('cast'));
+        play('song');
+        stage.effect('luce', 'hero', 3); stage.effect('erbe', 'hero'); stage.burst('hero', 'gold', 70);
+        this.float('hero', 'Rinata', 'cure');
+        this.shownHp = e.hp; this.shownThread = e.thread;
+        this.setStatus(e.hp, e.thread);
+        await this.wait(900);
       } else if (e.type === 'offer') {
         await this.wait(stage.heroPlay('cast'));
         stage.burst('hero', 'blood', 26); stage.burst('hero', 'gold', 26);

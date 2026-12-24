@@ -11,7 +11,8 @@ function walk(scene: Scene, here: Set<string>, dark: boolean): boolean {
       here.clear(); ends[0][1].forEach((w) => here.add(w));
       dark = ends[0][0];
     }
-    if ('when' in s) for (const branch of [s.then, s.otherwise ?? []]) { const then = new Set(here); expect(walk(branch, then, dark)).toBe(dark); expect(then).toEqual(here); }
+    const roads = 'when' in s ? [s.then, s.otherwise ?? []] : 'give' in s ? [...Object.values(s.each), s.none] : [];
+    for (const branch of roads) { const then = new Set(here); expect(walk(branch, then, dark)).toBe(dark); expect(then).toEqual(here); }
     if ('enter' in s) here.add(s.enter);
     if ('leave' in s) here.delete(s.leave);
     const who = 'say' in s ? s.say : 'walk' in s ? s.walk : 'look' in s && !('enter' in s) ? s.look : FACELESS;

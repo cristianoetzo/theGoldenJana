@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import atlasUrl from './assets/atzara.png?inline';
 import rects from './assets/atzara.json';
+import { silver } from './silver';
 import { FACINGS, type Facing } from './world';
 
 /**
@@ -94,13 +95,23 @@ export class Puppet {
   private turning = 0;
   private clip: { keys: [number, Pose][]; at: number } | null = null;
 
+  private material: THREE.MeshBasicMaterial;
+  private atlases: [human: THREE.Texture, jana: THREE.Texture | null];
+
+  /** Rinata Jana: capelli d'argento, occhi d'ambra. */
+  set reborn(on: boolean) {
+    const [human, jana] = this.atlases;
+    if (!this.ready) return;
+    this.material.map = on ? jana ?? (this.atlases[1] = this.sharp(new THREE.CanvasTexture(silver(human.image as HTMLImageElement, 512, 1024)))) : human;
+  }
+  get reborn(): boolean { return this.material.map !== this.atlases[0]; }
+  private sharp(t: THREE.Texture): THREE.Texture { t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; return t; }
+
   constructor(private readonly renderer: THREE.WebGLRenderer, loaded: () => void) {
     this.texture = this.target.texture;
-    const atlas = new THREE.TextureLoader().load(atlasUrl, () => { this.ready = true; loaded(); });
-    atlas.magFilter = atlas.minFilter = THREE.NearestFilter;
-    atlas.generateMipmaps = false;
-    atlas.colorSpace = THREE.SRGBColorSpace;
-    const material = new THREE.MeshBasicMaterial({ map: atlas, alphaTest: 0.5, side: THREE.DoubleSide, depthTest: false, depthWrite: false, toneMapped: false });
+    const atlas = this.sharp(new THREE.TextureLoader().load(atlasUrl, () => { this.ready = true; loaded(); }));
+    this.atlases = [atlas, null];
+    const material = this.material = new THREE.MeshBasicMaterial({ map: atlas, alphaTest: 0.5, side: THREE.DoubleSide, depthTest: false, depthWrite: false, toneMapped: false });
     const add = (part: Part, view: number, order: number, [x, y, w, h, u, v]: number[]) => {
       const nx = Math.ceil(w / 5), ny = Math.ceil(h / 5), base = new Float32Array((nx + 1) * (ny + 1) * 2), uv = new Float32Array(base.length), index: number[] = [];
       for (let j = 0, n = 0; j <= ny; j++) for (let k = 0; k <= nx; k++, n++) {
