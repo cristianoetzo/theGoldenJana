@@ -91,5 +91,7 @@ I numeri che cambiano la sensazione del gioco (abilità, nemici, scudi, luoghi) 
 - `src/puppet.ts`: Atzara a fotogrammi, in pixel grandi: otto direzioni, 24 fotogrammi a passo, le mosse di battaglia e la versione Jana.
 - `tools/atzara/build.py`: prepara quei fotogrammi in `src/assets` a partire dalle viste disegnate (`python3 tools/atzara/build.py`, servono numpy e Pillow).
 - `src/stage.ts`: disegna tutto con three.js (luci, ombre, sfocatura, telecamera).
+- `src/effects.ts`: quale effetto compare a ogni colpo, magia o cura, e come sta in piedi nella scena 3D; anche le fiamme dei fuochi.
+- `src/pixelfx/`: gli effetti in pixel presi da [pixelfx](https://github.com/patch-gg/pixelfx), di Patch e Hugo Duprez, con licenza MIT.
 - `src/corte.ts` (il villaggio), `src/vigna.ts`, `src/nuraghe.ts`, `src/bosco.ts`, `src/miniera.ts` (i tre luoghi del capitolo II), `src/maschere.ts` (i tre del capitolo III), `src/laghetto.ts` (i tre del capitolo IV), `src/isola.ts` (i tre del capitolo V), `src/domus.ts` (i tre del capitolo VI), `src/montagna.ts` (i tre del capitolo VII) e `src/kit.ts`: i luoghi e i pezzi con cui sono costruiti.
 - `src/figures.ts` e `src/bake.ts`: nemici e personaggi, modellati in 3D e ridotti a pixel grandi con la stessa tavolozza e lo stesso contorno di Atzara.

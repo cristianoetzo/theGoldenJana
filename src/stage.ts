@@ -8,6 +8,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { Baker, chunky } from './bake';
 import type { Foe, Who } from './battle';
 import { buildBosco } from './bosco';
+import { blow, Effects, Fires, type CueId } from './effects';
 import { buildCorte } from './corte';
 import { buildPiazza, buildSantuario, buildVicoli } from './maschere';
 import { buildCampo, buildGalleria, buildSala } from './miniera';
@@ -267,6 +268,8 @@ export class Stage {
   private lashing = 9;
   private lashAt = new THREE.Vector3();
   private effects: Effect[] = [];
+  private readonly gallery = new Effects(this.scene);
+  private readonly fires = new Fires(this.scene, 0.5);
   private cubes: THREE.InstancedMesh;
   private count = 0;
   private sparks: Bit[] = [];
@@ -355,6 +358,7 @@ export class Stage {
     for (const p of Object.values(this.places)) p.group.visible = p === this.scenery;
     this.open = 0;
     this.sparks = [];
+    this.gallery.clear();
     this.light(place.mood, 0);
     this.settle();
     this.prepare(place);
@@ -634,6 +638,7 @@ export class Stage {
     for (const b of this.bands.values()) b.visible = true;
     this.fighters = [];
     this.effects = [];
+    this.gallery.clear();
     this.hazy = false;
     this.rope = null;
     this.heroDown = this.aura = 0;
@@ -684,6 +689,19 @@ export class Stage {
   effect(kind: Effect['kind'], who: Who, power = 0): void {
     this.effects.push({ kind, at: this.point(who, kind === 'luce' || kind === 'vento' || kind === 'boost' || kind === 'erbe' ? 'foot' : 'chest'), time: 0, span: kind === 'break' ? 0.6 : 0.9, power });
   }
+
+  /** Un effetto della galleria ai piedi di chi lo riceve; su più bersagli insieme costa come su uno. */
+  show(id: CueId, ...to: Who[]): void {
+    const alive = to.filter((w) => typeof w !== 'number' || this.fighters[w].fade > 0.5 || id === 'svanisce' || id === 'libero');
+    if (!alive.length) return;
+    const aimed = id === 'colpo' || id === 'debole' || id === 'rotto' || id === 'tonfo', high = id === 'occhi' || id === 'libero';
+    const height = Math.round(this.point(alive[0], 'chest').y / 1.04);
+    this.gallery.play(id, alive.map((w) => (high ? this.point(w, 'chest') : this.point(w, 'foot'))), FIGHT.pitch, { toLeft: alive[0] === 'hero' && id !== 'difesa', dim: this.calm.matches, options: aimed ? { height } : {} });
+  }
+  /** Il colpo di un nemico arriva su Atzara. */
+  struck(kind: FoeKind, heavy: boolean): void { this.show(blow(kind, heavy), 'hero'); }
+  /** Lo stesso, ma in un punto della mappa. */
+  showAt(id: CueId, p: Point): void { this.gallery.play(id, [new THREE.Vector3(worldX(p.x), 0, worldZ(p.y))], this.view.pitch, { dim: this.calm.matches }); }
 
   burst(who: Who, tint: Tint, count: number): void { this.sparkle(this.point(who, 'chest'), tint, count); }
   private sparkle(at: THREE.Vector3, tint: Tint, count: number): void {
@@ -841,7 +859,7 @@ export class Stage {
   }
 
   /** Il nemico battuto svanisce. */
-  foeFall(i: number): void { this.fighters[i].fade = 0.99; this.burst(i, 'gold', 26); }
+  foeFall(i: number, freed = false): void { this.fighters[i].fade = 0.99; this.show(freed ? 'libero' : 'svanisce', i); this.burst(i, 'gold', 26); }
 
   render(world: World, delta: number): void {
     const dt = Math.min(delta, 100) / 1000;
@@ -867,7 +885,8 @@ export class Stage {
     }
     this.drawFriend(world, dt);
     this.drawActors(dt);
-    for (const [x, y, z, s] of this.scenery.fires) this.flame(x, y, z, s * 3.2, 26);
+    this.fires.update(dt, this.scenery.fires);
+    this.gallery.update(dt);
     this.fighters.forEach((f, i) => this.drawFighter(f, i, dt));
     this.effects = this.effects.filter((e) => (e.time += dt) < e.span);
     for (const e of this.effects) this.drawEffect(e);

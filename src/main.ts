@@ -53,7 +53,7 @@ const world = new World({
     if (news === 'done') { void solved(); return; }
     play(news === 'right' ? 'light' : news === 'wrong' ? 'empty' : world.trial?.plan.kind === 'massi' ? 'parry' : 'pick');
   },
-  chest: (loot) => { void sheet(() => sheets.spoils('Nel forziere', world.hero, loot)); },
+  chest: (loot) => { stage?.showAt('forziere', world.place.chest); void sheet(() => sheets.spoils('Nel forziere', world.hero, loot)); },
   finish: () => {
     queueMicrotask(async () => {
       await scene('end');
