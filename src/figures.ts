@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ball, bend, limb, loft, surface, tone, tube, type Paint, type V3 } from './model';
-import { arm as limbs, hand, head, skirt, stride } from './people';
+import { arm as limbs, hand, head, skirt, flap, stride } from './people';
 
 /** Le figure del gioco come statuine: circa un'unità per pixel, piedi a zero, sguardo verso +z. */
 
@@ -14,7 +14,7 @@ const barrel = (rings: [z: number, rx: number, ry: number, y: number][], paint: 
 
 /** Ombra: un cencio di buio che fluttua, con occhi chiari e dita lunghe. */
 export function shade(step: number): THREE.Group {
-  const all = new THREE.Group(), sway = step ? 1 : -1;
+  const all = new THREE.Group(), sway = flap(step, -1, 1);
   const dark = (u: number, v: number, p: THREE.Vector3) => (Math.sin(u * 44 + v * 5) > 0.55 ? '#43345f' : Math.sin(p.y * 0.9 + p.x) > 0.8 ? '#33284c' : '#1d1530');
   all.add(surface((u, v) => { // il corpo si sfilaccia verso il basso
     const a = u * Math.PI * 2, tail = v ** 1.4, r = (Math.sin(Math.min(1, v * 2.4 + 0.02) * Math.PI / 2) * 10.5) * (1 - tail * 0.72) * (1 + Math.sin(a * 7) * 0.16 * v);
@@ -82,7 +82,7 @@ export function eater(step: number): THREE.Group {
 
 /** Il pipistrello delle gallerie, orecchie grandi e ali con le vene azzurre. */
 export function bat(step: number): THREE.Group {
-  const all = new THREE.Group(), up = step ? 1 : -0.55;
+  const all = new THREE.Group(), up = flap(step, -0.55, 1);
   const fur = (u: number, v: number) => (Math.sin(u * 60 + v * 34) > 0.5 ? '#5b4a58' : '#372c3a');
   all.add(ball([0, 26, 0], [6, 7.6, 5.6], fur), ball([0, 34.5, 2.6], [5.4, 5, 4.8], fur), ball([0, 33, 7], [2.4, 1.9, 1.5], '#a8747c', 14));
   for (const s of [-1, 1]) {
@@ -359,7 +359,7 @@ export function water(): THREE.Group {
 
 /** Una pupia de filu: una bambola di lana grande come una persona, mossa da fili che salgono nel nulla. */
 export function pupia(step: number): THREE.Group {
-  const all = new THREE.Group(), sway = step ? 1 : -1;
+  const all = new THREE.Group(), sway = flap(step, -1, 1);
   const wool: Paint = (u, v, p) => { const w = Math.sin(v * 58 + u * 7); return Math.sin(p.x * 2.1 + p.y * 1.3) * Math.sin(p.y * 0.9 - p.z) > 0.8 ? '#a8323a' : w > 0.55 ? '#fff8e6' : w < -0.6 ? '#a8977c' : '#dccdae'; };
   all.add(surface((u, v) => { const a = u * Math.PI * 2, r = 5.4 + v ** 0.8 * 8.4 + Math.sin(a * 9) * 0.8 * v; return [Math.sin(a) * r + sway * v * 2.4, 34 - v * (22 + Math.sin(a * 6 + sway) * 3 * v), Math.cos(a) * r * 0.85]; }, (u, v) => (v > 0.88 ? '#6a1f2c' : v > 0.6 && v < 0.68 ? '#ffd06a' : Math.sin(u * 76) > 0.35 ? '#c23a44' : '#982a38'), 80, 26)); // la gonnella rossa
   all.add(ball([0, 39, 0], [6.6, 8.6, 5.6], wool, 40), limb([0, 33, 0], [0, 34.6, 0], 6.4, 6.4, '#ffd06a'), ball([sway, 54, 1], [8.2, 8.6, 7.4], wool, 46));
@@ -469,7 +469,7 @@ export function loom(): THREE.Group {
 
 /** Ammutadori: il demone che si siede sul petto di chi dorme. Accovacciato, pesante, con una pila di berrette rosse. */
 export function nightmare(step: number): THREE.Group {
-  const all = new THREE.Group(), sway = step ? 1 : -1, skin: Paint = (u, v, p) => (Math.sin(p.x * 1.9 + Math.sin(p.y * 1.1) * 1.4) * Math.sin(p.y * 1.5 + p.z) > 0.86 ? '#8094d0' : Math.sin(u * 30 + v * 22) > 0.7 ? '#35407a' : p.y < 14 ? '#35407a' : '#5463a8');
+  const all = new THREE.Group(), sway = flap(step, -1, 1), skin: Paint = (u, v, p) => (Math.sin(p.x * 1.9 + Math.sin(p.y * 1.1) * 1.4) * Math.sin(p.y * 1.5 + p.z) > 0.86 ? '#8094d0' : Math.sin(u * 30 + v * 22) > 0.7 ? '#35407a' : p.y < 14 ? '#35407a' : '#5463a8');
   all.add(ball([0, 19, 0], [14, 14, 11], skin, 40), ball([0, 14, 8], [9.4, 8.6, 6], (_u, _v, p) => (Math.sin(p.y * 2.4) > 0.7 ? '#7f8cc8' : '#a0aadc'), 30)); // il pancione
   all.add(ball([sway * 0.8, 35, 5], [10.6, 8.8, 9], skin, 44));
   for (const s of [-1, 1]) {
@@ -515,7 +515,7 @@ export function idol(step: number): THREE.Group {
 
 /** Sa Musca Macedda: grande come un bue, con gli occhi rossi e la corazza d'oro del tesoro che custodiva. */
 export function fly(step: number): THREE.Group {
-  const all = new THREE.Group(), up = step ? 1 : -0.5;
+  const all = new THREE.Group(), up = flap(step, -0.5, 1);
   const shell: Paint = (u, v, p) => (Math.sin(p.x * 0.8 + p.y * 0.5) * Math.sin(p.y * 0.9 - p.z * 0.6) > 0.72 ? '#5fe0b0' : Math.sin(u * 44 + v * 18) > 0.75 ? '#3a5a50' : '#1c2c30');
   const gold: Paint = (_u, _v, p) => (Math.sin(p.y * 1.4 + p.x * 0.3) > 0.55 ? '#ffe08a' : Math.sin(p.x * 2.1 + p.y) > 0.8 ? '#8a5414' : '#d8982e');
   all.add(ball([0, 52, -2], [19, 17, 17], shell, 50));
@@ -593,7 +593,7 @@ export function penitent(step: number): THREE.Group {
 
 /** Stria: la strega che prende la forma del barbagianni. */
 export function owl(step: number): THREE.Group {
-  const all = new THREE.Group(), up = step ? 1 : -0.7;
+  const all = new THREE.Group(), up = flap(step, -0.7, 1);
   const plume: Paint = (u, v, p) => (Math.sin(p.x * 2.1 + Math.floor(p.y * 0.55) * 2) * Math.sin(p.y * 1.7) > 0.62 ? '#6a4a3a' : Math.sin(u * 36 + v * 24) > 0.6 ? '#f4dcb0' : p.z > 4 ? '#fff4dc' : '#c89858');
   all.add(ball([0, 30, 0], [13.6, 18, 11.4], plume, 60), ball([0, 50, 2], [13, 12, 10.6], plume, 50));
   // il disco del viso, a cuore

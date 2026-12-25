@@ -88,8 +88,8 @@ I numeri che cambiano la sensazione del gioco (abilità, nemici, scudi, luoghi) 
 - `src/world.ts`: l'esplorazione, con i gruppi di nemici e il passaggio tra i luoghi.
 - `src/story.ts`: le scene dei capitoli, scritte come elenchi di passi (battute, inquadrature, movimenti, scelte).
 - `src/scene.ts`: il regista che le recita e permette di saltarle.
-- `src/puppet.ts`: Atzara. Le sue otto viste in `src/assets` si piegano a ogni fotogramma; in battaglia il braccio si stacca.
-- `src/silver.ts`: ricolora quelle viste quando Atzara rinasce Jana.
+- `src/puppet.ts`: Atzara a fotogrammi, in pixel grandi: otto direzioni, 24 fotogrammi a passo, le mosse di battaglia e la versione Jana.
+- `tools/atzara/build.py`: prepara quei fotogrammi in `src/assets` a partire dalle viste disegnate (`python3 tools/atzara/build.py`, servono numpy e Pillow).
 - `src/stage.ts`: disegna tutto con three.js (luci, ombre, sfocatura, telecamera).
 - `src/corte.ts` (il villaggio), `src/vigna.ts`, `src/nuraghe.ts`, `src/bosco.ts`, `src/miniera.ts` (i tre luoghi del capitolo II), `src/maschere.ts` (i tre del capitolo III), `src/laghetto.ts` (i tre del capitolo IV), `src/isola.ts` (i tre del capitolo V), `src/domus.ts` (i tre del capitolo VI), `src/montagna.ts` (i tre del capitolo VII) e `src/kit.ts`: i luoghi e i pezzi con cui sono costruiti.
-- `src/figures.ts` e `src/bake.ts`: nemici e personaggi, modellati in 3D e ridotti a pixel art.
+- `src/figures.ts` e `src/bake.ts`: nemici e personaggi, modellati in 3D e ridotti a pixel grandi con la stessa tavolozza e lo stesso contorno di Atzara.

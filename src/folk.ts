@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ball, limb, loft, surface, tone, tube, type Paint, type V3 } from './model';
-import { BLINK, man, stride, woman, wool, type Face, type Woman } from './people';
+import { BLINK, WALK, man, stride, woman, wool, type Face, type Woman } from './people';
 
 /** Chi si incontra per strada: ogni persona con il suo volto, il suo costume e le sue cose. */
 
@@ -234,7 +234,7 @@ export function herbalist(step: number): THREE.Group {
 export function girl(step: number): THREE.Group {
   const w = woman(step, {
     face: blink({ skin: '#dda27a', hair: '#4e2f1e', iris: '#4a7a8a', child: true, lips: '#c8584e' }, step), skirt: { color: '#e0a234', hem: '#fff2d0', band: garden('#c8703a', '#fff2d0', '#7aa04a', '#ffffff'), top: 33, wide: 13, folds: 16, floor: 9 }, bodice: '#3f7a94', trim: '#fff0c0', shoes: null,
-    hands: step && step <= 8 ? undefined : { left: [[-9.6, 31, 5.6], [-10.4, 27.4, 8]], right: [[8.2, 40, 9], [9.4, 44, 11]] }, curl: 0.3,
+    hands: step && step <= WALK ? undefined : { left: [[-9.6, 31, 5.6], [-10.4, 27.4, 8]], right: [[8.2, 40, 9], [9.4, 44, 11]] }, curl: 0.3,
   });
   // sotto la gonna corta si vedono le gambe: i piedi della donna si spostano qui
   const swing = w.swing;
