@@ -120,3 +120,42 @@ export class Baker {
     return canvas;
   }
 }
+
+const INK = [22, 14, 26];
+/** Lo stile di Atzara: dimezza il disegno senza impastare i colori, ne tiene pochi e ripassa il contorno. */
+export function chunky(from: HTMLCanvasElement): HTMLCanvasElement {
+  const { width: W, height: H } = from, w = W >> 1, h = H >> 1, a = from.getContext('2d')!.getImageData(0, 0, W, H).data;
+  const out = document.createElement('canvas');
+  out.width = w; out.height = h;
+  const g = out.getContext('2d')!, image = g.createImageData(w, h), d = image.data;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const four = [0, 4, W * 4, W * 4 + 4].map((o) => (y * 2 * W + x * 2) * 4 + o).filter((o) => a[o + 3] > 0), n = four.length;
+    if (n < 2) continue;
+    let r = 0, gr = 0, b = 0, best = four[0], least = Infinity;
+    for (const o of four) { r += a[o] / n; gr += a[o + 1] / n; b += a[o + 2] / n; }
+    for (const o of four) { const far = (a[o] - r) ** 2 + (a[o + 1] - gr) ** 2 + (a[o + 2] - b) ** 2; if (far < least) { least = far; best = o; } }
+    // un pixel vero dei quattro, appena ammorbidito dagli altri
+    d.set(nearest(a[best] * 0.6 + r * 0.4, a[best + 1] * 0.6 + gr * 0.4, a[best + 2] * 0.6 + b * 0.4), (y * w + x) * 4);
+  }
+  const full = Uint8Array.from({ length: w * h }, (_, i) => (d[i * 4 + 3] ? 1 : 0));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x;
+    if (!full[i] && ((x && full[i - 1]) || (x < w - 1 && full[i + 1]) || (y && full[i - w]) || (y < h - 1 && full[i + w]))) d.set([...INK, 255], i * 4);
+  }
+  g.putImageData(image, 0, 0);
+  return out;
+}
+
+/** La tavolozza comune a tutte le figure: colori presi da Atzara e dagli altri personaggi. */
+const PALETTE = '110b141b0f14140f1e23171a201b272f1a193213264111192118372c222743261e243037362b2c33263c6118204c1d31332250583424453838273758344b436b292e811d2442315871412664433256464253603a8b342ea2252850445b374c704e31778850277f50366b5546655555c22b28456c665e5071b145303a6985955f35727942613a957a6455505c926e6372ad6d2ae6382ca76e3f977053755691887463677a7f50a17c7343b8507fa1e15c35c47f2f8ca047807084b58240ba7a51c8625c9c836994817f8663ac748c97d78f327f9d7c8f7f95cd8e4db98f69f67a4aaa927f719fae50a1d0977eb2e29e479f8f9cf8a830de996792aaa3c3a17ba572d0b8a191f4ae55b09eaa84bac2d9b082c9b09afcc454b39ccaa7c0b7c0aeb5eebf87c58ae9dbc0a28ad0e7fed76fcfbebfaed8d1ebcfaffad999dfcecbe1b4eafae0b9caf2e8f0ddd7fef1c8fbf4e6'.match(/.{6}/g)!.map((c) => [0, 2, 4].map((i) => parseInt(c.slice(i, i + 2), 16)).concat(255));
+const known = new Map<number, number[]>();
+function nearest(r: number, g: number, b: number): number[] {
+  const key = (r >> 2) << 12 | (g >> 2) << 6 | (b >> 2);
+  let best = known.get(key);
+  if (!best) {
+    let least = Infinity;
+    for (const c of PALETTE) { const m = (r + c[0]) / 2, far = (2 + m / 256) * (r - c[0]) ** 2 + 4 * (g - c[1]) ** 2 + (3 - m / 256) * (b - c[2]) ** 2; if (far < least) { least = far; best = c; } }
+    known.set(key, best!);
+  }
+  return best!;
+}

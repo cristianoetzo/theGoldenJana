@@ -5,7 +5,7 @@ import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { TexturePass } from 'three/examples/jsm/postprocessing/TexturePass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { Baker } from './bake';
+import { Baker, chunky } from './bake';
 import type { Foe, Who } from './battle';
 import { buildBosco } from './bosco';
 import { buildCorte } from './corte';
@@ -13,7 +13,7 @@ import { buildPiazza, buildSantuario, buildVicoli } from './maschere';
 import { buildCampo, buildGalleria, buildSala } from './miniera';
 import { argia, bat, boar, boy, bronze, CANDLES, crab, deep, eater, fly, giant, governor, idol, king, loom, nameless, nightmare, owl, ox, penitent, pupia, reeds, shade, sorrow, spinner, visage, water } from './figures';
 import { bard, bells, elder, fisher, freed, girl, herbalist, herder, jana, luminous, masked, master, miner, mother, piper, roper, rosa, shepherd, sister, sorter, veiled, vintner, wanderer, washer } from './folk';
-import { BLINK, WALK } from './people';
+import { BLINK, FLAP, WALK } from './people';
 import { buildCaverne, buildCuore, buildSentiero } from './montagna';
 import { billboard, pixelTexture, worldX, worldZ, type Scenery } from './kit';
 import { buildAltopiano, buildIpogeo, buildNecropoli } from './domus';
@@ -59,7 +59,7 @@ const CAST: Record<Kind, { size: { width: number; height: number }; foot: number
   lumina: { size: { width: 110, height: 190 }, foot: 16, sink: 8, detail: 2.5, pixel: 0.145, top: 26 },
   larentu: { size: { width: 136, height: 214 }, foot: 20, sink: 10, detail: 2.75, pixel: 0.25, top: 50 },
   pupia: { size: { width: 124, height: 250 }, foot: 16, sink: 8, detail: 2.7, pixel: 0.25, top: 46 },
-  cavuru: { size: { width: 210, height: 176 }, foot: 34, sink: 20, detail: 2.4, pixel: 0.235, top: 38 },
+  cavuru: { size: { width: 210, height: 230 }, foot: 34, sink: 20, detail: 2.4, pixel: 0.235, top: 38 },
   filonzana: { size: { width: 262, height: 314 }, foot: 30, sink: 15, detail: 2.6, pixel: 0.235, top: 62 },
   telargiu: { size: { width: 290, height: 334 }, foot: 30, sink: 16, detail: 2.3, pixel: 0.23, top: 66 },
   mariedda: { size: { width: 116, height: 196 }, foot: 18, sink: 9, detail: 2.7, pixel: 0.175, top: 32 },
@@ -84,8 +84,8 @@ const CAST: Record<Kind, { size: { width: number; height: number }; foot: number
   pipistrello: { size: { width: 150, height: 130 }, foot: 14, sink: 10, detail: 2.1, pixel: 0.25, top: 26 },
   argia: { size: { width: 150, height: 130 }, foot: 34, sink: 24, detail: 2.25, pixel: 0.25, top: 26 },
   mere: { size: { width: 168, height: 226 }, foot: 20, sink: 10, detail: 2.95, pixel: 0.25, top: 56 },
-  suta: { size: { width: 262, height: 260 }, foot: 34, sink: 20, detail: 2.4, pixel: 0.29, top: 64 },
-  gorru: { size: { width: 380, height: 372 }, foot: 46, sink: 26, detail: 2.2, pixel: 0.36, top: 110 },
+  suta: { size: { width: 310, height: 260 }, foot: 34, sink: 20, detail: 2.4, pixel: 0.29, top: 64 },
+  gorru: { size: { width: 430, height: 372 }, foot: 46, sink: 26, detail: 2.2, pixel: 0.36, top: 110 },
   efis: { size: { width: 116, height: 212 }, foot: 20, sink: 10, detail: 2.75, pixel: 0.25, top: 48 },
   luxia: { size: { width: 112, height: 196 }, foot: 18, sink: 9, detail: 2.7, pixel: 0.25, top: 45 },
   mamuthone: { size: { width: 140, height: 212 }, foot: 24, sink: 12, detail: 2.7, pixel: 0.25, top: 48 },
@@ -131,11 +131,16 @@ const mixAir = (a: Air, b: Air, k: number): Air => {
   return { sky: tint(a.sky, b.sky), fog: tint(a.fog, b.fog), near: n(a.near, b.near), up: tint(a.up, b.up), down: tint(a.down, b.down), soft: n(a.soft, b.soft), sun: tint(a.sun, b.sun), moon: tint(a.moon, b.moon), power: n(a.power, b.power), from: a.from.map((v, i) => n(v, b.from[i])) as Air['from'] };
 };
 /** Ritaglio del volto: larghezza e inizio dall'alto in parti dell'immagine, direzione e spostamento dal centro. */
-const FACES: Record<Kind, [wide: number, from: number, turn: number, aside?: number]> = { reula: [0.52, 0.06, 0], stria: [0.28, 0.24, 0], re: [0.34, 0.04, 0], ismentigadu: [0.3, 0.05, 0], pizzinnu: [0.56, 0.08, 0], cantadore: [0.56, 0.03, 0], ammutadori: [0.56, 0.3, 0], idolo: [0.4, 0.08, 0], macedda: [0.36, 0.16, 0], numene: [0.32, 0.04, 0], lumina: [0.54, 0.09, 0], larentu: [0.56, 0.08, 0], pupia: [0.5, 0.26, 0], cavuru: [0.8, -0.1, 1], filonzana: [0.34, 0.2, 0], telargiu: [0.44, 0.3, 0], mariedda: [0.52, 0.05, 0], barore: [0.6, 0, 0], pana: [0.52, 0.05, 0], annegau: [0.44, 0.21, 0], maimone: [0.32, 0.31, 0], abba: [0.36, 0.13, 0], rosa: [0.52, 0.05, 0], bisente: [0.56, 0.03, 0], filumena: [0.52, 0.05, 0], antoni: [0.56, 0.03, 0], ombra: [0.7, 0.12, 0], sirbone: [0.56, 0.22, 0, -0.12], mangiadora: [0.4, 0.13, 0], erchitu: [0.42, 0.2, 0, -0.11], elene: [0.56, 0.06, 0], padre: [0.56, 0.03, 0], gavinu: [0.56, 0.03, 0], jana: [0.56, 0.05, 0], madre: [0.52, 0.05, 0], pipistrello: [0.42, 0.16, 0], argia: [0.52, 0.3, 0], mere: [0.44, 0.03, 0], suta: [0.42, 0.24, 0], gorru: [0.3, 0.04, 0], efis: [0.56, 0.05, 0], luxia: [0.56, 0.05, 0], mamuthone: [0.5, 0.07, 0], issohadore: [0.5, 0.05, 0], guvernadore: [0.5, 0.1, 0], caratza: [0.62, 0.2, 0], riflesso: [0.62, 0.2, 0], bastianu: [0.56, 0.03, 0], mascherato: [0.56, 0.03, 0], mascherata: [0.52, 0.05, 0], liberato: [0.56, 0.03, 0], grazia: [0.52, 0.05, 0] };
+const FACES: Record<Kind, [wide: number, from: number, turn: number, aside?: number]> = { reula: [0.52, 0.06, 0], stria: [0.28, 0.24, 0], re: [0.34, 0.04, 0], ismentigadu: [0.3, 0.05, 0], pizzinnu: [0.56, 0.08, 0], cantadore: [0.56, 0.03, 0], ammutadori: [0.56, 0.3, 0], idolo: [0.4, 0.08, 0], macedda: [0.36, 0.16, 0], numene: [0.32, 0.04, 0], lumina: [0.54, 0.09, 0], larentu: [0.56, 0.08, 0], pupia: [0.5, 0.26, 0], cavuru: [0.8, 0.158, 1], filonzana: [0.34, 0.2, 0], telargiu: [0.44, 0.3, 0], mariedda: [0.52, 0.05, 0], barore: [0.6, 0, 0], pana: [0.52, 0.05, 0], annegau: [0.44, 0.21, 0], maimone: [0.32, 0.31, 0], abba: [0.36, 0.13, 0], rosa: [0.52, 0.05, 0], bisente: [0.56, 0.03, 0], filumena: [0.52, 0.05, 0], antoni: [0.56, 0.03, 0], ombra: [0.7, 0.12, 0], sirbone: [0.56, 0.22, 0, -0.12], mangiadora: [0.4, 0.13, 0], erchitu: [0.42, 0.2, 0, -0.11], elene: [0.56, 0.06, 0], padre: [0.56, 0.03, 0], gavinu: [0.56, 0.03, 0], jana: [0.56, 0.05, 0], madre: [0.52, 0.05, 0], pipistrello: [0.42, 0.16, 0], argia: [0.52, 0.3, 0], mere: [0.44, 0.03, 0], suta: [0.355, 0.24, 0], gorru: [0.265, 0.04, 0], efis: [0.56, 0.05, 0], luxia: [0.56, 0.05, 0], mamuthone: [0.5, 0.07, 0], issohadore: [0.5, 0.05, 0], guvernadore: [0.5, 0.1, 0], caratza: [0.62, 0.2, 0], riflesso: [0.62, 0.2, 0], bastianu: [0.56, 0.03, 0], mascherato: [0.56, 0.03, 0], mascherata: [0.52, 0.05, 0], liberato: [0.56, 0.03, 0], grazia: [0.52, 0.05, 0] };
 const DIRECTIONS = 8, FLIGHT = 9;
 /** Le pose di chi cammina: fermo, poi un passo intero. */
 const STEPS = Array.from({ length: WALK + 1 }, (_, i) => String(i));
-const HERO_PIXEL = 0.236;
+/** Tutte le figure hanno pixel della stessa misura, grandi come quelli di Atzara; le più piccole un po' più fini. */
+const BIG = 0.472;
+/** Le pose di mezzo: quelle senza cui il movimento c'è già. */
+const BETWEEN = (kind: Kind, step: string) => (BEATS[kind] ? Number(step) % 2 === 1 : Number(step) > 0 && Number(step) <= WALK && Number(step) % 2 === 0);
+const FLAPS = Array.from({ length: FLAP + 1 }, (_, i) => String(i));
+const HERO_PIXEL = BIG;
 /** Quanto resta di Atzara quando rinasce Jana. */
 const JANA = 0.62;
 const FLIES = new Set<Kind>(['ombra', 'pipistrello', 'pupia', 'caratza', 'riflesso', 'ammutadori', 'macedda', 'stria']);
@@ -144,7 +149,7 @@ const FLIES = new Set<Kind>(['ombra', 'pipistrello', 'pupia', 'caratza', 'rifles
 const TINY = new Set<Kind>(['jana', 'lumina']);
 /** Chi ha un volto vivo: ogni tanto sbatte gli occhi. */
 const BLINKS = new Set<Kind>(['elene', 'padre', 'gavinu', 'jana', 'madre', 'efis', 'luxia', 'bastianu', 'liberato', 'antoni', 'grazia', 'rosa', 'bisente', 'filumena', 'mariedda', 'barore', 'lumina', 'larentu', 'cantadore']);
-/** Chi ha solo due pose le alterna sempre, a questo ritmo. */
+/** Chi vola batte sempre le ali o il mantello, a questo ritmo. */
 const BEATS: Partial<Record<Kind, number>> = { ombra: 3, pupia: 1.7, ammutadori: 2, pipistrello: 11, macedda: 13, stria: 3.4 };
 
 const quadVertex = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
@@ -187,6 +192,15 @@ const Grade = {
     }`,
 };
 
+/** Lato del ritratto in pixel. */
+const PORTRAIT = 40;
+/** Le misure di una figura in pixel grandi: si fotografa al doppio, poi "chunky" dimezza. */
+function coarse(kind: Kind): { size: { width: number; height: number }; foot: number; sink: number; detail: number; pixel: number } {
+  const { size, foot, sink, detail, pixel } = CAST[kind], big = Math.min(BIG, pixel * 2.2), k = pixel / big * 2, fit = (n: number) => Math.ceil(n * k / 2) * 2;
+  const height = fit(size.height), low = Math.round(foot * k);
+  return { size: { width: fit(size.width), height }, foot: low, sink: sink * k / 2, detail: detail * k, pixel: big };
+}
+
 type Board = ReturnType<typeof billboard>;
 interface Bit { at: THREE.Vector3; speed: THREE.Vector3; life: number; color: THREE.Color; size: number; fall: number }
 interface Effect { kind: Element | 'break' | 'boost' | 'erbe'; at: THREE.Vector3; time: number; span: number; power: number }
@@ -200,21 +214,6 @@ export interface Guise { dark?: boolean; lying?: boolean; ghost?: boolean }
 interface View { look: THREE.Vector3; pitch: number; distance: number }
 
 /** Disegna esplorazione, scene e battaglie: figure in pixel dentro un piccolo mondo 3D. */
-/** Raddoppia un disegno a pixel seguendone i bordi (Scale2x), senza sfocarlo. */
-function smooth(from: HTMLCanvasElement): HTMLCanvasElement {
-  const { width: w, height: h } = from, a = new Uint32Array(from.getContext('2d')!.getImageData(0, 0, w, h).data.buffer), out = document.createElement('canvas');
-  out.width = w * 2; out.height = h * 2;
-  const g = out.getContext('2d')!, image = g.createImageData(w * 2, h * 2), b = new Uint32Array(image.data.buffer);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const at = y * w + x, p = a[at], up = y ? a[at - w] : p, down = y < h - 1 ? a[at + w] : p, left = x ? a[at - 1] : p, right = x < w - 1 ? a[at + 1] : p, o = y * w * 4 + x * 2;
-    const edge = up !== down && left !== right;
-    b[o] = edge && left === up ? left : p; b[o + 1] = edge && up === right ? right : p;
-    b[o + w * 2] = edge && left === down ? left : p; b[o + w * 2 + 1] = edge && down === right ? right : p;
-  }
-  g.putImageData(image, 0, 0);
-  return out;
-}
-
 export class Stage {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -314,7 +313,7 @@ export class Stage {
     this.scenery = this.places.villaggio;
     for (const p of Object.values(this.places)) this.scene.add(p.group);
 
-    this.puppet = new Puppet(this.renderer, loaded);
+    this.puppet = new Puppet(loaded);
     this.hero = billboard(this.puppet.texture, PUPPET.width, PUPPET.height, HERO_PIXEL, PUPPET.sink);
     this.hero.material.color.setScalar(1.12);
     this.hero.material.emissiveMap = this.puppet.texture; // un filo di luce propria: il disegno ha già le sue ombre
@@ -368,7 +367,9 @@ export class Stage {
     roam.add('bastianu');
     for (const [key, t] of this.frames) { const kind = key.slice(0, key.indexOf('-')) as Kind; if (!roam.has(kind) && !still.has(kind) && !this.actors.has(kind as Extra)) { t.dispose(); this.frames.delete(key); } }
     this.toBake = [];
-    for (const kind of [...roam, ...still]) for (const step of BEATS[kind] ? ['0', '1'] : roam.has(kind) ? STEPS : BLINKS.has(kind) ? ['0', String(BLINK)] : ['0']) for (let d = 0; d < DIRECTIONS; d++) this.toBake.push([kind, step, d]);
+    for (const kind of [...roam, ...still]) for (const step of BEATS[kind] ? FLAPS : roam.has(kind) ? STEPS : BLINKS.has(kind) ? ['0', String(BLINK)] : ['0']) for (let d = 0; d < DIRECTIONS; d++) this.toBake.push([kind, step, d]);
+    // prima un passo sì e uno no, che bastano per camminare; quelli in mezzo rendono poi il movimento più fluido
+    this.toBake.sort((a, b) => Number(BETWEEN(a[0], a[1])) - Number(BETWEEN(b[0], b[1])));
   }
 
   /** Gorru non lascia mai la sua sala. */
@@ -527,8 +528,8 @@ export class Stage {
     const key = `${kind}-${step}-${direction}`;
     let t = this.frames.get(key);
     if (!t) {
-      const { size, foot, detail } = CAST[kind];
-      t = pixelTexture(this.baker.shoot(this.model(kind, step), direction ? direction / DIRECTIONS * Math.PI * 2 : -0.35, size, foot, detail));
+      const { size, foot, detail } = coarse(kind);
+      t = pixelTexture(chunky(this.baker.shoot(this.model(kind, step), direction ? direction / DIRECTIONS * Math.PI * 2 : -0.35, size, foot, detail)));
       this.frames.set(key, t);
     }
     return t;
@@ -542,7 +543,7 @@ export class Stage {
   }
 
   private board(kind: Kind): Board {
-    const { size, pixel, sink } = CAST[kind], board = billboard(this.frame(kind, '0', 0), size.width, size.height, pixel, sink);
+    const { size, pixel, sink } = coarse(kind), board = billboard(this.frame(kind, '0', 0), size.width / 2, size.height / 2, pixel, sink);
     board.material.color.setScalar(1.2); // le ombre sono già dipinte: compensa la seconda illuminazione
     this.scene.add(board);
     return board;
@@ -552,10 +553,11 @@ export class Stage {
 
   private pose(board: Board, kind: Kind, angle: number, phase: number, moving: boolean): void {
     const turn = Math.round(Math.atan2(Math.cos(angle), Math.sin(angle)) / (Math.PI * 2) * DIRECTIONS);
-    const beat = BEATS[kind], step = beat ? (Math.floor(phase * beat) % 2 ? '0' : '1') : moving ? String(1 + Math.floor(phase * 13) % WALK) : BLINKS.has(kind) && phase % 3.7 > 3.58 ? String(BLINK) : '0';
+    const beat = BEATS[kind], step = beat ? String(FLAP - Math.abs(Math.floor(phase * beat * FLAP) % (FLAP * 2) - FLAP)) : moving ? String(1 + Math.floor(phase * 1.625 * WALK) % WALK) : BLINKS.has(kind) && phase % 3.7 > 3.58 ? String(BLINK) : '0';
     const d = (turn + DIRECTIONS) % DIRECTIONS;
     board.userData.yaw = d ? d / DIRECTIONS * Math.PI * 2 : -0.35;
-    board.material.map = this.frame(kind, step, d);
+    // una posa di mezzo non ancora pronta lascia il posto a quella prima: niente scatti per disegnarla
+    board.material.map = this.frame(kind, BETWEEN(kind, step) && !this.frames.has(`${kind}-${step}-${d}`) ? String(Number(step) - 1) : step, d);
   }
 
   /** Icona quadrata per l'ordine dei turni. */
@@ -566,24 +568,19 @@ export class Stage {
   }
   private crop(who: 'hero' | Kind): HTMLCanvasElement {
     if (who === 'hero') { // di profilo, anche se un attimo prima dava le spalle
-      for (let i = 0; i < 10; i++) this.puppet.update(0.05, 'right', false);
-      return smooth(smooth(this.puppet.snapshot(60, 12, 54, 54)));
+      return this.puppet.snapshot('right-stand-0', -14, -104, 30, 30, 4);
     }
     const [wide, from, turn, aside = 0] = FACES[who];
-    // il ritratto si rifà apposta, più fitto della figura in scena
-    const { size: small, foot, detail } = CAST[who], k = Math.max(1, 190 / (small.width * wide)), size = { width: Math.round(small.width * k), height: Math.round(small.height * k) };
-    const image = this.baker.shoot(this.model(who, '0'), turn ? turn / DIRECTIONS * Math.PI * 2 : -0.35, size, foot * k, detail * k), c = document.createElement('canvas');
-    const side = Math.round(size.width * wide), top = size.height * from;
-    c.width = c.height = side;
-    c.getContext('2d')!.drawImage(image, (size.width - side) / 2 + size.width * aside, top, side, side, 0, 0, side, side);
+    // il ritratto si rifà apposta, un po' più fitto della figura in scena
+    const { size: small, foot, detail } = CAST[who], k = PORTRAIT * 2 / (small.width * wide), size = { width: Math.round(small.width * k / 2) * 2, height: Math.round(small.height * k / 2) * 2 };
+    const image = chunky(this.baker.shoot(this.model(who, '0'), turn ? turn / DIRECTIONS * Math.PI * 2 : -0.35, size, foot * k, detail * k)), c = document.createElement('canvas'), g = (c.width = c.height = PORTRAIT * 4, c.getContext('2d')!);
+    g.imageSmoothingEnabled = false;
+    g.drawImage(image, Math.round((image.width - PORTRAIT) / 2 + image.width * aside), Math.round(image.height * from), PORTRAIT, PORTRAIT, 0, 0, c.width, c.height);
     return c;
   }
 
   portrait(): HTMLCanvasElement {
-    this.face('hero'); // si prepara subito: più tardi si vedrebbe girarsi
-    const { puppet } = this;
-    for (let i = 0; i < 10; i++) puppet.update(0.05, 'down', false); // di fronte
-    return puppet.snapshot(34, 8, 110, 212);
+    return this.puppet.snapshot('down-hips-0', -27, -104, 55, 106, 4);
   }
 
   private resize(): void {

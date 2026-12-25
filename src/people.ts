@@ -7,10 +7,14 @@ import { ball, bend, limb, loft, surface, tone, tube, type Paint, type V3 } from
  */
 
 /** Passi di una camminata completa. Il passo 0 è fermo, BLINK è fermo a occhi chiusi. */
-export const WALK = 8, BLINK = 9;
+export const WALK = 16, BLINK = 17;
 const walking = (step: number) => step > 0 && step <= WALK;
 /** Oscillazione della camminata, da -1 a 1. */
 export const stride = (step: number) => (walking(step) ? Math.sin(step / WALK * Math.PI * 2) : 0);
+
+/** Chi vola va da una posa all'altra e ritorno: dal passo 0 al passo FLAP. */
+export const FLAP = 4;
+export const flap = (step: number, low: number, high: number) => low + (high - low) * (1 - Math.cos(Math.min(1, step / FLAP) * Math.PI)) / 2;
 
 const bell = (x: number, wide: number) => Math.exp(-((x / wide) ** 2));
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
