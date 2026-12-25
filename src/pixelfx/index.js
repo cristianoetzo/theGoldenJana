@@ -1,0 +1,26 @@
+// Gli effetti di pixelfx usati dal gioco. Un nome nuovo va anche in index.d.ts.
+export { createFrame, clearFrame, createFx, stockActor } from "./core/index.js";
+export * as flame from "./flame.js";
+export * as timeStop from "./fx/arcane/time-stop.js";
+export * as flamePillar from "./fx/fire/flame-pillar.js";
+export * as featherBurst from "./fx/holy/feather-burst.js";
+export * as healAoe from "./fx/holy/heal-aoe.js";
+export * as heal from "./fx/holy/heal.js";
+export * as resurrection from "./fx/holy/resurrection.js";
+export * as smite from "./fx/holy/smite.js";
+export * as sunburst from "./fx/holy/sunburst.js";
+export * as iceSpikes from "./fx/ice/ice-spikes.js";
+export * as bluntHit from "./fx/impacts/blunt-hit.js";
+export * as critHit from "./fx/impacts/crit-hit.js";
+export * as hitSpark from "./fx/impacts/hit-spark.js";
+export * as parry from "./fx/impacts/parry.js";
+export * as shieldBlock from "./fx/impacts/shield-block.js";
+export * as clawSwipe from "./fx/melee/claw-swipe.js";
+export * as healingBloom from "./fx/nature/healing-bloom.js";
+export * as rootSnare from "./fx/nature/root-snare.js";
+export * as tornado from "./fx/nature/tornado.js";
+export * as collectBurst from "./fx/pickups/collect-burst.js";
+export * as curse from "./fx/shadow/curse.js";
+export * as darkExplosion from "./fx/shadow/dark-explosion.js";
+export * as poof from "./fx/spawn/poof.js";
+export * as waveCrash from "./fx/water/wave-crash.js";
