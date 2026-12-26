@@ -68,6 +68,7 @@ npm install
 npm run dev     # gioco in locale, si aggiorna a ogni modifica
 npm test        # test delle regole
 npm run build   # crea dist/index.html, un solo file che contiene tutto
+npm run figure  # rifà i fogli di nemici e personaggi, dopo averne cambiato i modelli
 ```
 
 Il pulsante "Dimmi che ne pensi" compare a fine capitolo e in pausa quando `OPINION` in `src/main.ts` contiene l'indirizzo di un questionario.
@@ -95,3 +96,8 @@ I numeri che cambiano la sensazione del gioco (abilità, nemici, scudi, luoghi) 
 - `src/pixelfx/`: gli effetti in pixel presi da [pixelfx](https://github.com/patch-gg/pixelfx), di Patch e Hugo Duprez, con licenza MIT.
 - `src/corte.ts` (il villaggio), `src/vigna.ts`, `src/nuraghe.ts`, `src/bosco.ts`, `src/miniera.ts` (i tre luoghi del capitolo II), `src/maschere.ts` (i tre del capitolo III), `src/laghetto.ts` (i tre del capitolo IV), `src/isola.ts` (i tre del capitolo V), `src/domus.ts` (i tre del capitolo VI), `src/montagna.ts` (i tre del capitolo VII) e `src/kit.ts`: i luoghi e i pezzi con cui sono costruiti.
 - `src/figures.ts` e `src/bake.ts`: nemici e personaggi, modellati in 3D e ridotti a pixel grandi con la stessa tavolozza e lo stesso contorno di Atzara.
+- `src/cast.ts`: misure, volti e pose di ogni figura.
+- `tools/figures/bake.mjs` e `src/sprites.ts`: le figure si fotografano prima, in `src/assets/figures`, e il gioco le legge da lì. Serve Playwright con Chromium, e Python con Pillow. Un test avvisa quando i fogli sono vecchi.
+- `src/lens.ts`: sfocatura, bagliore e colori, dalla scena allo schermo.
+- `src/fuse.ts`: unisce i pezzi fermi di un luogo, per dare meno ordini alla scheda grafica.
+- Prestazioni: `LEVELS` in `src/stage.ts` dice quanto si disegna. Un telefono parte dal secondo livello, e chi fatica scende da solo.

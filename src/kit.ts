@@ -1,6 +1,7 @@
 import type { TrialPlan } from './trials';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { fuse } from './fuse';
 import { random } from './painter';
 import * as paint from './scenery-paint';
 import { ROOM, type Find } from './tuning';
@@ -63,6 +64,7 @@ export const mat = {
   pale: once(() => lambert(pixelTexture(paint.stoneTile()), '#ddd2b8')),
   plaster: once(() => lambert(pixelTexture(paint.stoneTile(), true), '#dfcfac')),
   roof: once(() => lambert(pixelTexture(paint.roofTile(), true))),
+  ribs: once((): THREE.MeshLambertMaterial => new THREE.MeshLambertMaterial({ map: mat.roof().map })),
   grass: once(() => lambert(pixelTexture(paint.grassTile(), true))),
   wood: once(() => lambert(pixelTexture(paint.woodTile(), true))),
   dark: once(() => new THREE.MeshLambertMaterial({ color: '#17100b' })),
@@ -73,6 +75,8 @@ export const mat = {
   basket: once(() => lambert(pixelTexture(paint.basketWrap(), true))),
   clay: once(() => lambert(pixelTexture(paint.terracotta(), true))),
 };
+/** Un coppo alto 1, da allungare quanto la falda. */
+const rib = once(() => new THREE.CylinderGeometry(1.15, 1.15, 1, 6, 1));
 export const tex = {
   myrtle: once(() => [5, 17].map((s) => pixelTexture(paint.bush('myrtle', s)))),
   broom: once(() => [7, 31].map((s) => pixelTexture(paint.bush('broom', s)))),
@@ -223,9 +227,9 @@ export class Kit {
       s.position.set(0, height + rise - Math.sin(tilt) * slope / 2 + 1, dir * Math.cos(tilt) * slope / 2);
       home.add(s);
       // coppi in rilievo: rendono vivo il profilo della gronda
-      const ribs = new THREE.InstancedMesh(new THREE.CylinderGeometry(1.15, 1.15, slope, 6, 1), new THREE.MeshLambertMaterial({ map: mat.roof().map }), Math.floor(w / 4));
+      const ribs = new THREE.InstancedMesh(rib(), mat.ribs(), Math.floor(w / 4));
       for (let i = 0; i < ribs.count; i++) {
-        this.dummy.position.set(-w / 2 + 2 + i * 4, 1, 0); this.dummy.rotation.set(Math.PI / 2, 0, 0); this.dummy.scale.set(1, 1, 0.8); this.dummy.updateMatrix();
+        this.dummy.position.set(-w / 2 + 2 + i * 4, 1, 0); this.dummy.rotation.set(Math.PI / 2, 0, 0); this.dummy.scale.set(1, slope, 0.8); this.dummy.updateMatrix();
         ribs.setMatrixAt(i, this.dummy.matrix);
         ribs.setColorAt(i, new THREE.Color(this.r.pick(['#ffffff', '#e8d5c8', '#fff0e0', '#d9c4b4', '#d8d8a8'])));
       }
@@ -573,6 +577,15 @@ export class Kit {
     const motes = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(dust, 3)),
       new THREE.PointsMaterial({ color: '#ffe2a0', size: 1.1, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.group.add(motes);
+    const apart = [...Object.values(this.props), ...(this.lid ? [this.lid] : [])];
+    fuse(this.group, [this.near, ...apart], animate);
+    fuse(this.near, apart, animate);
+    for (const p of Object.values(this.props)) { // si guardano accesi: così si vede che cosa l'animazione vi muove
+      const { visible } = p;
+      p.visible = true;
+      fuse(p, apart, animate);
+      p.visible = visible;
+    }
     return { group: this.group, near: this.near, lid: this.lid, props: this.props, fires: this.fires, motes, ...view, animate };
   }
 }

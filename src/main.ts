@@ -9,6 +9,7 @@ import { PLACE_TUNES, type Tune } from './score';
 import { hushMusic, music, musicOn, play, toggleMusic, toggleMute, unlockAudio } from './sfx';
 import { Director } from './scene';
 import { canFill, fill, isFull, toggleFull } from './screen';
+import { loadSheets } from './sprites';
 import { Stage } from './stage';
 import { BEHIND, STORY, TALKS, type Moment } from './story';
 import { CATCH_UP, DUE, FOES, LEARN, PLACES, TALE_XP, type Element, type Find, type FoeKind } from './tuning';
@@ -25,6 +26,7 @@ const OPINION = '';
 const STONES = ['rossa', 'azzurra', 'oro'];
 let mode: 'level' | 'start' | 'explore' | 'battle' | 'pause' | 'sheet' | 'scene' | 'chapter' = 'start';
 const input = new Input($('game'), $('stick'));
+await loadSheets();
 const stage = openStage();
 /** I punti deboli scoperti restano noti per tutta la partita. */
 let known = new Map<FoeKind, Set<Element>>();
@@ -121,14 +123,17 @@ function welcome(s: Save): void {
 /** Da quale luogo comincia una partita nuova. */
 let from = 0;
 
+/** Riscrive solo se cambia: si passa di qui a ogni fotogramma, e ogni scritta nuova fa rifare l'impaginazione. */
+const write = (e: HTMLElement, words: string) => { if (e.textContent !== words) e.textContent = words; };
 function refreshField(): void {
   const left = world.seen.length, { free, finds = [], puzzle } = world.place, tip = $('tip');
-  goal.textContent = world.open ? world.place.exit.hint : free && !world.risen ? `${world.place.name} · ${puzzle && world.tune.slips > 1 ? `la ninna nanna: ${puzzle.order.map((i) => STONES[i]).join(', ')}` : free.goal}` : world.seen[0]?.last ? `${world.place.name} · affronta ${FOES[world.seen[0].foes[0]].name}` : `${world.place.name} · ${left === 1 ? 'resta 1 gruppo' : `restano ${left} gruppi`} di nemici`;
+  let aim = world.open ? world.place.exit.hint : free && !world.risen ? `${world.place.name} · ${puzzle && world.tune.slips > 1 ? `la ninna nanna: ${puzzle.order.map((i) => STONES[i]).join(', ')}` : free.goal}` : world.seen[0]?.last ? `${world.place.name} · affronta ${FOES[world.seen[0].foes[0]].name}` : `${world.place.name} · ${left === 1 ? 'resta 1 gruppo' : `restano ${left} gruppi`} di nemici`;
   const { hero } = world, { hp, thread } = hero.stats;
-  if (world.trial && !world.open) { const [n, all] = world.trial.progress; goal.textContent += ` (${n} di ${all})`; }
-  if (finds.length) goal.textContent += ` · storie ${world.found.length} di ${finds.length}`;
-  tip.textContent = free?.tip && !world.open ? free.tip : '';
-  life.textContent = `Liv. ${hero.level} · Vita ${world.hp}/${hp} · Filo ${world.thread}/${thread}`;
+  if (world.trial && !world.open) { const [n, all] = world.trial.progress; aim += ` (${n} di ${all})`; }
+  if (finds.length) aim += ` · storie ${world.found.length} di ${finds.length}`;
+  write(goal, aim);
+  write(tip, free?.tip && !world.open ? free.tip : '');
+  write(life, `Liv. ${hero.level} · Vita ${world.hp}/${hp} · Filo ${world.thread}/${thread}`);
 }
 
 /** Ferma l'esplorazione finché il foglio resta aperto. */
@@ -303,7 +308,7 @@ function score(): void {
 
 let last = performance.now();
 function frame(now: number): void {
-  const dt = now - last;
+  const dt = Math.max(0, now - last); // il primo fotogramma può arrivare con un tempo negativo
   last = now;
   input.poll();
   if (input.take('mute')) toggleMute();

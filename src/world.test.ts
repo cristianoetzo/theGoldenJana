@@ -187,3 +187,16 @@ describe('luoghi', () => {
     }
   });
 });
+
+it('con pochi fotogrammi Atzara cammina alla stessa velocità, e non attraversa i muri', () => {
+  const walk = (delta: number) => {
+    const world = new World({ arrive() {}, rise() {}, echo() {}, crack() {}, open() {}, meet() {}, find() {}, note() {}, trial() {}, chest() {}, finish() {} });
+    world.begin();
+    world.bands = [];
+    const from = world.player.x;
+    for (let t = 0; t < 600; t += delta) world.update(delta, { x: 1, y: 0 });
+    return world.player.x - from;
+  };
+  expect(walk(200)).toBeCloseTo(walk(20), 3);
+  expect(walk(100)).toBeCloseTo(walk(20), 3);
+});

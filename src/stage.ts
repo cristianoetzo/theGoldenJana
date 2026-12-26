@@ -1,25 +1,21 @@
 import * as THREE from 'three';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
-import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import { TexturePass } from 'three/examples/jsm/postprocessing/TexturePass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { Baker, chunky } from './bake';
+import { BEATS, BETWEEN, BIG, BLINKS, CAST, coarse, DIRECTIONS, FACES, MODELS, PORTRAIT, type Kind } from './cast';
+import { CANDLES } from './figures';
+import { BLINK, FLAP, WALK } from './people';
+import { Sprites } from './sprites';
 import type { Foe, Who } from './battle';
 import { buildBosco } from './bosco';
 import { blow, Effects, Fires, type CueId } from './effects';
 import { buildCorte } from './corte';
 import { buildPiazza, buildSantuario, buildVicoli } from './maschere';
 import { buildCampo, buildGalleria, buildSala } from './miniera';
-import { argia, bat, boar, boy, bronze, CANDLES, crab, deep, eater, fly, giant, governor, idol, king, loom, nameless, nightmare, owl, ox, penitent, pupia, reeds, shade, sorrow, spinner, visage, water } from './figures';
-import { bard, bells, elder, fisher, freed, girl, herbalist, herder, jana, luminous, masked, master, miner, mother, piper, roper, rosa, shepherd, sister, sorter, veiled, vintner, wanderer, washer } from './folk';
-import { BLINK, FLAP, WALK } from './people';
 import { buildCaverne, buildCuore, buildSentiero } from './montagna';
 import { billboard, pixelTexture, worldX, worldZ, type Scenery } from './kit';
 import { buildAltopiano, buildIpogeo, buildNecropoli } from './domus';
 import { buildGrotta, buildPorto, buildSpiaggia } from './isola';
 import { buildFilari, buildLaghetto, buildPozzo } from './laghetto';
+import { Lens } from './lens';
 import { Puppet, PUPPET, type Clip } from './puppet';
 import { buildNuraghe } from './nuraghe';
 import type { Actor, Extra, Shot, Step } from './story';
@@ -40,66 +36,8 @@ const MASK_SPOTS = [[22, 12], [58, -18], [94, 6]];
 export type Tint = 'shade' | 'crystal' | 'gold' | 'blood' | 'bone' | 'wind' | 'leaf' | 'fire';
 const TINTS: Record<Tint, string> = { shade: '#7a55b8', crystal: '#8fe4ff', gold: '#ffc94a', blood: '#ff3a26', bone: '#ece0c4', wind: '#a9e6e0', leaf: '#9fd45a', fire: '#ff7a2a' };
 
-type Kind = FoeKind | Extra;
-/** Come si modella ogni figura; step è il passo della camminata o il battito d'ali. */
-const MODELS: Record<Kind, (step: number) => THREE.Group> = { reula: penitent, stria: owl, re: king, ismentigadu: sorrow, pizzinnu: boy, cantadore: bard, ammutadori: nightmare, idolo: idol, macedda: fly, numene: nameless, lumina: luminous, larentu: herder, pupia, cavuru: crab, filonzana: spinner, telargiu: loom, mariedda: girl, barore: fisher, pana: washer, annegau: reeds, maimone: bronze, abba: water, rosa, bisente: vintner, filumena: herbalist, antoni: freed, ombra: shade, sirbone: boar, mangiadora: eater, erchitu: ox, elene: elder, padre: shepherd, gavinu: wanderer, jana, madre: mother, pipistrello: bat, argia, mere: master, suta: deep, gorru: giant, efis: miner, luxia: sorter, mamuthone: bells, issohadore: roper, guvernadore: governor, caratza: visage, riflesso: visage, bastianu: piper, mascherato: masked, mascherata: veiled, liberato: freed, grazia: sister };
-/** Formati delle figure: pixel per unità del modello e misura di un pixel nel mondo. */
 /** I colori delle pietre che suonano: rossa, azzurra, oro. */
 export const STONE_TONES = ['#ff5a3a', '#5ac8ff', '#ffc94a'];
-const CAST: Record<Kind, { size: { width: number; height: number }; foot: number; sink: number; detail: number; pixel: number; top: number }> = {
-  reula: { size: { width: 136, height: 236 }, foot: 24, sink: 12, detail: 2.7, pixel: 0.235, top: 50 },
-  stria: { size: { width: 290, height: 270 }, foot: 46, sink: 14, detail: 2.6, pixel: 0.2, top: 46 },
-  re: { size: { width: 270, height: 372 }, foot: 36, sink: 18, detail: 2.4, pixel: 0.195, top: 64 },
-  ismentigadu: { size: { width: 330, height: 390 }, foot: 50, sink: 24, detail: 2.4, pixel: 0.178, top: 67 },
-  pizzinnu: { size: { width: 104, height: 196 }, foot: 18, sink: 9, detail: 2.7, pixel: 0.165, top: 30 },
-  cantadore: { size: { width: 116, height: 204 }, foot: 20, sink: 10, detail: 2.75, pixel: 0.25, top: 46 },
-  ammutadori: { size: { width: 156, height: 206 }, foot: 26, sink: 14, detail: 2.6, pixel: 0.235, top: 42 },
-  idolo: { size: { width: 190, height: 236 }, foot: 24, sink: 13, detail: 2.5, pixel: 0.235, top: 50 },
-  macedda: { size: { width: 330, height: 300 }, foot: 34, sink: 14, detail: 2.55, pixel: 0.235, top: 58 },
-  numene: { size: { width: 268, height: 336 }, foot: 30, sink: 15, detail: 2.4, pixel: 0.205, top: 61 },
-  lumina: { size: { width: 110, height: 190 }, foot: 16, sink: 8, detail: 2.5, pixel: 0.145, top: 26 },
-  larentu: { size: { width: 136, height: 214 }, foot: 20, sink: 10, detail: 2.75, pixel: 0.25, top: 50 },
-  pupia: { size: { width: 124, height: 250 }, foot: 16, sink: 8, detail: 2.7, pixel: 0.25, top: 46 },
-  cavuru: { size: { width: 210, height: 230 }, foot: 34, sink: 20, detail: 2.4, pixel: 0.235, top: 38 },
-  filonzana: { size: { width: 262, height: 314 }, foot: 30, sink: 15, detail: 2.6, pixel: 0.235, top: 62 },
-  telargiu: { size: { width: 290, height: 334 }, foot: 30, sink: 16, detail: 2.3, pixel: 0.23, top: 66 },
-  mariedda: { size: { width: 116, height: 196 }, foot: 18, sink: 9, detail: 2.7, pixel: 0.175, top: 32 },
-  barore: { size: { width: 124, height: 210 }, foot: 20, sink: 10, detail: 2.75, pixel: 0.25, top: 48 },
-  pana: { size: { width: 112, height: 196 }, foot: 18, sink: 9, detail: 2.7, pixel: 0.25, top: 46 },
-  annegau: { size: { width: 132, height: 232 }, foot: 22, sink: 11, detail: 2.55, pixel: 0.25, top: 52 },
-  maimone: { size: { width: 210, height: 316 }, foot: 24, sink: 12, detail: 2.45, pixel: 0.228, top: 69 },
-  abba: { size: { width: 236, height: 316 }, foot: 34, sink: 18, detail: 2.5, pixel: 0.235, top: 67 },
-  rosa: { size: { width: 112, height: 196 }, foot: 18, sink: 9, detail: 2.7, pixel: 0.25, top: 45 },
-  antoni: { size: { width: 112, height: 204 }, foot: 20, sink: 10, detail: 2.75, pixel: 0.25, top: 48 },
-  ombra: { size: { width: 96, height: 128 }, foot: 18, sink: 14, detail: 1.95, pixel: 0.25, top: 27 },
-  sirbone: { size: { width: 158, height: 126 }, foot: 28, sink: 20, detail: 2, pixel: 0.25, top: 27 },
-  mangiadora: { size: { width: 190, height: 262 }, foot: 26, sink: 14, detail: 2.4, pixel: 0.25, top: 58 },
-  erchitu: { size: { width: 250, height: 230 }, foot: 42, sink: 30, detail: 2.6, pixel: 0.25, top: 50 },
-  elene: { size: { width: 116, height: 190 }, foot: 20, sink: 10, detail: 2.75, pixel: 0.25, top: 44 },
-  padre: { size: { width: 112, height: 204 }, foot: 20, sink: 10, detail: 2.75, pixel: 0.25, top: 48 },
-  bisente: { size: { width: 132, height: 212 }, foot: 20, sink: 10, detail: 2.75, pixel: 0.25, top: 49 },
-  filumena: { size: { width: 116, height: 196 }, foot: 18, sink: 9, detail: 2.7, pixel: 0.25, top: 45 },
-  gavinu: { size: { width: 116, height: 204 }, foot: 20, sink: 10, detail: 2.75, pixel: 0.25, top: 48 },
-  jana: { size: { width: 96, height: 170 }, foot: 16, sink: 8, detail: 2.3, pixel: 0.13, top: 22 },
-  madre: { size: { width: 112, height: 196 }, foot: 18, sink: 9, detail: 2.7, pixel: 0.25, top: 45 },
-  pipistrello: { size: { width: 150, height: 130 }, foot: 14, sink: 10, detail: 2.1, pixel: 0.25, top: 26 },
-  argia: { size: { width: 150, height: 130 }, foot: 34, sink: 24, detail: 2.25, pixel: 0.25, top: 26 },
-  mere: { size: { width: 168, height: 226 }, foot: 20, sink: 10, detail: 2.95, pixel: 0.25, top: 56 },
-  suta: { size: { width: 310, height: 260 }, foot: 34, sink: 20, detail: 2.4, pixel: 0.29, top: 64 },
-  gorru: { size: { width: 430, height: 372 }, foot: 46, sink: 26, detail: 2.2, pixel: 0.36, top: 110 },
-  efis: { size: { width: 116, height: 212 }, foot: 20, sink: 10, detail: 2.75, pixel: 0.25, top: 48 },
-  luxia: { size: { width: 112, height: 196 }, foot: 18, sink: 9, detail: 2.7, pixel: 0.25, top: 45 },
-  mamuthone: { size: { width: 140, height: 212 }, foot: 24, sink: 12, detail: 2.7, pixel: 0.25, top: 48 },
-  issohadore: { size: { width: 128, height: 214 }, foot: 20, sink: 10, detail: 2.7, pixel: 0.25, top: 48 },
-  guvernadore: { size: { width: 150, height: 250 }, foot: 22, sink: 11, detail: 2.75, pixel: 0.26, top: 62 },
-  caratza: { size: { width: 216, height: 268 }, foot: 20, sink: 8, detail: 2.35, pixel: 0.26, top: 72 },
-  riflesso: { size: { width: 216, height: 268 }, foot: 20, sink: 8, detail: 2.35, pixel: 0.26, top: 72 },
-  bastianu: { size: { width: 112, height: 200 }, foot: 20, sink: 10, detail: 2.75, pixel: 0.25, top: 46 },
-  mascherato: { size: { width: 112, height: 204 }, foot: 20, sink: 10, detail: 2.75, pixel: 0.25, top: 48 },
-  mascherata: { size: { width: 112, height: 196 }, foot: 18, sink: 9, detail: 2.7, pixel: 0.25, top: 45 },
-  liberato: { size: { width: 112, height: 204 }, foot: 20, sink: 10, detail: 2.75, pixel: 0.25, top: 48 },
-  grazia: { size: { width: 112, height: 196 }, foot: 18, sink: 9, detail: 2.7, pixel: 0.25, top: 45 },
-};
 /** Luce di ogni ora: cielo, foschia, luce diffusa (alto e basso) e sole o luna. */
 interface Air { sky: string; fog: string; near: number; up: string; down: string; soft: number; sun: string; power: number; from: [number, number, number]; moon: string }
 const AIRS: Record<Mood, Air> = {
@@ -131,76 +69,21 @@ const mixAir = (a: Air, b: Air, k: number): Air => {
   const tint = (x: string, y: string) => `#${new THREE.Color(x).lerp(new THREE.Color(y), k).getHexString()}`, n = (x: number, y: number) => x + (y - x) * k;
   return { sky: tint(a.sky, b.sky), fog: tint(a.fog, b.fog), near: n(a.near, b.near), up: tint(a.up, b.up), down: tint(a.down, b.down), soft: n(a.soft, b.soft), sun: tint(a.sun, b.sun), moon: tint(a.moon, b.moon), power: n(a.power, b.power), from: a.from.map((v, i) => n(v, b.from[i])) as Air['from'] };
 };
-/** Ritaglio del volto: larghezza e inizio dall'alto in parti dell'immagine, direzione e spostamento dal centro. */
-const FACES: Record<Kind, [wide: number, from: number, turn: number, aside?: number]> = { reula: [0.52, 0.06, 0], stria: [0.28, 0.24, 0], re: [0.34, 0.04, 0], ismentigadu: [0.3, 0.05, 0], pizzinnu: [0.56, 0.08, 0], cantadore: [0.56, 0.03, 0], ammutadori: [0.56, 0.3, 0], idolo: [0.4, 0.08, 0], macedda: [0.36, 0.16, 0], numene: [0.32, 0.04, 0], lumina: [0.54, 0.09, 0], larentu: [0.56, 0.08, 0], pupia: [0.5, 0.26, 0], cavuru: [0.8, 0.158, 1], filonzana: [0.34, 0.2, 0], telargiu: [0.44, 0.3, 0], mariedda: [0.52, 0.05, 0], barore: [0.6, 0, 0], pana: [0.52, 0.05, 0], annegau: [0.44, 0.21, 0], maimone: [0.32, 0.31, 0], abba: [0.36, 0.13, 0], rosa: [0.52, 0.05, 0], bisente: [0.56, 0.03, 0], filumena: [0.52, 0.05, 0], antoni: [0.56, 0.03, 0], ombra: [0.7, 0.12, 0], sirbone: [0.56, 0.22, 0, -0.12], mangiadora: [0.4, 0.13, 0], erchitu: [0.42, 0.2, 0, -0.11], elene: [0.56, 0.06, 0], padre: [0.56, 0.03, 0], gavinu: [0.56, 0.03, 0], jana: [0.56, 0.05, 0], madre: [0.52, 0.05, 0], pipistrello: [0.42, 0.16, 0], argia: [0.52, 0.3, 0], mere: [0.44, 0.03, 0], suta: [0.355, 0.24, 0], gorru: [0.265, 0.04, 0], efis: [0.56, 0.05, 0], luxia: [0.56, 0.05, 0], mamuthone: [0.5, 0.07, 0], issohadore: [0.5, 0.05, 0], guvernadore: [0.5, 0.1, 0], caratza: [0.62, 0.2, 0], riflesso: [0.62, 0.2, 0], bastianu: [0.56, 0.03, 0], mascherato: [0.56, 0.03, 0], mascherata: [0.52, 0.05, 0], liberato: [0.56, 0.03, 0], grazia: [0.52, 0.05, 0] };
-const DIRECTIONS = 8, FLIGHT = 9;
-/** Le pose di chi cammina: fermo, poi un passo intero. */
-const STEPS = Array.from({ length: WALK + 1 }, (_, i) => String(i));
-/** Tutte le figure hanno pixel della stessa misura, grandi come quelli di Atzara; le più piccole un po' più fini. */
-const BIG = 0.472;
-/** Le pose di mezzo: quelle senza cui il movimento c'è già. */
-const BETWEEN = (kind: Kind, step: string) => (BEATS[kind] ? Number(step) % 2 === 1 : Number(step) > 0 && Number(step) <= WALK && Number(step) % 2 === 0);
-const FLAPS = Array.from({ length: FLAP + 1 }, (_, i) => String(i));
-const HERO_PIXEL = BIG;
+const HERO_PIXEL = BIG, FLIGHT = 9;
 /** Quanto resta di Atzara quando rinasce Jana. */
 const JANA = 0.62;
 const FLIES = new Set<Kind>(['ombra', 'pipistrello', 'pupia', 'caratza', 'riflesso', 'ammutadori', 'macedda', 'stria']);
 
 /** Le Janas sono minuscole: stanno a mezz'aria e fanno luce. */
 const TINY = new Set<Kind>(['jana', 'lumina']);
-/** Chi ha un volto vivo: ogni tanto sbatte gli occhi. */
-const BLINKS = new Set<Kind>(['elene', 'padre', 'gavinu', 'jana', 'madre', 'efis', 'luxia', 'bastianu', 'liberato', 'antoni', 'grazia', 'rosa', 'bisente', 'filumena', 'mariedda', 'barore', 'lumina', 'larentu', 'cantadore']);
-/** Chi vola batte sempre le ali o il mantello, a questo ritmo. */
-const BEATS: Partial<Record<Kind, number>> = { ombra: 3, pupia: 1.7, ammutadori: 2, pipistrello: 11, macedda: 13, stria: 3.4 };
 
-const quadVertex = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
-/** Sfoca ciò che è lontano dal piano a fuoco. Due passate, orizzontale e verticale. */
-const blurFragment = `
-  uniform sampler2D tColor; uniform sampler2D tDepth; uniform vec2 dir; uniform float near, far, focus, sharp, falloff, radius, tilt, haze;
-  varying vec2 vUv;
-  float amount(vec2 uv) {
-    float z = texture2D(tDepth, uv).x * 2.0 - 1.0;
-    float d = 2.0 * near * far / (far + near - z * (far - near));
-    float band = smoothstep(0.3, 0.52, abs(uv.y - 0.46)) * tilt; // tilt-shift: bordo alto e basso sempre morbidi
-    return clamp(max(max((abs(d - focus) - sharp) / falloff, band), haze), 0.0, 1.0);
-  }
-  void main() {
-    float here = amount(vUv);
-    vec4 sum = texture2D(tColor, vUv); float total = 1.0;
-    for (int i = -7; i <= 7; i++) {
-      if (i == 0) continue;
-      vec2 uv = vUv + dir * float(i) / 7.0 * radius * max(here, 0.35);
-      float w = exp(-float(i * i) / 22.0) * min(1.0, max(here, amount(uv) - abs(float(i)) / 7.0 * 0.35));
-      sum += texture2D(tColor, uv) * w; total += w;
-    }
-    gl_FragColor = sum / total;
-  }`;
-/** Ritocco finale: contrasto, toni caldi nelle luci, bordi più scuri. */
-const Grade = {
-  uniforms: { tDiffuse: { value: null }, haze: { value: 0 }, sway: { value: 0 } },
-  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `
-    uniform sampler2D tDiffuse; uniform float haze, sway; varying vec2 vUv;
-    void main() {
-      vec2 off = vec2(0.012 + 0.006 * sin(sway), 0.004 * cos(sway * 0.7)) * haze; // il mirto fa vedere doppio
-      vec3 c = mix(texture2D(tDiffuse, vUv + off).rgb, texture2D(tDiffuse, vUv - off).rgb, 0.5);
-      float l = dot(c, vec3(0.299, 0.587, 0.114));
-      c = mix(vec3(l), c, 1.06);
-      c = mix(c, c * c * (3.0 - 2.0 * c), 0.3);
-      c *= mix(vec3(0.93, 0.97, 1.08), vec3(1.03, 1.0, 0.95), smoothstep(0.1, 0.75, l));
-      vec2 p = vUv - 0.5;
-      gl_FragColor = vec4(c * (1.0 - dot(p, p) * 0.95), 1.0);
-    }`,
-};
-
-/** Lato del ritratto in pixel. */
-const PORTRAIT = 40;
-/** Le misure di una figura in pixel grandi: si fotografa al doppio, poi "chunky" dimezza. */
-function coarse(kind: Kind): { size: { width: number; height: number }; foot: number; sink: number; detail: number; pixel: number } {
-  const { size, foot, sink, detail, pixel } = CAST[kind], big = Math.min(BIG, pixel * 2.2), k = pixel / big * 2, fit = (n: number) => Math.ceil(n * k / 2) * 2;
-  const height = fit(size.height), low = Math.round(foot * k);
-  return { size: { width: fit(size.width), height }, foot: low, sink: sink * k / 2, detail: detail * k, pixel: big };
-}
+/**
+ * Quanto si disegna, dal meglio al meno: parte della risoluzione, bordi smussati, e ogni quanti fotogrammi si rifanno le ombre.
+ * Un computer parte dal primo, un telefono dal secondo; chi fatica scende.
+ */
+const LEVELS = [{ size: 1, samples: 4, shade: 1 }, { size: 0.75, samples: 2, shade: 1 }, { size: 0.6, samples: 0, shade: 2 }, { size: 0.45, samples: 0, shade: 2 }];
+/** Sopra questi ms a fotogramma si scende di un livello, sotto questi si può provare a salire. */
+const TIRED = 22, FRESH = 17.6;
 
 type Board = ReturnType<typeof billboard>;
 interface Bit { at: THREE.Vector3; speed: THREE.Vector3; life: number; color: THREE.Color; size: number; fall: number }
@@ -241,8 +124,7 @@ export class Stage {
   private soft = new THREE.HemisphereLight();
   private air = AIRS.tramonto;
   private change: { from: Air; to: Air; at: number; ms: number } | null = null;
-  private toBake: [Kind, string, number][] = [];
-  private rest = 0;
+  private readonly sprites = new Sprites();
   readonly puppet: Puppet;
   private hero: Board;
   private bands = new Map<Band, Board>();
@@ -275,25 +157,21 @@ export class Stage {
   private sparks: Bit[] = [];
   private dummy = new THREE.Object3D();
   private color = new THREE.Color();
-  private target: THREE.WebGLRenderTarget;
-  private blurA: THREE.WebGLRenderTarget;
-  private blurB: THREE.WebGLRenderTarget;
-  private blur: THREE.ShaderMaterial;
-  private grade: ShaderPass;
+  private lens: Lens;
   private hazy = false;
   private readonly calm = matchMedia('(prefers-reduced-motion: reduce)');
-  private quad: FullScreenQuad;
-  private composer: EffectComposer;
   private look = new THREE.Vector3();
   private view = { pitch: 0.5, distance: EXPLORE.distance };
   private shakeTime = 0;
   private shakeSize = 0;
   private time = 0;
-  private quality = 1;
-  private slow = 0;
+  private level = matchMedia('(pointer: coarse)').matches ? 1 : 0;
+  /** Il tempo degli ultimi fotogrammi (i primi dopo un arrivo non contano), da dove si è cominciato a scendere, i secondi buoni di fila e le risalite provate. */
+  private pace = { rest: 1500, ms: 0, frames: 0, from: -1, before: 0, good: 0, rises: 0, set: false };
+  private tick = 0;
 
   constructor(private readonly box: HTMLElement, loaded: () => void) {
-    this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -329,22 +207,7 @@ export class Stage {
     this.cubes.count = 0;
     this.scene.add(this.cubes);
 
-    const half = { type: THREE.HalfFloatType };
-    this.target = new THREE.WebGLRenderTarget(1, 1, { ...half, samples: 4, depthTexture: new THREE.DepthTexture(1, 1) });
-    this.blurA = new THREE.WebGLRenderTarget(1, 1, half);
-    this.blurB = new THREE.WebGLRenderTarget(1, 1, half);
-    this.blur = new THREE.ShaderMaterial({
-      vertexShader: quadVertex, fragmentShader: blurFragment, depthTest: false, depthWrite: false, toneMapped: false,
-      uniforms: { tColor: { value: null }, tDepth: { value: this.target.depthTexture }, dir: { value: new THREE.Vector2() }, near: { value: this.camera.near }, far: { value: this.camera.far }, focus: { value: 370 }, sharp: { value: 84 }, falloff: { value: 170 }, radius: { value: 0.013 }, tilt: { value: 0.55 }, haze: { value: 0 } },
-    });
-    this.quad = new FullScreenQuad(this.blur);
-    this.composer = new EffectComposer(this.renderer);
-    this.composer.addPass(new TexturePass(this.blurB.texture));
-    this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(640, 360), 0.38, 0.6, 0.92));
-    this.composer.addPass(new OutputPass());
-    this.grade = new ShaderPass(Grade);
-    this.composer.addPass(this.grade);
-
+    this.lens = new Lens(this.renderer, this.camera);
     new ResizeObserver(() => this.resize()).observe(box);
     this.resize();
     this.renderer.compile(this.scene, this.camera);
@@ -358,22 +221,19 @@ export class Stage {
     for (const p of Object.values(this.places)) p.group.visible = p === this.scenery;
     this.open = 0;
     this.sparks = [];
+    Object.assign(this.pace, { rest: 1500, ms: 0, frames: 0, from: -1, good: 0, set: false });
     this.gallery.clear();
     this.light(place.mood, 0);
     this.settle();
     this.prepare(place);
     this.cut(place.start);
   }
-  /** Mette in coda le pose di chi vive qui, e lascia andare quelle di chi è rimasto altrove. */
+  /** Apre i fogli di chi vive qui, e lascia andare le pose di chi è rimasto altrove. */
   private prepare(place: Place): void {
-    const roam = new Set<Kind>(place.encounters.filter((e) => !e.last).flatMap((e) => e.foes)), still = new Set<Kind>(place.encounters.filter((e) => e.last).flatMap((e) => e.foes));
-    for (const f of place.finds ?? []) if (f.who) still.add(f.who);
-    roam.add('bastianu');
-    for (const [key, t] of this.frames) { const kind = key.slice(0, key.indexOf('-')) as Kind; if (!roam.has(kind) && !still.has(kind) && !this.actors.has(kind as Extra)) { t.dispose(); this.frames.delete(key); } }
-    this.toBake = [];
-    for (const kind of [...roam, ...still]) for (const step of BEATS[kind] ? FLAPS : roam.has(kind) ? STEPS : BLINKS.has(kind) ? ['0', String(BLINK)] : ['0']) for (let d = 0; d < DIRECTIONS; d++) this.toBake.push([kind, step, d]);
-    // prima un passo sì e uno no, che bastano per camminare; quelli in mezzo rendono poi il movimento più fluido
-    this.toBake.sort((a, b) => Number(BETWEEN(a[0], a[1])) - Number(BETWEEN(b[0], b[1])));
+    const here = new Set<Kind>(['bastianu', ...place.encounters.flatMap((e) => e.foes), ...this.actors.keys()]);
+    for (const f of place.finds ?? []) if (f.who) here.add(f.who);
+    for (const [key, t] of this.frames) if (!here.has(key.slice(0, key.indexOf('-')) as Kind)) { t.dispose(); this.frames.delete(key); }
+    this.sprites.open(here);
   }
 
   /** Gorru non lascia mai la sua sala. */
@@ -464,7 +324,7 @@ export class Stage {
   private drawActors(dt: number): void {
     for (const [who, a] of this.actors) {
       a.phase += dt;
-      this.pose(a.board, who, a.angle, a.phase, a.moving);
+      if (who !== 'gorru') this.pose(a.board, who, a.angle, a.phase, a.moving);
       const breath = Math.sin(a.phase * (who === 'gorru' ? 0.9 : 2.4));
       a.board.scale.set(1 - breath * 0.004, 1 + breath * 0.008, 1);
       a.board.position.set(worldX(a.at.x), TINY.has(who) ? 14 + Math.sin(a.phase * 2) * 2.5 : a.as.lying ? 5 : 0, worldZ(a.at.y));
@@ -532,11 +392,15 @@ export class Stage {
     const key = `${kind}-${step}-${direction}`;
     let t = this.frames.get(key);
     if (!t) {
-      const { size, foot, detail } = coarse(kind);
-      t = pixelTexture(chunky(this.baker.shoot(this.model(kind, step), direction ? direction / DIRECTIONS * Math.PI * 2 : -0.35, size, foot, detail)));
+      t = pixelTexture(this.sprites.frame(kind, step, direction) ?? this.shoot(kind, step, direction));
       this.frames.set(key, t);
     }
     return t;
+  }
+  /** Fotografa una posa adesso. È lento, soprattutto sui telefoni: il gioco usa i fogli già pronti, e questo solo per una posa che lì manca. */
+  shoot(kind: Kind, step: string, direction: number): HTMLCanvasElement {
+    const { size, foot, detail } = coarse(kind);
+    return chunky(this.baker.shoot(this.model(kind, step), direction ? direction / DIRECTIONS * Math.PI * 2 : -0.35, size, foot, detail));
   }
   /** La statuina, tenuta finché serve: pesa molto più dei suoi disegni, quindi se ne conservano poche. */
   private model(kind: Kind, step: string): THREE.Group {
@@ -560,8 +424,8 @@ export class Stage {
     const beat = BEATS[kind], step = beat ? String(FLAP - Math.abs(Math.floor(phase * beat * FLAP) % (FLAP * 2) - FLAP)) : moving ? String(1 + Math.floor(phase * 1.625 * WALK) % WALK) : BLINKS.has(kind) && phase % 3.7 > 3.58 ? String(BLINK) : '0';
     const d = (turn + DIRECTIONS) % DIRECTIONS;
     board.userData.yaw = d ? d / DIRECTIONS * Math.PI * 2 : -0.35;
-    // una posa di mezzo non ancora pronta lascia il posto a quella prima: niente scatti per disegnarla
-    board.material.map = this.frame(kind, BETWEEN(kind, step) && !this.frames.has(`${kind}-${step}-${d}`) ? String(Number(step) - 1) : step, d);
+    // chi cammina poco non ha le pose di mezzo: resta quella prima
+    board.material.map = this.frame(kind, BETWEEN(kind, step) && !this.sprites.has(kind, step, d) ? String(Number(step) - 1) : step, d);
   }
 
   /** Icona quadrata per l'ordine dei turni. */
@@ -574,12 +438,17 @@ export class Stage {
     if (who === 'hero') { // di profilo, anche se un attimo prima dava le spalle
       return this.puppet.snapshot('right-stand-0', -14, -104, 30, 30, 4);
     }
-    const [wide, from, turn, aside = 0] = FACES[who];
-    // il ritratto si rifà apposta, un po' più fitto della figura in scena
-    const { size: small, foot, detail } = CAST[who], k = PORTRAIT * 2 / (small.width * wide), size = { width: Math.round(small.width * k / 2) * 2, height: Math.round(small.height * k / 2) * 2 };
-    const image = chunky(this.baker.shoot(this.model(who, '0'), turn ? turn / DIRECTIONS * Math.PI * 2 : -0.35, size, foot * k, detail * k)), c = document.createElement('canvas'), g = (c.width = c.height = PORTRAIT * 4, c.getContext('2d')!);
+    const c = document.createElement('canvas'), g = (c.width = c.height = PORTRAIT * 4, c.getContext('2d')!);
     g.imageSmoothingEnabled = false;
-    g.drawImage(image, Math.round((image.width - PORTRAIT) / 2 + image.width * aside), Math.round(image.height * from), PORTRAIT, PORTRAIT, 0, 0, c.width, c.height);
+    g.drawImage(this.sprites.face(who) ?? this.shootFace(who), 0, 0, c.width, c.height);
+    return c;
+  }
+  /** Fotografa un volto: si rifà apposta, un po' più fitto della figura in scena. */
+  shootFace(who: Kind): HTMLCanvasElement {
+    const [wide, from, turn, aside = 0] = FACES[who], { size: small, foot, detail } = CAST[who], k = PORTRAIT * 2 / (small.width * wide), size = { width: Math.round(small.width * k / 2) * 2, height: Math.round(small.height * k / 2) * 2 };
+    const image = chunky(this.baker.shoot(this.model(who, '0'), turn ? turn / DIRECTIONS * Math.PI * 2 : -0.35, size, foot * k, detail * k)), c = document.createElement('canvas');
+    c.width = c.height = PORTRAIT;
+    c.getContext('2d')!.drawImage(image, -Math.round((image.width - PORTRAIT) / 2 + image.width * aside), -Math.round(image.height * from));
     return c;
   }
 
@@ -588,25 +457,37 @@ export class Stage {
   }
 
   private resize(): void {
-    const w = Math.max(1, this.box.clientWidth), h = Math.max(1, this.box.clientHeight);
-    const ratio = Math.min(devicePixelRatio, 1080 / h, 2) * this.quality;
+    const w = Math.max(1, this.box.clientWidth), h = Math.max(1, this.box.clientHeight), { size, samples } = LEVELS[this.level];
+    const ratio = Math.min(devicePixelRatio, 1080 / h, 2) * size;
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(w, h);
-    this.composer.setPixelRatio(ratio);
-    this.composer.setSize(w, h);
-    for (const t of [this.target, this.blurA, this.blurB]) t.setSize(Math.round(w * ratio), Math.round(h * ratio));
+    this.lens.resize(Math.round(w * ratio), Math.round(h * ratio), samples);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
 
-  /** Se il computer fatica, abbassa la risoluzione invece di rallentare il gioco. */
-  private adapt(dt: number): void {
-    if (this.toBake.length) return; // la fatica di adesso è passeggera
-    this.slow = dt > 24 ? this.slow + 1 : Math.max(0, this.slow - 2);
-    if (this.slow < 45 || this.quality <= 0.5) return;
-    this.quality -= 0.25;
-    this.slow = 0;
-    this.resize();
+  /** Se il telefono o il computer fatica, si disegna di meno invece di rallentare il gioco. Si decide ogni secondo circa. */
+  private adapt(delta: number): void {
+    const { pace } = this;
+    if (delta > 400 || (pace.rest -= delta) > 0) return; // la pagina era nascosta, o il luogo si sta ancora aprendo
+    pace.ms += delta; pace.frames++;
+    if (pace.ms < 1000 || pace.frames < 4) return;
+    const mean = pace.ms / pace.frames, to = (level: number) => { this.level = level; this.resize(); };
+    pace.ms = pace.frames = 0;
+    if (mean > TIRED) {
+      pace.good = 0;
+      if (pace.set) return;
+      if (this.level < LEVELS.length - 1) {
+        if (pace.from < 0) Object.assign(pace, { from: this.level, before: mean });
+        to(this.level + 1);
+      } else if (pace.from >= 0 && mean > pace.before * 0.92) { // disegnare meno non è servito a niente: il limite è altrove, tanto vale vederci bene
+        pace.set = true;
+        to(pace.from);
+      }
+    } else if (this.level && !pace.set && pace.rises < 2 && mean < FRESH && ++pace.good === 5) { // non più di due prove: il salto si vede
+      Object.assign(pace, { good: 0, from: -1, rises: pace.rises + 1 });
+      to(this.level - 1);
+    }
   }
 
   shake(size: number): void { this.shakeTime = 130; this.shakeSize = size; }
@@ -862,7 +743,7 @@ export class Stage {
   foeFall(i: number, freed = false): void { this.fighters[i].fade = 0.99; this.show(freed ? 'libero' : 'svanisce', i); this.burst(i, 'gold', 26); }
 
   render(world: World, delta: number): void {
-    const dt = Math.min(delta, 100) / 1000;
+    const dt = Math.min(delta, 250) / 1000;
     this.time += dt;
     this.turnLight(dt);
     this.adapt(delta);
@@ -933,17 +814,14 @@ export class Stage {
       this.cube(s.at.x, s.at.y, s.at.z, s.size * Math.min(1, s.life * 5), s.color);
     }
     this.cubes.count = this.count;
-    this.cubes.instanceMatrix.needsUpdate = true;
-    if (this.cubes.instanceColor) this.cubes.instanceColor.needsUpdate = true;
+    for (const [a, size] of [[this.cubes.instanceMatrix, 16], [this.cubes.instanceColor!, 3]] as const) { // si spediscono solo i cubetti accesi
+      a.clearUpdateRanges(); a.addUpdateRange(0, this.count * size);
+      a.needsUpdate = this.count > 0;
+    }
     const dust = this.scenery.motes.geometry.attributes.position;
     for (let i = 0; i < dust.count; i++) dust.setXY(i, dust.getX(i) + Math.sin(this.time * 0.5 + i) * 0.04, 4 + (dust.getY(i) - 4 + dt * 2.2) % 58);
     dust.needsUpdate = true;
 
-    if (this.toBake.length && (this.rest -= dt * 1000) <= 0) { // le pose si preparano una per volta, e poi si riposa: il gioco resta fluido
-      const from = performance.now();
-      this.frame(...this.toBake.shift()!);
-      this.rest = (performance.now() - from) * 4;
-    }
     this.open = world.open || this.place !== world.place ? Math.min(1, this.open + dt * 1.6) : 0;
     this.scenery.animate(this.time, this.open);
     this.moveCamera(world.player, dt);
@@ -1026,27 +904,18 @@ export class Stage {
     this.camera.lookAt(this.look);
     this.camera.updateMatrixWorld();
     const ahead = new THREE.Vector3().subVectors(this.look, this.camera.position).normalize();
-    this.blur.uniforms.focus.value = (shot ? this.look : this.heroAt).clone().setY(10).sub(this.camera.position).dot(ahead);
-    this.blur.uniforms.sharp.value = this.fight || (shot && distance < 260) ? 34 : 84;
-    this.blur.uniforms.falloff.value = this.fight ? 130 : 170;
-    const { haze } = this.blur.uniforms;
+    const { focus, sharp, falloff, haze, sway } = this.lens;
+    focus.value = (shot ? this.look : this.heroAt).clone().setY(10).sub(this.camera.position).dot(ahead);
+    sharp.value = this.fight || (shot && distance < 260) ? 34 : 84;
+    falloff.value = this.fight ? 130 : 170;
     haze.value += ((this.hazy ? 1 : 0) - haze.value) * (1 - Math.exp(-dt * 3));
-    this.grade.uniforms.haze.value = haze.value;
-    if (!this.calm.matches) this.grade.uniforms.sway.value = this.time * 1.6;
+    if (!this.calm.matches) sway.value = this.time * 1.6;
   }
 
   private draw(): void {
-    const { renderer, blur, quad } = this;
-    renderer.setRenderTarget(this.target);
-    renderer.render(this.scene, this.camera);
-    const { tColor, dir, radius } = blur.uniforms;
-    tColor.value = this.target.texture; dir.value.set(1 / this.camera.aspect, 0); radius.value = 0.013 + blur.uniforms.haze.value * 0.004;
-    renderer.setRenderTarget(this.blurA);
-    quad.render(renderer);
-    tColor.value = this.blurA.texture; dir.value.set(0, 1);
-    renderer.setRenderTarget(this.blurB);
-    quad.render(renderer);
-    renderer.setRenderTarget(null);
-    this.composer.render();
+    const { shadowMap } = this.renderer, { shade } = LEVELS[this.level];
+    shadowMap.autoUpdate = shade === 1;
+    if (this.tick++ % shade === 0) shadowMap.needsUpdate = true;
+    this.lens.render(this.scene);
   }
 }

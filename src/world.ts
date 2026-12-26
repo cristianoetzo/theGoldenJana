@@ -34,6 +34,8 @@ export interface WorldEvents {
 
 /** Chi vola non si ferma contro gli ostacoli. */
 const FLYING = new Set<string>(['ombra', 'pipistrello', 'pupia', 'ammutadori', 'macedda', 'stria', 're', 'ismentigadu']);
+/** Il passo più lungo della simulazione e il tempo più lungo tra due fotogrammi che si recupera, in ms. */
+const STEP = 50, LONGEST = 250;
 /** La parte di vita che costa accendere un cristallo. */
 const GIVEN = 0.03;
 /** Di quanto bisogna girarsi per andare da un angolo all'altro, tra -π e π. */
@@ -144,8 +146,19 @@ export class World {
     this.on.arrive(place, fresh);
   }
 
+  /**
+   * Fa passare il tempo a passi di al più 50 ms, così nessuno attraversa un muro. Il tempo passa tutto, anche se
+   * i fotogrammi sono pochi: su un telefono lento Atzara va a scatti, ma non al rallentatore.
+   */
   update(delta: number, input: Point): void {
-    const dt = Math.min(delta, 50), p = this.player;
+    let stopped = false;
+    const steps = Math.ceil(Math.min(delta, LONGEST) / STEP) || 1, dt = Math.min(delta, LONGEST) / steps;
+    for (let i = 0; i < steps && !stopped; i++) stopped = this.step(dt, input);
+  }
+
+  /** Un passo. Vero se è successo qualcosa che ferma il cammino: uno scontro, una scena, un luogo nuovo. */
+  private step(dt: number, input: Point): boolean {
+    const p = this.player;
     this.moving = input.x !== 0 || input.y !== 0;
     if (this.moving) { // vince la direzione più vicina; vicino al confine resta quella di prima
       const eighth = Math.atan2(input.y, input.x) / (Math.PI / 4), away = Math.abs((eighth - FACINGS.indexOf(this.facing) + 12) % 8 - 4);
@@ -155,15 +168,15 @@ export class World {
     move(p, dt, this.solids, ROOM);
     for (const b of this.seen) {
       if (this.place.free) this.watch(b, dt / 1000); else this.roam(b, dt);
-      if (distance(b, p) < WALK.touch) { this.moving = false; this.on.meet(b, this.behind(b)); return; }
+      if (distance(b, p) < WALK.touch) { this.moving = false; this.on.meet(b, this.behind(b)); return true; }
     }
     if (this.seen.every((b) => distance(b, p) > 48)) this.haven = { x: p.x, y: p.y };
-    if (this.explore(dt / 1000)) return;
+    if (this.explore(dt / 1000)) return true;
     if (this.trial && !this.open) {
       const news = this.trial.update(dt / 1000, p, input, this.bands.some((b) => b.chasing));
       if (news === 'right' && this.trial.plan.kind === 'dono') this.hp = Math.max(1, this.hp - Math.ceil(this.hero.stats.hp * GIVEN));
       if (news) this.on.trial(news);
-      if (news === 'done') { this.moving = false; return; }
+      if (news === 'done') { this.moving = false; return true; }
     }
     const { exit, chest } = this.place;
     if (!this.opened && distance(p, chest) < WALK.chest) {
@@ -172,14 +185,15 @@ export class World {
       const loot: Loot = { items: [...chest.items], gear: [chest.gear] };
       this.hero.take(loot);
       this.on.chest(loot);
-      return;
+      return true;
     }
     const { echo, rubble } = this.place;
-    if (echo && this.echoing && distance(p, echo) < WALK.exit) { this.echoed = true; this.moving = false; this.on.echo(); return; }
-    if (rubble && this.breakable && Math.max(Math.abs(p.x - rubble.x), Math.abs(p.y - rubble.y)) < rubble.half + p.half + 3) { this.clearRubble(); this.moving = false; this.on.crack(); return; }
-    if (!this.open && this.place.free && distance(p, exit) < WALK.exit && !this.trial && !this.bands.some((b) => b.last || b.guard)) { this.unlock(); return; }
-    if (!this.open || (rubble && !this.broken) || distance(p, exit) >= WALK.exit) return;
+    if (echo && this.echoing && distance(p, echo) < WALK.exit) { this.echoed = true; this.moving = false; this.on.echo(); return true; }
+    if (rubble && this.breakable && Math.max(Math.abs(p.x - rubble.x), Math.abs(p.y - rubble.y)) < rubble.half + p.half + 3) { this.clearRubble(); this.moving = false; this.on.crack(); return true; }
+    if (!this.open && this.place.free && distance(p, exit) < WALK.exit && !this.trial && !this.bands.some((b) => b.last || b.guard)) { this.unlock(); return true; }
+    if (!this.open || (rubble && !this.broken) || distance(p, exit) >= WALK.exit) return false;
     if (this.place.closes) { this.moving = false; this.on.finish(); } else this.next();
+    return true;
   }
 
   /** Segreti e pietre che suonano. Vero se è successo qualcosa che ferma il cammino. */
