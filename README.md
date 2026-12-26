@@ -49,7 +49,7 @@ Tocca un nemico per affrontarlo. Ogni nemico ha uno scudo e due punti deboli nas
 
 | Azione | Tastiera | Gamepad | Mouse o dito |
 | --- | --- | --- | --- |
-| Camminare | WASD o frecce | Levetta o croce | Tieni premuto sul terreno |
+| Camminare | WASD o frecce | Levetta o croce | Pad in basso a sinistra sugli schermi touch, oppure tieni premuto sul terreno |
 | Scegliere mossa e bersaglio | Su e giù, sinistra e destra | Levetta o croce | Tocca |
 | Confermare | Invio, Spazio o J | A | Agisci |
 | Boost | Q, E | LB, RB | − e + |

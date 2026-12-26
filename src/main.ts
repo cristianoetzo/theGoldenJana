@@ -24,7 +24,7 @@ const OPINION = '';
 /** Le note che Atzara deve ripetere, dette a parole dopo due errori. */
 const STONES = ['rossa', 'azzurra', 'oro'];
 let mode: 'level' | 'start' | 'explore' | 'battle' | 'pause' | 'sheet' | 'scene' | 'chapter' = 'start';
-const input = new Input($('game'));
+const input = new Input($('game'), $('stick'));
 const stage = openStage();
 /** I punti deboli scoperti restano noti per tutta la partita. */
 let known = new Map<FoeKind, Set<Element>>();
