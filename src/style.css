@@ -35,6 +35,13 @@ dd { margin: 0; }
 #bag-open { position: absolute; top: calc(5.4 * var(--u)); right: calc(2 * var(--u)); }
 #bag-open, #pause-open { min-height: max(36px, calc(3.6 * var(--u))); padding: 0 .8em; border: max(1px, calc(.16 * var(--u))) solid #6b4a2c; background: #1d1713d8; color: var(--gold); font: inherit; font-size: max(15px, calc(2.1 * var(--u))); cursor: pointer; }
 #bag-open:hover, #pause-open:hover { background: #3a2a20; }
+/* il pad: l'area che sente il dito è più grande del disegno, fino all'angolo */
+#stick { --pad: clamp(124px, calc(17 * var(--u)), 190px); position: absolute; left: 0; bottom: 0; display: none; padding: 26px 26px 20px 30px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; opacity: .72; transition: opacity .15s; }
+.touch #stick { display: block; }
+#stick.on { opacity: 1; }
+#stick svg { display: block; width: var(--pad); height: var(--pad); fill: var(--gold); }
+#stick circle { fill: #1d171399; stroke: #a3743a; stroke-width: 2.5; }
+#stick i { position: absolute; left: calc(30px + var(--pad) / 2); top: calc(26px + var(--pad) / 2); width: calc(var(--pad) * .42); height: calc(var(--pad) * .42); border: 2px solid var(--gold); border-radius: 50%; background: radial-gradient(circle at 40% 32%, #e8503c, var(--red) 45%, #7a1712); box-shadow: 0 3px 8px #0009; transform: translate(-50%, -50%) translate(var(--x, 0px), var(--y, 0px)); pointer-events: none; }
 
 /* premi e bisaccia */
 #sheet { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; gap: calc(1.8 * var(--u)); padding: calc(3 * var(--u)) calc(5 * var(--u)); overflow: auto; background: rgb(20 14 12 / .84); font-size: max(16px, calc(2.1 * var(--u))); line-height: 1.15; }
@@ -198,6 +205,7 @@ dd { margin: 0; }
   #battle, #curtain, .frame { inset: 0 0 auto; aspect-ratio: 16 / 9; }
   #panel { position: relative; background: none; padding: 12px; gap: 10px; }
   #field #tip { position: static; max-width: none; padding: 10px 16px 0; font-size: 17px; }
+  #stick { --pad: min(168px, 42vw); position: fixed; }
   .page { max-width: 100%; }
   #scene { position: relative; inset: auto; }
   .frame { height: auto; top: auto; bottom: 100%; }
