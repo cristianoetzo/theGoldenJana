@@ -45,6 +45,8 @@ export class BattleView {
   /** Di chi era l'ultimo turno, e la mossa che Atzara aveva scelto: la ritrova al turno dopo. */
   private last: 'hero' | FriendId = 'hero';
   private heroSkill = 0;
+  /** I nemici liberati da Luce Gentile: se ne vanno in un volo di piume. */
+  private freed = new Set<number>();
   private haze = 0;
   private fate = 0;
   private level = 1;
@@ -86,6 +88,7 @@ export class BattleView {
     this.stone = false;
     this.haze = this.fate = 0;
     this.lost = null;
+    this.freed.clear();
     this.faces.delete('hero'); // può essere cambiata dall'ultimo scontro
     this.stage.enterFight(battle.foes);
     for (const t of this.tags) t.box.remove();
@@ -279,14 +282,15 @@ export class BattleView {
         landed = -1;
       } else if (e.type === 'miss') {
         if (landed !== e.hit) { landed = e.hit; await this.swing(skill, e.who, boost); }
-        stage.burst(e.who, 'shade', 16);
+        stage.show('svanisce', e.who);
         play('wind');
         this.float(e.who, 'Illusione', 'plain');
         await this.wait(260);
       } else if (e.type === 'reveal') {
         await this.wait(stage.heroPlay('cast'));
         play('song');
-        battle.foes.forEach((f, i) => { if (!this.tags[i].box.classList.contains('gone')) { stage.effect('luce', i); this.refreshTag(i); if (f.fake) this.float(i, 'Svelata', 'weak'); } });
+        stage.show('occhi', ...this.standing());
+        battle.foes.forEach((f, i) => { if (!this.tags[i].box.classList.contains('gone')) { this.refreshTag(i); if (f.fake) this.float(i, 'Svelata', 'weak'); } });
         await this.wait(700);
       } else if (e.type === 'illusion') {
         stage.foeReturn(e.who);
@@ -297,7 +301,8 @@ export class BattleView {
         play('swarm');
         await this.wait(300);
       } else if (e.type === 'purify') {
-        stage.effect('luce', e.who); stage.burst(e.who, 'gold', 14);
+        stage.show('cura', e.who);
+        if (e.freed) this.freed.add(e.who);
         if (e.calmed) stage.setCharging(-1);
         this.tags[e.who].shieldNow = e.shield;
         this.refreshTag(e.who);
@@ -311,12 +316,12 @@ export class BattleView {
       } else if (e.type === 'fate') {
         const fresh = e.left > 0 && this.fate < e.left;
         this.fate = e.left;
-        if (fresh) { await this.wait(stage.heroPlay('cast')); stage.effect('filo', 'hero'); stage.burst('hero', 'gold', 24); play('song'); }
+        if (fresh) { await this.wait(stage.heroPlay('cast')); stage.show('destino', 'hero'); play('song'); }
         this.tags.forEach((t, i) => { const p = e.plans[i]; t.plan.hidden = !p; t.plan.textContent = p ? PLANS[p] : ''; t.plan.classList.toggle('danger', p === 'forte' || p === 'carica'); });
         this.setStatus(this.shownHp, this.shownThread);
         if (fresh) await this.wait(500);
       } else if (e.type === 'dodge') {
-        stage.effect('vento', 'hero'); stage.burst('hero', 'wind', 26);
+        stage.show('maestrale', 'hero');
         play('wind');
         this.float('hero', 'Schivato', 'cure');
         await this.wait(520);
@@ -325,7 +330,7 @@ export class BattleView {
         stage.foeLunge(e.who);
         play('throw');
         await this.wait(260);
-        stage.burst('hero', 'bone', 22);
+        stage.show('nodo', 'hero');
         this.bp = e.bp;
         this.float('hero', e.amount ? `-${e.amount} Boost` : 'Nessun effetto', e.amount ? 'pain' : 'plain');
         this.refresh();
@@ -333,14 +338,14 @@ export class BattleView {
       } else if (e.type === 'rebirth') {
         await this.wait(stage.heroPlay('cast'));
         play('song');
-        stage.effect('luce', 'hero', 3); stage.effect('erbe', 'hero'); stage.burst('hero', 'gold', 70);
+        stage.show('rinascita', 'hero'); stage.burst('hero', 'gold', 40);
         this.float('hero', 'Rinata', 'cure');
         this.shownHp = e.hp; this.shownThread = e.thread;
         this.setStatus(e.hp, e.thread);
-        await this.wait(900);
+        await this.wait(1500);
       } else if (e.type === 'offer') {
         await this.wait(stage.heroPlay('cast'));
-        stage.burst('hero', 'blood', 26); stage.burst('hero', 'gold', 26);
+        stage.show('dono', 'hero'); stage.burst('hero', 'blood', 20);
         play('heart');
         this.float('hero', `-${e.amount} vita`, 'pain');
         this.shownHp = e.hp;
@@ -364,7 +369,7 @@ export class BattleView {
         stage.foeLunge(e.who);
         play('swarm');
         await this.wait(300);
-        stage.burst('hero', 'shade', 40);
+        stage.show('oblio', 'hero');
         this.lost = e.skill;
         this.say(`Atzara dimentica: ${SKILLS[e.skill].name}`);
         this.refresh();
@@ -390,7 +395,8 @@ export class BattleView {
         const i = e.who as number;
         if (landed !== e.hit) { landed = e.hit; await this.swing(skill, i, boost); }
         stage.foeHurt(i, e.weak);
-        stage.burst(i, skill === 'vento' ? 'wind' : 'gold', e.weak ? 18 : 9);
+        if (skill !== 'vento' && skill !== 'luce' && skill !== 'dono') stage.show(e.weak ? 'debole' : 'colpo', i);
+        stage.burst(i, skill === 'vento' ? 'wind' : 'gold', e.weak ? 12 : 5);
         stage.shake(e.weak ? 2 : 1);
         play('hit');
         this.float(i, String(e.amount), e.weak ? 'weak' : 'plain');
@@ -403,7 +409,7 @@ export class BattleView {
         this.tags[e.who].brokenNow = true;
         this.refreshTag(e.who);
         stage.setCharging(-1);
-        stage.effect('break', e.who); stage.burst(e.who, 'bone', 26); stage.shake(5);
+        stage.show('rotto', e.who); stage.effect('break', e.who); stage.burst(e.who, 'bone', 26); stage.shake(5);
         play('break');
         this.float(e.who, 'BREAK', 'break');
         await this.wait(800);
@@ -418,7 +424,8 @@ export class BattleView {
         stage.foeLunge(e.who);
         play('dash');
         await this.wait(210);
-        if (e.heavy) stage.burst('hero', ({ erchitu: 'fire', mere: 'crystal', suta: 'crystal' } as const)[battle.foes[e.who].kind as string] ?? 'shade', 50);
+        stage.struck(battle.foes[e.who].kind, e.heavy);
+        if (e.heavy) await this.wait(220);
       } else if (e.type === 'charge') {
         stage.setCharging(e.who);
         this.say(FOES[battle.foes[e.who].kind].heavy!.warn);
@@ -426,7 +433,8 @@ export class BattleView {
         await this.wait(1100);
       } else if (e.type === 'heal') {
         if (skill === 'ballu') { stage.friendPlay('hero'); play('ballu'); await this.wait(500); } else await this.wait(stage.heroPlay(skill === 'gentile' ? 'cast' : 'heal'));
-        stage.effect('erbe', 'hero'); stage.burst('hero', 'leaf', 20);
+        stage.show(skill === 'ballu' ? 'ballu' : skill === 'gentile' ? 'gentile' : skill === 'erbe' ? 'rosmarino' : 'cura', 'hero');
+        if (skill === 'erbe') stage.burst('hero', 'leaf', 20);
         play('heal');
         this.float('hero', `+${e.amount}`, 'cure');
         this.shownHp = e.hp;
@@ -434,7 +442,7 @@ export class BattleView {
         await this.wait(600);
       } else if (e.type === 'spin') {
         await this.wait(stage.heroPlay('heal'));
-        stage.effect('boost', 'hero'); stage.burst('hero', 'gold', 20);
+        stage.show('mirto', 'hero');
         play('heal');
         this.float('hero', `+${e.amount} filo`, 'cure');
         this.shownThread = e.thread;
@@ -457,9 +465,9 @@ export class BattleView {
         stage.setHaze(e.left > 0);
         this.setStatus(this.shownHp, this.shownThread);
         if (e.left && !before) { this.say('Il mirto dà alla testa'); await this.wait(700); }
-      } else if (e.type === 'guard') { stage.effect('break', 'hero'); play('parry'); await this.wait(420); }
+      } else if (e.type === 'guard') { stage.show('difesa', 'hero'); play('parry'); await this.wait(420); }
       else if (e.type === 'fall') {
-        if (typeof e.who !== 'number') { stage.heroFall(); await this.wait(900); } else { stage.foeFall(e.who); this.tags[e.who].box.classList.add('gone'); await this.wait(240); }
+        if (typeof e.who !== 'number') { stage.heroFall(); await this.wait(900); } else { stage.foeFall(e.who, this.freed.has(e.who)); this.tags[e.who].box.classList.add('gone'); await this.wait(240); }
       } else {
         for (const [i, f] of battle.foes.entries()) if (f.fake && !this.tags[i].box.classList.contains('gone')) { stage.foeFall(i); this.tags[i].box.classList.add('gone'); }
         stage.heroThread(null); stage.heroHome(); stage.setAura(0);
@@ -471,12 +479,15 @@ export class BattleView {
     }
   }
 
+  /** I nemici ancora in piedi in scena. */
+  private standing(): number[] { return [...this.tags.keys()].filter((i) => !this.tags[i].box.classList.contains('gone')); }
+
   private async swing(skill: SkillId, i: number, boost: number): Promise<void> {
     const { stage } = this;
     stage.heroThread(null);
     if (skill === 'zirogna') { const t = stage.heroPlay('slash', i); await this.wait(t * 0.6); play('whip'); await this.wait(t * 0.4); stage.burst(i, 'bone', 8); }
     else if (skill === 'nota') { stage.friendPlay(i); play('nota'); await this.wait(600); }
     else if (skill === 'filo') { const t = stage.heroPlay('thread'); await this.wait(t * 0.85); play('throw'); stage.heroThread(i); await this.wait(t * 0.15); }
-    else if (skill === 'luce' || skill === 'vento' || skill === 'dono') { await this.wait(stage.heroPlay('cast')); const shown = skill === 'vento' ? 'vento' : 'luce'; play(skill === 'vento' ? 'wind' : 'light'); stage.effect(shown, i, boost); if (SKILLS[skill].all) for (const o of this.battle.foes.keys()) if (o !== i && !this.tags[o].box.classList.contains('gone')) stage.effect(shown, o, boost); await this.wait(280); }
+    else if (skill === 'luce' || skill === 'vento' || skill === 'dono') { await this.wait(stage.heroPlay('cast')); play(skill === 'vento' ? 'wind' : 'light'); stage.show(skill === 'vento' ? 'maestrale' : 'raggio', ...(SKILLS[skill].all ? this.standing() : [i])); if (boost) stage.effect(skill === 'vento' ? 'vento' : 'luce', i, boost); await this.wait(280); }
   }
 }
